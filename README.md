@@ -2,8 +2,36 @@
 
 Versión nueva del tablero de tareas, hecha desde cero.
 
-- **Página:** React + Vite + TypeScript, publicada en Cloudflare Pages.
+- **Página:** React + Vite + TypeScript, publicada en Cloudflare.
 - **Base de datos y usuarios:** Supabase, con dos proyectos: prueba y producción.
-- **Cambios de base:** en `supabase/migrations`, aplicados por GitHub, primero en prueba.
+- **Cambios de base:** en `supabase/migrations`, en orden y solo hacia adelante. Una migración que ya corrió no se edita: si hay que cambiar algo, va un archivo nuevo.
 
-Ninguna clave ni secreto va en este repositorio. Los valores se cargan como variables en Cloudflare Pages y en GitHub.
+Ninguna clave ni secreto va en este repositorio. Los valores se cargan como variables en Cloudflare y en GitHub.
+
+## Base de datos
+
+| Migración | Qué hace |
+|---|---|
+| `organizacion_y_personas` | Áreas, empresas, marcas, sucursales, unidades, personas, roles, ausencias y traspasos |
+| `catalogo_meses_y_trabajo` | Catálogo de tareas, programaciones, meses, tareas del mes, checklist, conciliaciones, firmas, hallazgos, comentarios, tiempos, pedidos, anotador, mejoras, vencimientos, accesos sin claves, historial y avisos |
+| `quien_ve_que` | Seguridad por fila: jefe ve su área, supervisor su equipo, empleado lo suyo |
+| `reglas_de_trabajo` | Mes cerrado congelado, lo que solo se agrega, ingreso solo con correos dados de alta y las acciones sobre una tarea |
+| `apertura_y_cierre_de_mes` | Mes nuevo desde el catálogo, cierre que pasa las tareas sin terminar marcadas con su mes, fechas hábiles y apertura diaria automática |
+| `historial` | Registro imborrable de cada alta, cambio y baja |
+
+Reglas principales:
+
+- Las tareas solo cambian con las funciones de la base (`iniciar_tarea`, `marcar_paso`, `terminar_tarea`, `terminar_en_cero`, `revisar_tarea`, `reasignar_tarea`, etc.). La pantalla no puede escribir directo en la tabla.
+- **Terminar en cero:** una tarea sin movimiento (por ejemplo, una facturación por objetivo no cumplido) se termina con `terminar_en_cero` y un motivo obligatorio, que queda en la tarea y como comentario.
+- **Cierre de mes:** `cerrar_periodo` lo hace el jefe. Las tareas sin terminar pasan al mes siguiente con `de_otro_mes` y `mes_origen_nombre` (vista `tareas_con_mes`). El mes cerrado queda congelado, también para el jefe; las correcciones van con `crear_tarea_anexa`.
+- **Mes nuevo limpio:** no trae comentarios, checklist marcado, fechas ni anotaciones del anterior.
+
+## Pruebas
+
+En cada cambio, GitHub levanta una base vacía, corre todas las migraciones y `supabase/tests/01_pruebas_seguridad_y_cierre.sql`. Las pruebas corren dentro de una transacción que se deshace: no dejan datos en ninguna base.
+
+Para correrlas a mano contra una base vacía y descartable:
+
+```
+DATABASE_URL=postgres://... bash supabase/tests/correr_pruebas.sh
+```
