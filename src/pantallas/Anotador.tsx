@@ -1,0 +1,87 @@
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { useSesion } from '../lib/sesion'
+import { acciones } from '../lib/datos'
+import { supabase, textoError } from '../lib/supabase'
+import { useAvisos } from '../lib/avisos'
+import { ir } from '../lib/ruta'
+import { fechaHora } from '../lib/fechas'
+import { Marco, type ItemNav } from './Marco'
+import { Icono } from '../ui/Icono'
+
+interface Nota { id: string; texto: string; tarea_id: string | null; creado_el: string }
+
+/** Anotador rápido: lo que te dicen una vez y no querés perder. Después lo pasás a tarea. */
+export function Anotador({ items }: { items: (n: number) => ItemNav[] }) {
+  const { persona, areaId, areaNombre } = useSesion()
+  const { avisar } = useAvisos()
+  const [notas, setNotas] = useState<Nota[] | null>(null)
+  const [texto, setTexto] = useState('')
+  const ref = useRef<HTMLTextAreaElement>(null)
+
+  const cargar = useCallback(async () => {
+    const { data, error } = await supabase.from('anotador').select('id, texto, tarea_id, creado_el').eq('persona_id', persona.id).order('creado_el', { ascending: false })
+    if (error) avisar(textoError(error), 'error'); else setNotas((data ?? []) as Nota[])
+  }, [persona.id, avisar])
+  useEffect(() => { cargar() }, [cargar])
+
+  async function anotar(e?: FormEvent) {
+    e?.preventDefault(); if (!texto.trim()) return
+    const { error } = await supabase.from('anotador').insert({ persona_id: persona.id, texto: texto.trim() })
+    if (error) { avisar(textoError(error), 'error'); return }
+    setTexto(''); ref.current?.focus(); cargar()
+  }
+  async function pasarATarea(n: Nota) {
+    const nombre = n.texto.split('\n')[0]!.slice(0, 140)
+    const { data, error } = await acciones.crearSuelta({ area: areaId, nombre, empresa: null, vence: null, detalle: n.texto.length > nombre.length ? n.texto : null })
+    if (error) { avisar(textoError(error), 'error'); return }
+    await supabase.from('anotador').update({ tarea_id: data as string }).eq('id', n.id)
+    avisar('Pasó a tarea del mes'); cargar()
+  }
+  async function borrar(n: Nota) {
+    const { error } = await supabase.from('anotador').delete().eq('id', n.id)
+    if (error) avisar(textoError(error), 'error'); else cargar()
+  }
+
+  const pendientes = (notas ?? []).filter(n => !n.tarea_id)
+  const pasadas = (notas ?? []).filter(n => n.tarea_id)
+  return (
+    <Marco items={items(0)} activo="anotador" seccion={areaNombre} titulo="Anotador">
+      <form className="anotador-caja entra-marcado" onSubmit={anotar}>
+        <textarea ref={ref} autoFocus rows={3} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Anotá lo que te pidieron, aunque sea al pasar."
+          onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) anotar() }} />
+        <div className="fila-botones" style={{ justifyContent: 'space-between' }}>
+          <span className="texto-3">Ctrl + Enter para guardar. Solo lo ves vos.</span>
+          <button className="btn btn-primario" disabled={!texto.trim()}>Anotar</button>
+        </div>
+      </form>
+      <section className="seccion">
+        <div className="seccion-titulo"><h2>Para pasar a tarea</h2><span className="cuenta">{pendientes.length}</span></div>
+        <div className="lista cascada">
+          {notas && pendientes.length === 0 && <div className="vacio">No tenés nada anotado sin pasar.</div>}
+          {pendientes.map((n, i) => (
+            <div key={n.id} className="nota" style={{ '--i': i } as CSSProperties}>
+              <div className="nota-texto"><p>{n.texto}</p><span className="texto-3">{fechaHora(n.creado_el)}</span></div>
+              <div className="fila-botones">
+                <button className="btn btn-silencioso btn-chico" onClick={() => borrar(n)}>Borrar</button>
+                <button className="btn btn-secundario btn-chico" onClick={() => pasarATarea(n)}><Icono n="flecha" t={14} />Pasar a tarea</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      {pasadas.length > 0 && (
+        <details className="seccion plegable">
+          <summary className="seccion-titulo"><Icono n="flecha" t={14} /><h2>Ya pasadas a tarea</h2><span className="cuenta">{pasadas.length}</span></summary>
+          <div className="lista">
+            {pasadas.map(n => (
+              <div key={n.id} className="nota">
+                <div className="nota-texto"><p className="texto-2">{n.texto}</p><span className="texto-3">{fechaHora(n.creado_el)}</span></div>
+                <button className="btn btn-silencioso btn-chico" onClick={() => ir('hoy', n.tarea_id)}>Ver tarea</button>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </Marco>
+  )
+}

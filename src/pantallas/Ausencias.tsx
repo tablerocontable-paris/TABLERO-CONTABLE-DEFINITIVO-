@@ -1,0 +1,95 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useSesion } from '../lib/sesion'
+import { useMiembros } from '../lib/datos'
+import { supabase, textoError } from '../lib/supabase'
+import { useAvisos } from '../lib/avisos'
+import { fechaCorta, hoyISO } from '../lib/fechas'
+import { Marco, type ItemNav } from './Marco'
+import { Ventana } from '../ui/Ventana'
+import { Icono } from '../ui/Icono'
+
+interface Ausencia { id: string; persona_id: string; desde: string; hasta: string; reemplazo_id: string | null }
+interface Traspaso { id: string; de_id: string; a_id: string; desde: string; hasta: string | null; programacion_id: string | null }
+
+/** Ausencias y reemplazos + traspaso de cartera (definitivo o temporal). Sin motivo: no se guardan licencias médicas. */
+export function Ausencias({ items }: { items: (n: number) => ItemNav[] }) {
+  const { areaNombre, rol } = useSesion()
+  const { avisar } = useAvisos()
+  const miembros = useMiembros()
+  const [aus, setAus] = useState<Ausencia[]>([]); const [tras, setTras] = useState<Traspaso[]>([])
+  const [ventana, setVentana] = useState<null | 'ausencia' | 'traspaso'>(null)
+  const nombre = (id: string | null) => miembros.find(m => m.persona_id === id)?.personas?.nombre ?? '—'
+  const hoy = hoyISO()
+  const cargar = useCallback(async () => {
+    const [a, t] = await Promise.all([
+      supabase.from('ausencias').select('id, persona_id, desde, hasta, reemplazo_id').gte('hasta', hoy).order('desde'),
+      supabase.from('traspasos').select('id, de_id, a_id, desde, hasta, programacion_id').order('desde', { ascending: false }),
+    ])
+    if (a.error) avisar(textoError(a.error), 'error')
+    setAus((a.data ?? []) as Ausencia[]); setTras(((t.data ?? []) as Traspaso[]).filter(x => !x.hasta || x.hasta >= hoy))
+  }, [avisar, hoy])
+  useEffect(() => { cargar() }, [cargar])
+  const gestiona = rol !== 'empleado'
+  async function quitar(tabla: 'ausencias' | 'traspasos', id: string) {
+    const { error } = await supabase.from(tabla).delete().eq('id', id)
+    if (error) avisar(textoError(error), 'error'); else cargar()
+  }
+  return (
+    <Marco items={items(0)} activo="ausencias" seccion={areaNombre} titulo="Ausencias y traspasos"
+      acciones={gestiona ? <><button className="btn btn-secundario" onClick={() => setVentana('ausencia')}><Icono n="mas" t={16} />Ausencia</button>
+        <button className="btn btn-secundario" onClick={() => setVentana('traspaso')}><Icono n="mas" t={16} />Traspaso</button></> : undefined}>
+      <section className="seccion">
+        <div className="seccion-titulo"><h2>Ausencias vigentes y próximas</h2><span className="texto-3">· quien reemplaza ve y trabaja las tareas mientras dure</span></div>
+        <div className="lista">
+          {aus.length === 0 && <div className="vacio">No hay ausencias cargadas.</div>}
+          {aus.map(a => <div key={a.id} className="nota"><div className="nota-texto"><p><strong>{nombre(a.persona_id)}</strong> del {fechaCorta(a.desde)} al {fechaCorta(a.hasta)}</p>
+            <span className="texto-3">Lo reemplaza {nombre(a.reemplazo_id)}</span></div>
+            {gestiona && <button className="btn btn-silencioso btn-chico" onClick={() => quitar('ausencias', a.id)}>Quitar</button>}</div>)}
+        </div>
+      </section>
+      <section className="seccion">
+        <div className="seccion-titulo"><h2>Traspasos de cartera</h2><span className="texto-3">· definitivos o temporales; el mes nuevo ya se arma con el nuevo responsable</span></div>
+        <div className="lista">
+          {tras.length === 0 && <div className="vacio">No hay traspasos vigentes.</div>}
+          {tras.map(t => <div key={t.id} className="nota"><div className="nota-texto"><p>De <strong>{nombre(t.de_id)}</strong> a <strong>{nombre(t.a_id)}</strong></p>
+            <span className="texto-3">Desde el {fechaCorta(t.desde)}{t.hasta ? ` hasta el ${fechaCorta(t.hasta)}` : ' · definitivo'} · {t.programacion_id ? 'una tarea' : 'toda la cartera'}</span></div>
+            {gestiona && <button className="btn btn-silencioso btn-chico" onClick={() => quitar('traspasos', t.id)}>Quitar</button>}</div>)}
+        </div>
+      </section>
+      {ventana && <VentanaCarga tipo={ventana} miembros={miembros.map(m => ({ id: m.persona_id, nombre: m.personas?.nombre ?? '' }))} cerrar={() => setVentana(null)} listo={() => { setVentana(null); cargar() }} />}
+    </Marco>
+  )
+}
+
+function VentanaCarga({ tipo, miembros, cerrar, listo }: { tipo: 'ausencia' | 'traspaso'; miembros: { id: string; nombre: string }[]; cerrar: () => void; listo: () => void }) {
+  const { persona } = useSesion()
+  const [de, setDe] = useState(''); const [a, setA] = useState(''); const [desde, setDesde] = useState(hoyISO()); const [hasta, setHasta] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  async function guardar(e: FormEvent) {
+    e.preventDefault()
+    if (!de || !a || de === a) { setError('Elegí dos personas distintas.'); return }
+    if (tipo === 'ausencia' && !hasta) { setError('Poné hasta cuándo.'); return }
+    const fila: Record<string, string | null> = tipo === 'ausencia'
+      ? { persona_id: de, reemplazo_id: a, desde, hasta, creada_por: persona.id }
+      : { de_id: de, a_id: a, desde, hasta: hasta || null, creado_por: persona.id }
+    const { error } = await supabase.from(tipo === 'ausencia' ? 'ausencias' : 'traspasos').insert(fila)
+    if (error) setError(textoError(error)); else listo()
+  }
+  const sel = (v: string, f: (x: string) => void, et: string) => (
+    <label className="campo"><span className="campo-etiqueta">{et}</span><select value={v} onChange={e => f(e.target.value)}><option value="">Elegí</option>{miembros.map(m => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></label>)
+  return (
+    <Ventana titulo={tipo === 'ausencia' ? 'Cargar ausencia' : 'Traspasar cartera'} cerrar={cerrar}>
+      <form onSubmit={guardar} style={{ display: 'grid', gap: 14 }}>
+        {sel(de, setDe, tipo === 'ausencia' ? 'Quién falta' : 'De')}
+        {sel(a, setA, tipo === 'ausencia' ? 'Quién lo reemplaza' : 'A')}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <label className="campo"><span className="campo-etiqueta">Desde</span><input type="date" value={desde} onChange={e => setDesde(e.target.value)} /></label>
+          <label className="campo"><span className="campo-etiqueta">{tipo === 'ausencia' ? 'Hasta' : 'Hasta (vacío = definitivo)'}</span><input type="date" value={hasta} onChange={e => setHasta(e.target.value)} /></label>
+        </div>
+        {tipo === 'ausencia' && <p className="texto-3">No se guarda el motivo.</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario">Guardar</button></div>
+      </form>
+    </Ventana>
+  )
+}

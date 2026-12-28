@@ -8,6 +8,13 @@ Versión nueva del tablero de tareas, hecha desde cero.
 
 Ninguna clave ni secreto va en este repositorio. Los valores se cargan como variables en Cloudflare y en GitHub.
 
+## Pantalla
+
+- `src/config.ts`: proyecto de Supabase al que se conecta (hoy **prueba**). Solo la clave publicable, que es pública por diseño.
+- Ingreso con código al correo (Supabase Auth). Solo entran los correos dados de alta en `personas`.
+- Cada cambio de una tarea pasa por las funciones de la base (`src/lib/datos.ts`): la pantalla no escribe directo en las tablas.
+- Sistema visual aprobado: blanco y negro, color solo para estados (con ícono) y el ambiente de cada empresa (`src/lib/ambientes.ts`). Movimiento: spring con rebote 440 ms al entrar a una pantalla, 260 ms en piezas chicas; respeta "reducir movimiento" del sistema.
+
 ## Base de datos
 
 | Migración | Qué hace |

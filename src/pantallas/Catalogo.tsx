@@ -1,0 +1,78 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useSesion } from '../lib/sesion'
+import { supabase, textoError } from '../lib/supabase'
+import { useAvisos } from '../lib/avisos'
+import { Marco, type ItemNav } from './Marco'
+import { Icono } from '../ui/Icono'
+
+interface TT { id: string; nombre: string; tipo: string; instructivo: string | null; peso: number; minutos_estandar: number | null; doble_firma: boolean; permite_en_cero: boolean; ruta_papel: string | null; tareas_tipo_pasos: { id: string; orden: number; texto: string }[] }
+
+/** Catálogo e instructivos: la definición única de cada tarea (nombre, checklist, peso, "¿Cómo se hace?"). La editan jefe y supervisor. */
+export function Catalogo({ items }: { items: (n: number) => ItemNav[] }) {
+  const { areaId, areaNombre, rol } = useSesion()
+  const { avisar } = useAvisos()
+  const [lista, setLista] = useState<TT[] | null>(null)
+  const [busca, setBusca] = useState('')
+  const [abierto, setAbierto] = useState<string | null>(null)
+  const edita = rol !== 'empleado'
+  const cargar = useCallback(async () => {
+    const { data, error } = await supabase.from('tareas_tipo').select('id, nombre, tipo, instructivo, peso, minutos_estandar, doble_firma, permite_en_cero, ruta_papel, tareas_tipo_pasos(id, orden, texto)').eq('area_id', areaId).eq('activa', true).order('nombre')
+    if (error) avisar(textoError(error), 'error'); else setLista((data ?? []) as TT[])
+  }, [areaId, avisar])
+  useEffect(() => { cargar() }, [cargar])
+  const vis = (lista ?? []).filter(t => t.nombre.toLowerCase().includes(busca.toLowerCase()))
+  return (
+    <Marco items={items(0)} activo="catalogo" seccion={areaNombre} titulo="Catálogo e instructivos">
+      <p className="texto-2">Cada tarea se define una sola vez: mismo nombre, checklist y controles todos los meses. Lo que cambies acá vale desde el mes que se abra después.</p>
+      <input className="input" placeholder="Buscar tarea" value={busca} onChange={e => setBusca(e.target.value)} style={{ maxWidth: 360 }} />
+      <div className="lista">
+        {vis.map(t => (
+          <div key={t.id}>
+            <button className="fila fila-catalogo" onClick={() => setAbierto(abierto === t.id ? null : t.id)} aria-expanded={abierto === t.id}>
+              <span className="nombre"><strong>{t.nombre}</strong><span className="meta">{t.tareas_tipo_pasos.length} pasos · peso {t.peso}{t.minutos_estandar ? ` · ${t.minutos_estandar} min` : ''}{t.tipo === 'conciliacion' ? ' · conciliación' : ''}{t.instructivo ? ' · con instructivo' : ''}</span></span>
+              <Icono n="flecha" t={16} className={`ir giro ${abierto === t.id ? 'abierto' : ''}`} />
+            </button>
+            {abierto === t.id && <Editor t={t} edita={edita} alGuardar={cargar} />}
+          </div>
+        ))}
+      </div>
+    </Marco>
+  )
+}
+
+function Editor({ t, edita, alGuardar }: { t: TT; edita: boolean; alGuardar: () => void }) {
+  const { avisar } = useAvisos()
+  const [instr, setInstr] = useState(t.instructivo ?? ''); const [peso, setPeso] = useState(t.peso); const [min, setMin] = useState(t.minutos_estandar ? String(t.minutos_estandar) : ''); const [ruta, setRuta] = useState(t.ruta_papel ?? '')
+  const [cero, setCero] = useState(t.permite_en_cero); const [doble, setDoble] = useState(t.doble_firma)
+  const [pasos, setPasos] = useState([...t.tareas_tipo_pasos].sort((a, b) => a.orden - b.orden).map(p => p.texto))
+  async function guardar() {
+    const { error } = await supabase.from('tareas_tipo').update({ instructivo: instr.trim() || null, peso, minutos_estandar: Number(min) > 0 ? Number(min) : null, ruta_papel: ruta.trim() || null, permite_en_cero: cero, doble_firma: doble }).eq('id', t.id)
+    if (error) { avisar(textoError(error), 'error'); return }
+    const limpios = pasos.map(p => p.trim()).filter(Boolean)
+    const del = await supabase.from('tareas_tipo_pasos').delete().eq('tarea_tipo_id', t.id)
+    if (del.error) { avisar(textoError(del.error), 'error'); return }
+    if (limpios.length) {
+      const ins = await supabase.from('tareas_tipo_pasos').insert(limpios.map((texto, i) => ({ tarea_tipo_id: t.id, orden: i + 1, texto })))
+      if (ins.error) { avisar(textoError(ins.error), 'error'); return }
+    }
+    avisar('Definición guardada. Vale desde el próximo mes.'); alGuardar()
+  }
+  return (
+    <div className="editor-catalogo entra-medio">
+      <label className="campo"><span className="campo-etiqueta">¿Cómo se hace? (instructivo)</span><textarea rows={4} value={instr} disabled={!edita} onChange={e => setInstr(e.target.value)} /></label>
+      <div className="campo"><span className="campo-etiqueta">Checklist</span>
+        {pasos.map((p, i) => <div key={i} className="fila-botones"><input className="input" style={{ flex: 1 }} value={p} disabled={!edita} onChange={e => setPasos(pasos.map((x, j) => j === i ? e.target.value : x))} />
+          {edita && <button className="btn btn-silencioso btn-icono" aria-label="Quitar paso" onClick={() => setPasos(pasos.filter((_, j) => j !== i))}><Icono n="cerrar" t={14} /></button>}</div>)}
+        {edita && <button className="btn btn-silencioso btn-chico" style={{ justifySelf: 'start' }} onClick={() => setPasos([...pasos, ''])}><Icono n="mas" t={14} />Agregar paso</button>}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 12 }}>
+        <label className="campo"><span className="campo-etiqueta">Peso</span><select value={peso} disabled={!edita} onChange={e => setPeso(Number(e.target.value))}>{[1, 2, 3, 5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+        <label className="campo"><span className="campo-etiqueta">Minutos que lleva</span><input inputMode="numeric" value={min} disabled={!edita} onChange={e => setMin(e.target.value.replace(/\D/g, ''))} placeholder="Sin dato" /></label>
+        <label className="campo"><span className="campo-etiqueta">Ruta del papel de trabajo (carpeta de red)</span><input value={ruta} disabled={!edita} onChange={e => setRuta(e.target.value)} placeholder="\\servidor\contable\..." /></label>
+      </div>
+      <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={cero} disabled={!edita} onChange={e => setCero(e.target.checked)} />Se puede terminar en cero (sin movimiento, con motivo)</label>
+      <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={doble} disabled={!edita} onChange={e => setDoble(e.target.checked)} />Doble firma: alguien la revisa después de prepararla</label>
+      {edita && <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-primario" onClick={guardar}>Guardar definición</button></div>}
+    </div>
+  )
+}
