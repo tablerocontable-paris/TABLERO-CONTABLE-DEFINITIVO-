@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase, textoError } from './supabase'
 import type { Empresa, Membresia, Periodo, Persona, Rol } from './tipos'
 import { CrearClave, MARCA_PEDIR_CLAVE } from '../pantallas/Ingreso'
+import { Bienvenida } from '../pantallas/Bienvenida'
 
 interface Contexto {
   persona: Persona
@@ -32,6 +33,7 @@ export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; chi
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' })
   const [claveLista, setClaveLista] = useState(false)
+  const [bienvenidaLista, setBienvenidaLista] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -87,6 +89,9 @@ export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; chi
   if (estado.tipo === 'error') return <Aviso titulo="No pudimos cargar el tablero" texto={estado.texto} salir={salir} />
   const faltaClave = !claveLista && (session?.user.user_metadata?.tiene_clave !== true || localStorage.getItem(MARCA_PEDIR_CLAVE) === '1')
   if (faltaClave && valor) return <CrearClave nombre={valor.persona.nombre} listo={() => setClaveLista(true)} salir={salir} />
+  if (valor && !bienvenidaLista && session?.user.user_metadata?.primer_ingreso_listo !== true)
+    return <Bienvenida persona={valor.persona} rol={valor.rol} areaId={valor.areaId} areaNombre={valor.areaNombre} empresas={valor.empresaPorId}
+      listo={() => { localStorage.removeItem('tablero.tutorialVisto'); setBienvenidaLista(true) }} />
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }
 

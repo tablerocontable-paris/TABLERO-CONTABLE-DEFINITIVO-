@@ -13,6 +13,10 @@ import { Pedidos } from './pantallas/Pedidos'
 import { Mapa } from './pantallas/Mapa'
 import { Resumen } from './pantallas/Resumen'
 import { Carga } from './pantallas/Carga'
+import { Ausencias } from './pantallas/Ausencias'
+import { Accesos } from './pantallas/Accesos'
+import { Catalogo } from './pantallas/Catalogo'
+import { Mejoras } from './pantallas/Mejoras'
 import type { ItemNav } from './pantallas/Marco'
 
 function items(contadorHoy: number): ItemNav[] {
@@ -21,13 +25,17 @@ function items(contadorHoy: number): ItemNav[] {
     { id: 'tablero', texto: 'Tablero', icono: 'tablero' },
     { id: 'bandeja', texto: 'Bandeja', icono: 'bandeja' },
     { id: 'pedidos', texto: 'Pedidos', icono: 'pedidos' },
-    { id: 'equipo', texto: 'Mi equipo', icono: 'equipo', solo: ['jefe', 'supervisor'] },
-    { id: 'mapa', texto: 'Mapa del mes', icono: 'mapa' },
-    { id: 'resumen', texto: 'Resumen', icono: 'tablero', solo: ['jefe'] },
-    { id: 'carga', texto: 'Carga de trabajo', icono: 'historial', solo: ['jefe'] },
     { id: 'anotador', texto: 'Anotador', icono: 'anotador' },
-    { id: 'cierre', texto: 'Cierre', icono: 'cierre' },
-    { id: 'admin', texto: 'Administración', icono: 'equipo', solo: ['jefe'] },
+    { id: 'equipo', texto: 'Mi equipo', icono: 'equipo', solo: ['jefe', 'supervisor'], grupo: 'Equipo' },
+    { id: 'mapa', texto: 'Mapa del mes', icono: 'mapa', grupo: 'Equipo' },
+    { id: 'ausencias', texto: 'Ausencias y traspasos', icono: 'historial', grupo: 'Equipo' },
+    { id: 'resumen', texto: 'Resumen', icono: 'tablero', solo: ['jefe'], grupo: 'Jefe' },
+    { id: 'carga', texto: 'Carga de trabajo', icono: 'historial', solo: ['jefe'], grupo: 'Jefe' },
+    { id: 'cierre', texto: 'Cierre', icono: 'cierre', grupo: 'Jefe' },
+    { id: 'catalogo', texto: 'Catálogo e instructivos', icono: 'ayuda', grupo: 'Área' },
+    { id: 'accesos', texto: 'Accesos', icono: 'copiar', grupo: 'Área' },
+    { id: 'mejoras', texto: 'Mejoras', icono: 'tilde', grupo: 'Área' },
+    { id: 'admin', texto: 'Administración', icono: 'equipo', solo: ['jefe'], grupo: 'Área' },
   ]
 }
 
@@ -40,6 +48,10 @@ function Pantallas() {
     case 'mapa': return <Mapa items={items} tareaAbierta={ruta.tarea} />
     case 'resumen': return <Resumen items={items} />
     case 'carga': return <Carga items={items} />
+    case 'ausencias': return <Ausencias items={items} />
+    case 'accesos': return <Accesos items={items} />
+    case 'catalogo': return <Catalogo items={items} />
+    case 'mejoras': return <Mejoras items={items} />
     case 'admin': return <Administracion items={items} />
     case 'cierre': return <Cierre items={items} />
     case 'anotador': return <Anotador items={items} />

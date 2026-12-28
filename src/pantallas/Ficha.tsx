@@ -8,11 +8,12 @@ import { cuandoVence, fechaHora, hoyISO } from '../lib/fechas'
 import type { Comentario, Conciliacion, Paso, Tarea } from '../lib/tipos'
 import { Avatar, ChipEstado, EtiquetaEmpresa, Progreso } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
-import { Ventana } from '../ui/Ventana'
+import { Ventana, useSalida } from '../ui/Ventana'
 
 const CAMPOS = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre'
 
-export function Ficha({ id, cerrar, alCambiar, cronometroEn }: { id: string; cerrar: () => void; alCambiar: () => void; cronometroEn: string | null }) {
+export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: string; cerrar: () => void; alCambiar: () => void; cronometroEn: string | null }) {
+  const { saliendo, salir: cerrar } = useSalida(cerrarYa, 220)
   const { persona, rol, empresaPorId } = useSesion()
   const { avisar, festejar } = useAvisos()
   const [t, setT] = useState<Tarea | null>(null)
@@ -52,8 +53,8 @@ export function Ficha({ id, cerrar, alCambiar, cronometroEn }: { id: string; cer
     return true
   }
 
-  if (noExiste) return <Panel cerrar={cerrar}><div className="panel-cuerpo"><div className="vacio"><strong>No encontramos esta tarea.</strong><span>Puede que no la tengas a cargo o que ya no exista.</span></div></div></Panel>
-  if (!t) return <Panel cerrar={cerrar}><div className="panel-cuerpo" aria-busy="true"><span className="esq" style={{ width: '70%', height: 20 }} /><span className="esq" /><span className="esq" style={{ width: '50%' }} /></div></Panel>
+  if (noExiste) return <Panel cerrar={cerrar} saliendo={saliendo}><div className="panel-cuerpo"><div className="vacio"><strong>No encontramos esta tarea.</strong><span>Puede que no la tengas a cargo o que ya no exista.</span></div></div></Panel>
+  if (!t) return <Panel cerrar={cerrar} saliendo={saliendo}><div className="panel-cuerpo" aria-busy="true"><span className="esq" style={{ width: '70%', height: 20 }} /><span className="esq" /><span className="esq" style={{ width: '50%' }} /></div></Panel>
 
   const emp = t.empresa_id ? empresaPorId.get(t.empresa_id) : undefined
   const amb = emp ? ambiente(emp.color) : null
@@ -84,7 +85,7 @@ export function Ficha({ id, cerrar, alCambiar, cronometroEn }: { id: string; cer
   }
 
   return (
-    <Panel cerrar={cerrar} estilo={varsAmbiente(amb)}>
+    <Panel cerrar={cerrar} saliendo={saliendo} estilo={varsAmbiente(amb)}>
       <div className="panel-cabecera">
         <div className="arriba">
           <ChipEstado estado={est} />
@@ -136,6 +137,8 @@ export function Ficha({ id, cerrar, alCambiar, cronometroEn }: { id: string; cer
           </details>
         )}
 
+        <Hallazgos tarea={t} puedeCargar={t.revisor_id === persona.id || rol !== 'empleado'} puedeCorregir={abierta && puedoTrabajar} />
+
         <div className="bloque">
           <div className="bloque-titulo"><Icono n="comentario" t={16} />Comentarios</div>
           <div className="comentarios">
@@ -182,10 +185,10 @@ export function Ficha({ id, cerrar, alCambiar, cronometroEn }: { id: string; cer
   )
 }
 
-function Panel({ cerrar, estilo, children }: { cerrar: () => void; estilo?: React.CSSProperties; children: React.ReactNode }) {
+function Panel({ cerrar, estilo, saliendo, children }: { cerrar: () => void; estilo?: React.CSSProperties; saliendo?: boolean; children: React.ReactNode }) {
   return (<>
-    <div className="velo" onClick={cerrar} />
-    <aside className="panel" style={estilo} role="dialog" aria-modal="true" aria-label="Tarea">{children}</aside>
+    <div className={`velo ${saliendo ? 'sale' : ''}`} onClick={cerrar} />
+    <aside className={`panel ${saliendo ? 'sale' : ''}`} style={estilo} role="dialog" aria-modal="true" aria-label="Tarea">{children}</aside>
   </>)
 }
 
@@ -251,5 +254,50 @@ function VentanaTexto({ titulo, etiqueta, ayuda, boton, minimo, cerrar, enviar }
           <button className="btn btn-primario" disabled={v.trim().length < minimo}>{boton}</button></div>
       </form>
     </Ventana>
+  )
+}
+
+const TIPOS_HALLAZGO = { registracion: 'Registración', imputacion: 'Imputación', clasificacion: 'Clasificación', periodo: 'Período', duplicacion: 'Duplicación', omision: 'Omisión' } as const
+type TipoHallazgo = keyof typeof TIPOS_HALLAZGO
+interface Hallazgo { id: string; tipo: TipoHallazgo; detalle: string; cargado_el: string; corregido: boolean }
+
+/** Registro de hallazgos de la revisión (lo carga el revisor, el supervisor o el jefe; lo corrige quien hace la tarea). */
+function Hallazgos({ tarea, puedeCargar, puedeCorregir }: { tarea: Tarea; puedeCargar: boolean; puedeCorregir: boolean }) {
+  const { avisar } = useAvisos()
+  const [lista, setLista] = useState<Hallazgo[]>([])
+  const [tipo, setTipo] = useState<TipoHallazgo>('registracion'); const [detalle, setDetalle] = useState(''); const [abierto, setAbierto] = useState(false)
+  const cargar = useCallback(async () => {
+    const { data } = await supabase.from('hallazgos').select('id, tipo, detalle, cargado_el, corregido').eq('tarea_id', tarea.id).order('cargado_el')
+    setLista((data ?? []) as Hallazgo[])
+  }, [tarea.id])
+  useEffect(() => { cargar() }, [cargar])
+  if (!lista.length && !puedeCargar) return null
+  async function guardar() {
+    const { error } = await supabase.rpc('cargar_hallazgo', { p_tarea: tarea.id, p_tipo: tipo, p_detalle: detalle.trim() })
+    if (error) avisar(textoError(error), 'error'); else { setDetalle(''); setAbierto(false); avisar('Hallazgo cargado; le avisamos al responsable'); cargar() }
+  }
+  async function corregir(h: Hallazgo) {
+    const { error } = await supabase.rpc('corregir_hallazgo', { p_hallazgo: h.id })
+    if (error) avisar(textoError(error), 'error'); else cargar()
+  }
+  return (
+    <div className="bloque">
+      <div className="bloque-titulo"><Icono n="alerta" t={16} />Hallazgos {lista.length > 0 && <span className="texto-3">{lista.filter(h => !h.corregido).length} sin corregir</span>}</div>
+      {lista.map(h => (
+        <div key={h.id} className={`hallazgo ${h.corregido ? 'corregido' : ''}`}>
+          <span className="insignia" style={{ background: 'var(--hover)' }}>{TIPOS_HALLAZGO[h.tipo]}</span>
+          <span style={{ flex: 1 }}>{h.detalle}</span>
+          {h.corregido ? <span className="texto-3">Corregido</span> : puedeCorregir && <button className="btn btn-silencioso btn-chico" onClick={() => corregir(h)}>Marcar corregido</button>}
+        </div>
+      ))}
+      {puedeCargar && (abierto ? (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <select className="input" value={tipo} onChange={e => setTipo(e.target.value as TipoHallazgo)}>{(Object.keys(TIPOS_HALLAZGO) as TipoHallazgo[]).map(k => <option key={k} value={k}>{TIPOS_HALLAZGO[k]}</option>)}</select>
+          <textarea className="input" rows={2} placeholder="Qué encontraste (comprobante, cuenta, importe)" value={detalle} onChange={e => setDetalle(e.target.value)} />
+          <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-silencioso btn-chico" onClick={() => setAbierto(false)}>Cancelar</button>
+            <button className="btn btn-secundario btn-chico" disabled={detalle.trim().length < 3} onClick={guardar}>Cargar hallazgo</button></div>
+        </div>
+      ) : <button className="btn btn-silencioso btn-chico" style={{ justifySelf: 'start' }} onClick={() => setAbierto(true)}><Icono n="mas" t={14} />Cargar hallazgo</button>)}
+    </div>
   )
 }
