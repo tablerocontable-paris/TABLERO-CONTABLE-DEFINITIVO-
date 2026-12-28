@@ -1,0 +1,64 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import { useSesion } from './sesion'
+import type { Paso, Tarea, Tiempo } from './tipos'
+
+const CAMPOS_TAREA = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre'
+
+export interface Avance { hechos: number; total: number }
+
+/** Tareas de los meses abiertos del área. `soloMias` = las que tengo a cargo. */
+export function useTareas({ soloMias }: { soloMias: boolean }) {
+  const { persona, periodos } = useSesion()
+  const [tareas, setTareas] = useState<Tarea[] | null>(null)
+  const [avance, setAvance] = useState<Map<string, Avance>>(new Map())
+  const [cronometro, setCronometro] = useState<(Tiempo & { tarea_nombre: string }) | null>(null)
+  const [error, setError] = useState<unknown>(null)
+
+  const cargar = useCallback(async () => {
+    const ids = periodos.map(p => p.id)
+    if (ids.length === 0) { setTareas([]); return }
+    let q = supabase.from('tareas_con_mes').select(CAMPOS_TAREA).in('periodo_id', ids).neq('estado', 'anulada')
+    if (soloMias) q = q.eq('responsable_id', persona.id)
+    const [{ data, error }, { data: t }] = await Promise.all([
+      q.order('nombre'),
+      supabase.from('tiempos').select('id, tarea_id, persona_id, inicio, fin, tareas(nombre)').eq('persona_id', persona.id).is('fin', null).maybeSingle(),
+    ])
+    if (error) { setError(error); return }
+    const lista = (data ?? []) as Tarea[]
+    const mapa = new Map<string, Avance>()
+    if (lista.length) {
+      const { data: pasos } = await supabase.from('tareas_pasos').select('tarea_id, hecho').in('tarea_id', lista.map(x => x.id))
+      for (const p of (pasos ?? []) as Pick<Paso, 'tarea_id' | 'hecho'>[]) {
+        const a = mapa.get(p.tarea_id) ?? { hechos: 0, total: 0 }
+        a.total++; if (p.hecho) a.hechos++; mapa.set(p.tarea_id, a)
+      }
+    }
+    setTareas(lista); setAvance(mapa); setError(null)
+    const tt = t as unknown as (Tiempo & { tareas: { nombre: string } | null }) | null
+    setCronometro(tt ? { ...tt, tarea_nombre: tt.tareas?.nombre ?? '' } : null)
+  }, [periodos, persona.id, soloMias])
+
+  useEffect(() => { cargar() }, [cargar])
+  // Vuelve a leer cuando la pestaña recupera el foco (otro puede haber cambiado algo).
+  useEffect(() => { const f = () => { if (!document.hidden) cargar() }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [cargar])
+
+  return { tareas, avance, cronometro, error, recargar: cargar }
+}
+
+/** Acciones: todas pasan por las funciones de la base, que validan permisos. */
+export const acciones = {
+  iniciar: (id: string) => supabase.rpc('iniciar_tarea', { p_tarea: id }),
+  marcarPaso: (id: string, hecho: boolean, ruta?: string | null) => supabase.rpc('marcar_paso', { p_paso: id, p_hecho: hecho, p_ruta_respaldo: ruta ?? null }),
+  esperar: (id: string, aQuien: string) => supabase.rpc('poner_esperando', { p_tarea: id, p_a_quien: aQuien }),
+  conciliacion: (id: string, libros: number | null, otra: number | null, explicacion: string | null) =>
+    supabase.rpc('guardar_conciliacion', { p_tarea: id, p_saldo_libros: libros, p_saldo_otra_fuente: otra, p_explicacion: explicacion }),
+  terminar: (id: string) => supabase.rpc('terminar_tarea', { p_tarea: id }),
+  terminarEnCero: (id: string, motivo: string) => supabase.rpc('terminar_en_cero', { p_tarea: id, p_motivo: motivo }),
+  iniciarCronometro: (id: string) => supabase.rpc('iniciar_cronometro', { p_tarea: id }),
+  detenerCronometro: () => supabase.rpc('detener_cronometro'),
+  revisar: (id: string, aprobada: boolean, comentario: string | null) => supabase.rpc('revisar_tarea', { p_tarea: id, p_aprobada: aprobada, p_comentario: comentario }),
+  crearSuelta: (p: { area: string; nombre: string; empresa: string | null; vence: string | null; detalle: string | null; responsable?: string | null }) =>
+    supabase.rpc('crear_tarea_suelta', { p_area: p.area, p_nombre: p.nombre, p_responsable: p.responsable ?? null, p_vence_el: p.vence,
+      p_detalle: p.detalle, p_empresa: p.empresa }),
+}
