@@ -50,6 +50,7 @@ declare
   v_anio int := extract(year from privado.hoy()); v_mes int := extract(month from privado.hoy());
   v_sig_anio int; v_sig_mes int;
   per uuid; per_sig uuid; t1 uuid; t2 uuid; t3 uuid; ts uuid; t2_nueva uuid; acc uuid;
+  p_j2 uuid; t1b uuid; t3b uuid; hz uuid;
   v text; e text; n int;
 begin
   v_sig_anio := case when v_mes = 12 then v_anio + 1 else v_anio end;
@@ -253,6 +254,32 @@ begin
   perform pg_temp.ok(e is not null, 'ni con permisos de dueño se cambia un mes cerrado');
   e := pg_temp.error_de(u_e1, format($q$select public.crear_tarea_anexa(%L, 'Corrección')$q$, t1));
   perform pg_temp.ok(e is null, 'la corrección va como tarea anexa en el mes abierto');
+
+  -- Ajustes de seguridad del 28/12 ---------------------------------------------------
+  insert into public.personas (nombre, correo) values ('J2', 'prueba.j2@parisautos.com.ar') returning id into p_j2;
+  insert into public.membresias (persona_id, area_id, rol) values (p_j2, a_cont, 'jefe');
+  e := pg_temp.error_de(u_j, format($q$select public.dar_de_alta('Otro', 'prueba.x@parisautos.com.ar', %L, 'empleado')$q$, a_cont));
+  perform pg_temp.ok(e like '%otra área%', 'un jefe no suma ni renombra a alguien de otra área');
+  e := pg_temp.error_de(u_j, format('select public.dar_de_baja(%L, %L)', p_j2, a_cont));
+  perform pg_temp.ok(e like '%administrador%', 'un jefe no da de baja a otro jefe');
+  e := pg_temp.error_de(u_j, format($q$select public.cambiar_membresia(%L, %L, 'empleado', null)$q$, p_j2, a_cont));
+  perform pg_temp.ok(e like '%administrador%', 'un jefe no cambia el rol de otro jefe');
+  e := pg_temp.error_de(u_j, format($q$select public.cambiar_membresia(%L, %L, 'empleado', %L)$q$, p_e2, a_cont, p_x));
+  perform pg_temp.ok(e like '%misma área%', 'el jefe directo tiene que ser de la misma área');
+
+  select id into t3b from public.tareas where periodo_id = per_sig and programacion_id = pr3 and origen = 'programada';
+  perform pg_temp.valor(u_j, format('select public.marcar_paso(id, true) from public.tareas_pasos where tarea_id = %L', t3b));
+  perform pg_temp.ok(pg_temp.valor(u_j, format('select public.terminar_tarea(%L)', t3b)) = 'en_revision', 'el jefe puede preparar una tarea de su área');
+  e := pg_temp.error_de(u_j, format('select public.revisar_tarea(%L, true)', t3b));
+  perform pg_temp.ok(e like '%preparó%', 'quien firmó preparó no firma revisó, aunque sea el jefe');
+  e := pg_temp.error_de(u_e1, format($q$select public.poner_esperando(%L, 'alguien')$q$, t3b));
+  perform pg_temp.ok(e like '%revisión%', 'en revisión no se pone en espera');
+
+  select id into t1b from public.tareas where periodo_id = per_sig and programacion_id = pr1 and origen = 'programada';
+  perform pg_temp.valor(u_e1, format($q$select public.terminar_en_cero(%L, 'Sin objetivo cumplido este mes')$q$, t1b));
+  hz := pg_temp.valor(u_j, format($q$select public.cargar_hallazgo(%L, 'imputacion', 'Revisar cuenta')$q$, t1b))::uuid;
+  e := pg_temp.error_de(u_e1, format('select public.corregir_hallazgo(%L)', hz));
+  perform pg_temp.ok(e is null, 'un hallazgo se marca corregido aunque la tarea esté terminada');
 
   raise notice 'TODAS LAS PRUEBAS PASARON';
 end $$;

@@ -18,6 +18,7 @@ Ninguna clave ni secreto va en este repositorio. Los valores se cargan como vari
 | `reglas_de_trabajo` | Mes cerrado congelado, lo que solo se agrega, ingreso solo con correos dados de alta y las acciones sobre una tarea |
 | `apertura_y_cierre_de_mes` | Mes nuevo desde el catálogo, cierre que pasa las tareas sin terminar marcadas con su mes, fechas hábiles y apertura diaria automática |
 | `historial` | Registro imborrable de cada alta, cambio y baja |
+| `ajustes_de_seguridad` | Quien preparó no revisa (aunque sea el jefe), en revisión no se cambia nada, un jefe no toca a otro jefe ni a personas de otra área, y el jefe directo es de la misma área |
 
 Reglas principales:
 
