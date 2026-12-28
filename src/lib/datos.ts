@@ -62,3 +62,33 @@ export const acciones = {
     supabase.rpc('crear_tarea_suelta', { p_area: p.area, p_nombre: p.nombre, p_responsable: p.responsable ?? null, p_vence_el: p.vence,
       p_detalle: p.detalle, p_empresa: p.empresa }),
 }
+
+export interface MiembroArea { persona_id: string; rol: 'empleado' | 'supervisor' | 'jefe'; jefe_directo_id: string | null; personas: { nombre: string; correo: string } | null }
+/** Personas del área (vigentes). */
+export function useMiembros() {
+  const { areaId } = useSesion()
+  const [m, setM] = useState<MiembroArea[]>([])
+  useEffect(() => {
+    supabase.from('membresias').select('persona_id, rol, jefe_directo_id, personas!membresias_persona_id_fkey(nombre, correo)').eq('area_id', areaId).is('hasta', null)
+      .then(({ data }) => setM(((data ?? []) as unknown as MiembroArea[]).sort((a, b) => (a.personas?.nombre ?? '').localeCompare(b.personas?.nombre ?? '', 'es'))))
+  }, [areaId])
+  return m
+}
+/** Minutos registrados con el cronómetro por tarea. */
+export function useMinutos(ids: string[]) {
+  const [min, setMin] = useState<Map<string, number>>(new Map())
+  const clave = ids.join(',')
+  useEffect(() => {
+    if (!ids.length) { setMin(new Map()); return }
+    supabase.from('tiempos').select('tarea_id, inicio, fin').in('tarea_id', ids).then(({ data }) => {
+      const m = new Map<string, number>()
+      for (const t of (data ?? []) as { tarea_id: string; inicio: string; fin: string | null }[]) {
+        const ms = (t.fin ? new Date(t.fin).getTime() : Date.now()) - new Date(t.inicio).getTime()
+        m.set(t.tarea_id, (m.get(t.tarea_id) ?? 0) + ms / 60000)
+      }
+      setMin(m)
+    })
+  }, [clave]) // eslint-disable-line react-hooks/exhaustive-deps
+  return min
+}
+export function horas(min: number) { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h} h ${m} min` : `${m} min` }

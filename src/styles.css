@@ -358,3 +358,34 @@ button { cursor: pointer; }
 .fila-admin.encabezado-tabla { min-height: 40px; font-size: 11.5px; font-weight: 600; color: var(--texto-3); text-transform: uppercase; letter-spacing: .05em; background: #FAFAF9; }
 .fila-admin .persona { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .fila-admin .persona strong { display: block; font-weight: 550; }
+.punto-aviso { width: 8px; height: 8px; border-radius: 50%; background: transparent; flex: none; }
+.punto-aviso.activo { background: var(--acento); }
+.nota.no-leido .nota-texto p { font-weight: 550; }
+
+/* Mapa, resumen y carga -------------------------------------------------------- */
+.mapa { display: grid; gap: 2px; overflow-x: auto; background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px; }
+.mapa-fila { display: grid; grid-template-columns: 160px repeat(var(--dias), minmax(26px, 1fr)) 44px; gap: 2px; align-items: center; }
+.mapa-cabecera { position: sticky; top: 0; }
+.mapa-dia { font-size: 10.5px; color: var(--texto-3); text-align: center; display: grid; line-height: 1.2; }
+.mapa-dia b { color: var(--tinta); font-size: 11.5px; font-weight: 600; }
+.mapa-dia.finde b { color: var(--texto-3); }
+.mapa-dia.hoy b { background: var(--tinta); color: var(--blanco); border-radius: 6px; padding: 1px 0; }
+.mapa-persona { font-size: 13px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; }
+.mapa-celda { height: 30px; border-radius: 6px; background: var(--borde-suave); display: grid; place-items: center; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mapa-celda.finde { background: repeating-linear-gradient(135deg, var(--borde-suave), var(--borde-suave) 3px, #F7F7F6 3px, #F7F7F6 6px); }
+.mapa-celda.sin-fecha { background: var(--fondo); border: 1px dashed var(--borde); color: var(--grafito); }
+.tarjetas-empresa { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.tarjeta-empresa { padding: 18px; display: grid; gap: 10px; }
+.tarjeta-empresa > strong { font-size: 15px; font-weight: 650; }
+.barra-empresa { height: 8px; border-radius: 8px; background: var(--borde-suave); overflow: hidden; }
+.barra-empresa > span { display: block; height: 100%; border-radius: 8px; transition: width var(--dur-marcado) var(--spring-marcado); }
+.mini-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12.5px; color: var(--grafito); }
+.mini-datos b { color: var(--tinta); font-variant-numeric: tabular-nums; }
+.mini-datos .tarde b, .mini-datos .tarde { color: var(--estado-vencida); }
+.fila-carga { grid-template-columns: minmax(160px, 1fr) minmax(200px, 2fr) 70px 70px 70px 110px; cursor: default; padding-left: 16px; }
+.fila-carga:hover { background: var(--blanco); }
+.fila-carga.encabezado-tabla { min-height: 40px; font-size: 11.5px; font-weight: 600; color: var(--texto-3); text-transform: uppercase; letter-spacing: .05em; background: #FAFAF9; }
+.fila-carga .num { font-variant-numeric: tabular-nums; }
+.barra-carga { height: 10px; background: var(--borde-suave); border-radius: 10px; overflow: hidden; }
+.barra-carga .total { display: block; height: 100%; background: color-mix(in srgb, var(--tinta) 30%, transparent); border-radius: 10px; position: relative; }
+.barra-carga .hecho { display: block; height: 100%; background: var(--tinta); border-radius: 10px; }
