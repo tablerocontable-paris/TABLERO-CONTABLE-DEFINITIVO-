@@ -7,6 +7,7 @@ import { Tablero } from './pantallas/Tablero'
 import { Cierre } from './pantallas/Cierre'
 import { Anotador } from './pantallas/Anotador'
 import { Equipo } from './pantallas/Equipo'
+import { Administracion } from './pantallas/Administracion'
 import type { ItemNav } from './pantallas/Marco'
 
 function items(contadorHoy: number): ItemNav[] {
@@ -16,6 +17,7 @@ function items(contadorHoy: number): ItemNav[] {
     { id: 'equipo', texto: 'Mi equipo', icono: 'equipo', solo: ['jefe', 'supervisor'] },
     { id: 'anotador', texto: 'Anotador', icono: 'anotador' },
     { id: 'cierre', texto: 'Cierre', icono: 'cierre' },
+    { id: 'admin', texto: 'Administración', icono: 'equipo', solo: ['jefe'] },
   ]
 }
 
@@ -23,6 +25,7 @@ function Pantallas() {
   const ruta = useRuta()
   switch (ruta.pantalla) {
     case 'equipo': return <Equipo items={items} tareaAbierta={ruta.tarea} />
+    case 'admin': return <Administracion items={items} />
     case 'cierre': return <Cierre items={items} />
     case 'anotador': return <Anotador items={items} />
     case 'tablero': return <Tablero items={items} tareaAbierta={ruta.tarea} />

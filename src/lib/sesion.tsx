@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session } from '@supabase/supabase-js'
 import { supabase, textoError } from './supabase'
 import type { Empresa, Membresia, Periodo, Persona, Rol } from './tipos'
+import { CrearClave, MARCA_PEDIR_CLAVE } from '../pantallas/Ingreso'
 
 interface Contexto {
   persona: Persona
@@ -30,6 +31,7 @@ type Estado =
 export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' })
+  const [claveLista, setClaveLista] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -83,6 +85,8 @@ export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; chi
   if (estado.tipo === 'sin_persona') return <Aviso titulo="Tu correo no está dado de alta"
     texto={`Ingresaste con ${estado.correo}, pero ese correo no figura en el tablero. Pedile a tu jefe que te dé de alta.`} salir={salir} />
   if (estado.tipo === 'error') return <Aviso titulo="No pudimos cargar el tablero" texto={estado.texto} salir={salir} />
+  const faltaClave = !claveLista && (session?.user.user_metadata?.tiene_clave !== true || localStorage.getItem(MARCA_PEDIR_CLAVE) === '1')
+  if (faltaClave && valor) return <CrearClave nombre={valor.persona.nombre} listo={() => setClaveLista(true)} salir={salir} />
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }
 
