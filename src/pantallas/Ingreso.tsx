@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { Logo } from '../ui/Logo'
 import { ENTORNO } from '../config'
+import { Icono } from '../ui/Icono'
 
 function errorIngreso(m: string): string {
   if (/Database error saving new user|no habilitado|Signups not allowed/i.test(m)) return 'Ese correo no está dado de alta en el tablero. Pedile a tu jefe que te dé de alta.'
@@ -19,8 +20,7 @@ export function Ingreso() {
   const [error, setError] = useState<string | null>(null)
   const refCodigo = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { if (paso === 'codigo') refCodigo.current?.focus() }, [paso])
-
+  
   async function pedirCodigo(e?: FormEvent) {
     e?.preventDefault()
     const c = correo.trim().toLowerCase()
@@ -51,29 +51,34 @@ export function Ingreso() {
           {paso === 'correo' ? (
             <form onSubmit={pedirCodigo} noValidate>
               <h1>Ingresá al tablero</h1>
-              <p className="texto-2">Te mandamos un código a tu correo. No hace falta contraseña.</p>
+              <p className="texto-2">Te mandamos un enlace a tu correo. No hace falta contraseña.</p>
               <label className="campo">
                 <span className="campo-etiqueta">Correo</span>
                 <input type="email" autoComplete="email" inputMode="email" value={correo} autoFocus
                   onChange={e => setCorreo(e.target.value)} placeholder="nombre@parisautos.com.ar" />
               </label>
               {error && <p className="error" role="alert">{error}</p>}
-              <button className="btn btn-primario btn-ancho" disabled={enviando}>{enviando ? 'Enviando…' : 'Recibir código'}</button>
+              <button className="btn btn-primario btn-ancho" disabled={enviando}>{enviando ? 'Enviando…' : 'Recibir enlace'}</button>
             </form>
           ) : (
             <form onSubmit={verificar} noValidate>
               <h1>Revisá tu correo</h1>
-              <p className="texto-2">Mandamos un código a <strong>{correo}</strong>. Escribilo acá o tocá el enlace del correo.</p>
-              <label className="campo">
-                <span className="campo-etiqueta">Código</span>
-                <input ref={refCodigo} className="input-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={10}
-                  value={codigo} onChange={e => setCodigo(e.target.value.replace(/\D/g, ''))} placeholder="000000" />
-              </label>
+              <p className="texto-2">Mandamos un enlace a <strong>{correo}</strong>. Abrilo <strong>en este mismo navegador</strong> y entrás directo.</p>
+              <details className="plegable">
+                <summary className="texto-2"><Icono n="flecha" t={14} />Si el correo trae un código de números</summary>
+                <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
+                  <label className="campo">
+                    <span className="campo-etiqueta">Código</span>
+                    <input ref={refCodigo} className="input-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={10}
+                      value={codigo} onChange={e => setCodigo(e.target.value.replace(/\D/g, ''))} placeholder="000000" />
+                  </label>
+                  <button className="btn btn-primario btn-ancho" disabled={enviando}>{enviando ? 'Verificando…' : 'Entrar con el código'}</button>
+                </div>
+              </details>
               {error && <p className="error" role="alert">{error}</p>}
-              <button className="btn btn-primario btn-ancho" disabled={enviando}>{enviando ? 'Verificando…' : 'Entrar'}</button>
               <div className="fila-botones centro">
                 <button type="button" className="btn btn-silencioso" onClick={() => { setPaso('correo'); setCodigo(''); setError(null) }}>Cambiar correo</button>
-                <button type="button" className="btn btn-silencioso" disabled={enviando} onClick={() => pedirCodigo()}>Mandar otro código</button>
+                <button type="button" className="btn btn-silencioso" disabled={enviando} onClick={() => pedirCodigo()}>Mandar otro enlace</button>
               </div>
             </form>
           )}
