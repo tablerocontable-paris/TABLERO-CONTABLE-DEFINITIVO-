@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
-import { acciones } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
 import { fechaHora } from '../lib/fechas'
 import { Marco, type ItemNav } from './Marco'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
+import { NuevaTarea } from './NuevaTarea'
 
 type Canal = 'formulario' | 'mail' | 'whatsapp' | 'llamada' | 'en_persona'
 type EstadoPedido = 'recibido' | 'en_curso' | 'resuelto' | 'rechazado'
@@ -20,6 +20,7 @@ export function Pedidos({ items }: { items: (n: number) => ItemNav[] }) {
   const { avisar } = useAvisos()
   const [lista, setLista] = useState<Pedido[] | null>(null)
   const [nuevo, setNuevo] = useState(false)
+  const [pasando, setPasando] = useState<Pedido | null>(null)
   const gestiona = rol !== 'empleado'
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('pedidos').select('id, area_destino_id, canal, pedido_por_texto, detalle, estado, creado_el, externo').order('creado_el', { ascending: false })
@@ -32,10 +33,8 @@ export function Pedidos({ items }: { items: (n: number) => ItemNav[] }) {
     if (error) avisar(textoError(error), 'error'); else cargar()
   }
   async function aTarea(p: Pedido) {
-    const nombre = `Pedido: ${p.detalle.split('\n')[0]!.slice(0, 120)}`
-    const { error } = await acciones.crearSuelta({ area: areaId, nombre, empresa: null, vence: null, detalle: `${p.detalle}\n\nPedido por ${p.pedido_por_texto ?? 'otra área'} (${CANAL[p.canal]}).` })
-    if (error) { avisar(textoError(error), 'error'); return }
-    await cambiar(p, 'en_curso'); avisar('Pasó a tarea del mes')
+    setPasando(null)
+    await cambiar(p, 'en_curso'); avisar('Pasó a tarea')
   }
   const abiertos = (lista ?? []).filter(p => p.estado === 'recibido' || p.estado === 'en_curso')
   const cerrados = (lista ?? []).filter(p => p.estado === 'resuelto' || p.estado === 'rechazado')
@@ -52,7 +51,7 @@ export function Pedidos({ items }: { items: (n: number) => ItemNav[] }) {
                 <span className="texto-3">{p.pedido_por_texto ?? 'Sin nombre'} · {CANAL[p.canal]} · {fechaHora(p.creado_el)} · {ESTADO[p.estado]}</span></div>
               {gestiona && <div className="fila-botones">
                 <button className="btn btn-silencioso btn-chico" onClick={() => cambiar(p, 'rechazado')}>Rechazar</button>
-                {p.estado === 'recibido' && <button className="btn btn-secundario btn-chico" onClick={() => aTarea(p)}>Pasar a tarea</button>}
+                {p.estado === 'recibido' && <button className="btn btn-secundario btn-chico" onClick={() => setPasando(p)}>Pasar a tarea</button>}
                 <button className="btn btn-secundario btn-chico" onClick={() => cambiar(p, 'resuelto')}><Icono n="tilde" t={14} />Resuelto</button>
               </div>}
             </div>
@@ -62,6 +61,8 @@ export function Pedidos({ items }: { items: (n: number) => ItemNav[] }) {
       {cerrados.length > 0 && <details className="seccion plegable"><summary className="seccion-titulo"><Icono n="flecha" t={14} /><h2>Cerrados</h2><span className="cuenta">{cerrados.length}</span></summary>
         <div className="lista">{cerrados.map(p => <div key={p.id} className="nota"><div className="nota-texto"><p className="texto-2">{p.detalle}</p><span className="texto-3">{p.pedido_por_texto} · {ESTADO[p.estado]}</span></div></div>)}</div></details>}
       {nuevo && <NuevoPedido destino={areaId} cerrar={() => setNuevo(false)} listo={() => { setNuevo(false); cargar() }} />}
+      {pasando && <NuevaTarea cerrar={() => setPasando(null)} alCrear={() => aTarea(pasando)}
+        inicial={{ nombre: `Pedido: ${pasando.detalle.split('\n')[0]!.slice(0, 120)}`, detalle: `${pasando.detalle}\n\nPedido por ${pasando.pedido_por_texto ?? 'otra área'} (${CANAL[pasando.canal]}).`, origen: 'pedido' }} />}
     </Marco>
   )
 }

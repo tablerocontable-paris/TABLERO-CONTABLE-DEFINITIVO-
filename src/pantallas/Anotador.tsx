@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
-import { acciones } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
 import { ir } from '../lib/ruta'
 import { fechaHora } from '../lib/fechas'
 import { Marco, type ItemNav } from './Marco'
 import { Icono } from '../ui/Icono'
+import { NuevaTarea } from './NuevaTarea'
 
 interface Nota { id: string; texto: string; tarea_id: string | null; creado_el: string }
 
 /** Anotador rápido: lo que te dicen una vez y no querés perder. Después lo pasás a tarea. */
 export function Anotador({ items }: { items: (n: number) => ItemNav[] }) {
-  const { persona, areaId, areaNombre } = useSesion()
+  const { persona, areaNombre } = useSesion()
   const { avisar } = useAvisos()
   const [notas, setNotas] = useState<Nota[] | null>(null)
   const [texto, setTexto] = useState('')
+  const [pasando, setPasando] = useState<Nota | null>(null)
   const ref = useRef<HTMLTextAreaElement>(null)
 
   const cargar = useCallback(async () => {
@@ -30,12 +31,10 @@ export function Anotador({ items }: { items: (n: number) => ItemNav[] }) {
     if (error) { avisar(textoError(error), 'error'); return }
     setTexto(''); ref.current?.focus(); cargar()
   }
-  async function pasarATarea(n: Nota) {
-    const nombre = n.texto.split('\n')[0]!.slice(0, 140)
-    const { data, error } = await acciones.crearSuelta({ area: areaId, nombre, empresa: null, vence: null, detalle: n.texto.length > nombre.length ? n.texto : null })
-    if (error) { avisar(textoError(error), 'error'); return }
-    await supabase.from('anotador').update({ tarea_id: data as string }).eq('id', n.id)
-    avisar('Pasó a tarea del mes'); cargar()
+  async function pasarATarea(n: Nota, tareaId: string) {
+    setPasando(null)
+    await supabase.from('anotador').update({ tarea_id: tareaId }).eq('id', n.id)
+    avisar('Pasó a tarea'); cargar()
   }
   async function borrar(n: Nota) {
     const { error } = await supabase.from('anotador').delete().eq('id', n.id)
@@ -63,7 +62,7 @@ export function Anotador({ items }: { items: (n: number) => ItemNav[] }) {
               <div className="nota-texto"><p>{n.texto}</p><span className="texto-3">{fechaHora(n.creado_el)}</span></div>
               <div className="fila-botones">
                 <button className="btn btn-silencioso btn-chico" onClick={() => borrar(n)}>Borrar</button>
-                <button className="btn btn-secundario btn-chico" onClick={() => pasarATarea(n)}><Icono n="flecha" t={14} />Pasar a tarea</button>
+                <button className="btn btn-secundario btn-chico" onClick={() => setPasando(n)}><Icono n="flecha" t={14} />Pasar a tarea</button>
               </div>
             </div>
           ))}
@@ -82,6 +81,8 @@ export function Anotador({ items }: { items: (n: number) => ItemNav[] }) {
           </div>
         </details>
       )}
+      {pasando && <NuevaTarea cerrar={() => setPasando(null)} alCrear={id => pasarATarea(pasando, id)}
+        inicial={{ nombre: pasando.texto.split('\n')[0]!.slice(0, 140), detalle: pasando.texto.includes('\n') ? pasando.texto : undefined, origen: 'anotador' }} />}
     </Marco>
   )
 }

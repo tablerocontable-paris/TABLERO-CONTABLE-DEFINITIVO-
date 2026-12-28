@@ -42,7 +42,7 @@ export function Mapa({ items, tareaAbierta }: { items: (n: number) => ItemNav[];
             {Array.from({ length: dias }, (_, i) => {
               const c = celdas.get(`${m.persona_id}|${i + 1}`); const f = new Date(Date.UTC(p.anio, p.mes - 1, i + 1)); const finde = [0, 6].includes(f.getUTCDay())
               return <span key={i} className={`mapa-celda ${finde ? 'finde' : ''}`} title={c ? `${c.n} tareas, ${c.puntos} puntos` : ''}
-                style={c ? { background: `color-mix(in srgb, var(--tinta) ${Math.round(15 + 70 * c.puntos / max)}%, transparent)`, color: c.puntos / max > .5 ? '#fff' : 'var(--tinta)' } : undefined}>{c ? c.puntos : ''}</span>
+                style={c ? { background: `color-mix(in srgb, var(--tinta) ${Math.round(15 + 70 * c.puntos / max)}%, transparent)`, color: c.puntos / max > .5 ? 'var(--blanco)' : 'var(--tinta)' } : undefined}>{c ? c.puntos : ''}</span>
             })}
             <span className="mapa-celda sin-fecha">{celdas.get(`${m.persona_id}|0`)?.puntos ?? ''}</span>
           </div>

@@ -7,12 +7,12 @@ export function useSalida(cerrar: () => void, ms = 180) {
   return { saliendo, salir }
 }
 
-export function Ventana({ titulo, cerrar, children }: { titulo: string; cerrar: () => void; children: ReactNode }) {
+export function Ventana({ titulo, cerrar, children, ancha = false }: { titulo: string; cerrar: () => void; children: ReactNode; ancha?: boolean }) {
   const { saliendo, salir } = useSalida(cerrar)
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape') salir() }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [salir])
   return (
     <div className={`ventana-velo ${saliendo ? 'sale' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) salir() }}>
-      <div className="ventana" role="dialog" aria-modal="true" aria-label={titulo}>
+      <div className={`ventana ${ancha ? 'ventana-ancha' : ''}`} role="dialog" aria-modal="true" aria-label={titulo}>
         <h2>{titulo}</h2>
         {children}
       </div>

@@ -1,9 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { Logo } from '../ui/Logo'
 import { ENTORNO } from '../config'
+import { CampoClave } from '../ui/piezas'
 
 export const MARCA_PEDIR_CLAVE = 'tablero.pedirClave'
+/** Motivo por el que se cerró la sesión sola (se muestra una vez en el ingreso). */
+export const MOTIVO_SALIDA = 'tablero.motivoSalida'
 
 function errorIngreso(m: string): string {
   if (/Invalid login credentials/i.test(m)) return 'El correo o la contraseña no coinciden. Si es tu primera vez o no la recordás, pedí un enlace.'
@@ -25,6 +28,16 @@ export function Ingreso() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const c = correo.trim().toLowerCase()
+  // Presentación: el logo se dibuja grande, en primer plano, una vez por sesión del navegador.
+  const [intro, setIntro] = useState(() => !sessionStorage.getItem('tablero.introVista') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [conIntro] = useState(intro)
+  const [motivo] = useState(() => { const m = sessionStorage.getItem(MOTIVO_SALIDA); sessionStorage.removeItem(MOTIVO_SALIDA); return m })
+  useEffect(() => {
+    if (!intro) return
+    sessionStorage.setItem('tablero.introVista', '1')
+    const t = setTimeout(() => setIntro(false), 3400)
+    return () => clearTimeout(t)
+  }, [intro])
 
   async function entrar(e: FormEvent) {
     e.preventDefault()
@@ -63,17 +76,22 @@ export function Ingreso() {
 
   return (
     <div className="ingreso">
-      <div className="ingreso-panel">
-        <div className="ingreso-marca"><Logo dibujar alto={40} /></div>
-        <div className="ingreso-caja entra-marcado" key={paso}>
+      {intro && (
+        <button type="button" className="intro" onClick={() => setIntro(false)} aria-label="Saltar la presentación">
+          <span className="intro-logo"><Logo dibujar alto={120} /></span>
+        </button>
+      )}
+      <div className={`ingreso-panel ${intro ? 'esperando-intro' : ''}`}>
+        <div className="ingreso-marca"><Logo alto={48} dibujar={!conIntro} /></div>
+        {!intro && <div className="ingreso-caja entra-marcado" key={paso}>
           {paso === 'clave' && (
             <form onSubmit={entrar} noValidate>
               <h1>Ingresá al tablero</h1>
+              {motivo === 'inactividad' && <p className="aviso-linea">Cerramos tu sesión porque pasaron 30 minutos sin usar el tablero. Volvé a entrar.</p>}
               <label className="campo"><span className="campo-etiqueta">Correo</span>
                 <input type="email" autoComplete="username" inputMode="email" value={correo} autoFocus={!correo}
                   onChange={e => setCorreo(e.target.value)} placeholder="nombre@parisautos.com.ar" /></label>
-              <label className="campo"><span className="campo-etiqueta">Contraseña</span>
-                <input type="password" autoComplete="current-password" value={clave} autoFocus={!!correo} onChange={e => setClave(e.target.value)} /></label>
+              <CampoClave etiqueta="Contraseña" valor={clave} alCambiar={setClave} autoComplete="current-password" autoFocus={!!correo} />
               {error && <p className="error" role="alert">{error}</p>}
               <button className="btn btn-primario btn-ancho" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
               <div className="fila-botones centro">
@@ -113,8 +131,7 @@ export function Ingreso() {
               </div>
             </form>
           )}
-        </div>
-        <p className="ingreso-pie texto-3">Solo entran los correos que dio de alta tu jefe.</p>
+        </div>}
       </div>
       <div className="ingreso-lado" aria-hidden="true">
         <div className="ingreso-lado-texto"><span className="sobretitulo">Tablero de tareas</span><p>Orden, control y nada que se pierda.</p></div>
@@ -150,10 +167,8 @@ export function CrearClave({ nombre, listo, salir }: { nombre: string; listo: ()
         <Logo alto={28} />
         <h1>Creá tu contraseña, {nombre.split(' ')[0]}</h1>
         <p className="texto-2">Desde ahora entrás con tu correo y esta contraseña. El enlace queda solo para la primera vez o si te la olvidás.</p>
-        <label className="campo"><span className="campo-etiqueta">Contraseña nueva</span>
-          <input type="password" autoComplete="new-password" autoFocus value={a} onChange={e => setA(e.target.value)} /></label>
-        <label className="campo"><span className="campo-etiqueta">Repetila</span>
-          <input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} /></label>
+        <CampoClave etiqueta="Contraseña nueva" valor={a} alCambiar={setA} autoComplete="new-password" autoFocus />
+        <CampoClave etiqueta="Repetila" valor={b} alCambiar={setB} autoComplete="new-password" />
         <ul className="reglas-clave">{reglas.map(r => <li key={r.texto} className={r.ok ? 'ok' : ''}><span aria-hidden="true">{r.ok ? '✓' : '○'}</span>{r.texto}</li>)}</ul>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn btn-primario btn-ancho" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar y entrar'}</button>

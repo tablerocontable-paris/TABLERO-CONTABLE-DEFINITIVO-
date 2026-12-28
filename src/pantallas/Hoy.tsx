@@ -21,6 +21,13 @@ export function Hoy({ items, tareaAbierta }: { items: (contadorHoy: number) => I
   const [cierres, setCierres] = useState<CierreEmpresa[]>([])
   const hoy = hoyISO()
   const periodo = periodos[0]
+  const [plegadas, setPlegadas] = useState<Set<string>>(() => {
+    try { const g = localStorage.getItem('tablero.hoy.plegadas'); return new Set(g ? JSON.parse(g) as string[] : ['terminadas']) } catch { return new Set(['terminadas']) }
+  })
+  const alternar = (id: string) => setPlegadas(prev => {
+    const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id)
+    localStorage.setItem('tablero.hoy.plegadas', JSON.stringify([...n])); return n
+  })
 
   useEffect(() => { filtro ? sessionStorage.setItem('tablero.filtroEmpresa', filtro) : sessionStorage.removeItem('tablero.filtroEmpresa') }, [filtro])
   useEffect(() => {
@@ -76,19 +83,12 @@ export function Hoy({ items, tareaAbierta }: { items: (contadorHoy: number) => I
         : tareas === null ? <Esqueleto />
         : tareas.length === 0 ? <div className="lista"><div className="vacio"><strong>No tenés tareas en el mes abierto.</strong><span>Cuando tu jefe te asigne tareas, aparecen acá.</span></div></div>
         : (
-          <div className="cascada" style={{ display: 'grid', gap: 24 }} key={filtro ?? 'todas'}>
+          <div className="cascada" style={{ display: 'grid', gap: 20 }} key={filtro ?? 'todas'}>
             {grupos.map((g, gi) => g.tareas.length > 0 && (
-              g.plegado ? (
-                <details key={g.id} className="seccion plegable" style={{ '--i': gi } as CSSProperties}>
-                  <summary className="seccion-titulo"><Icono n="flecha" t={14} /><h2>{g.titulo}</h2><span className="cuenta">{g.tareas.length}</span></summary>
-                  <Lista tareas={g.tareas} avance={avance} hoy={hoy} abierta={tareaAbierta} />
-                </details>
-              ) : (
-                <section key={g.id} className="seccion" style={{ '--i': gi } as CSSProperties}>
-                  <div className="seccion-titulo"><h2>{g.titulo}</h2><span className="cuenta">{g.tareas.length}</span>{g.ayuda && <span className="texto-3">· {g.ayuda}</span>}</div>
-                  <Lista tareas={g.tareas} avance={avance} hoy={hoy} abierta={tareaAbierta} />
-                </section>
-              )
+              <SeccionPlegable key={g.id} id={g.id} titulo={g.titulo} cuenta={g.tareas.length} ayuda={g.ayuda} indice={gi}
+                plegada={plegadas.has(g.id)} alternar={() => alternar(g.id)}>
+                <Lista tareas={g.tareas} avance={avance} hoy={hoy} abierta={tareaAbierta} />
+              </SeccionPlegable>
             ))}
           </div>
         )}
@@ -98,7 +98,7 @@ export function Hoy({ items, tareaAbierta }: { items: (contadorHoy: number) => I
   )
 }
 
-interface Grupo { id: string; titulo: string; ayuda?: string; tareas: Tarea[]; plegado?: boolean }
+interface Grupo { id: string; titulo: string; ayuda?: string; tareas: Tarea[] }
 function agrupar(ts: Tarea[], hoy: string): Grupo[] {
   const orden = (a: Tarea, b: Tarea) => Number(b.urgente) - Number(a.urgente) || (a.vence_el ?? '9').localeCompare(b.vence_el ?? '9') || a.nombre.localeCompare(b.nombre, 'es')
   const g: Record<string, Tarea[]> = { vencidas: [], hoy: [], semana: [], curso: [], esperando: [], revision: [], mes: [], terminadas: [] }
@@ -122,7 +122,7 @@ function agrupar(ts: Tarea[], hoy: string): Grupo[] {
     { id: 'esperando', titulo: 'Esperando a otro', tareas: g.esperando! },
     { id: 'revision', titulo: 'En revisión', tareas: g.revision! },
     { id: 'mes', titulo: 'Resto del mes', ayuda: 'sin fecha o más adelante', tareas: g.mes! },
-    { id: 'terminadas', titulo: 'Terminadas', tareas: g.terminadas!, plegado: true },
+    { id: 'terminadas', titulo: 'Terminadas', tareas: g.terminadas! },
   ]
 }
 
@@ -203,3 +203,18 @@ function Esqueleto() {
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 function periodoNombre(a: number, m: number) { return `${MESES[m - 1]} ${a}` }
 function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1) }
+
+/** Grupo de tareas que se pliega y despliega con movimiento (todos los grupos de Hoy). */
+function SeccionPlegable({ id, titulo, cuenta, ayuda, indice, plegada, alternar, children }: {
+  id: string; titulo: string; cuenta: number; ayuda?: string; indice: number; plegada: boolean; alternar: () => void; children: React.ReactNode
+}) {
+  return (
+    <section className={`seccion seccion-plegable ${plegada ? 'plegada' : ''}`} style={{ '--i': indice } as CSSProperties}>
+      <button className="seccion-titulo seccion-boton" onClick={alternar} aria-expanded={!plegada} aria-controls={`grupo-${id}`}>
+        <Icono n="flecha" t={14} className="giro-seccion" /><h2>{titulo}</h2><span className="cuenta">{cuenta}</span>{ayuda && <span className="texto-3">· {ayuda}</span>}
+        <span className="texto-3 seccion-accion">{plegada ? 'Mostrar' : 'Ocultar'}</span>
+      </button>
+      <div className="seccion-cuerpo" id={`grupo-${id}`}><div>{children}</div></div>
+    </section>
+  )
+}

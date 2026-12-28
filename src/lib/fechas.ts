@@ -40,3 +40,7 @@ export function saludo(): string {
   const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: ZONA, hour: 'numeric', hour12: false }).format(new Date()))
   return h < 13 ? 'Buen día' : h < 20 ? 'Buenas tardes' : 'Buenas noches'
 }
+/** "18/1/2027" */
+export function fechaConAnio(iso: string): string {
+  const f = aFecha(iso); return `${f.getUTCDate()}/${f.getUTCMonth() + 1}/${f.getUTCFullYear()}`
+}

@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, textoError } from './supabase'
 import type { Empresa, Membresia, Periodo, Persona, Rol } from './tipos'
-import { CrearClave, MARCA_PEDIR_CLAVE } from '../pantallas/Ingreso'
+import { CrearClave, MARCA_PEDIR_CLAVE, MOTIVO_SALIDA } from '../pantallas/Ingreso'
 import { Bienvenida } from '../pantallas/Bienvenida'
 
 interface Contexto {
@@ -16,6 +16,9 @@ interface Contexto {
   periodos: Periodo[]          // meses abiertos del área, el más reciente primero
   salir: () => Promise<void>
   recargarBase: () => Promise<void>
+  /** Vuelve a abrir el cuestionario de tareas, tiempos y pesos. */
+  repasarTareas: () => void
+  cambiarArea: (areaId: string) => void
 }
 const Ctx = createContext<Contexto | null>(null)
 export function useSesion(): Contexto {
@@ -27,13 +30,14 @@ type Estado =
   | { tipo: 'sin_sesion' }
   | { tipo: 'sin_persona'; correo: string }
   | { tipo: 'error'; texto: string }
-  | { tipo: 'lista'; ctx: Omit<Contexto, 'salir' | 'recargarBase'> }
+  | { tipo: 'lista'; ctx: Omit<Contexto, 'salir' | 'recargarBase' | 'repasarTareas' | 'cambiarArea'> }
 
 export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' })
   const [claveLista, setClaveLista] = useState(false)
   const [bienvenidaLista, setBienvenidaLista] = useState(false)
+  const [repaso, setRepaso] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -79,8 +83,10 @@ export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; chi
 
   const salir = useCallback(async () => { await supabase.auth.signOut(); setEstado({ tipo: 'sin_sesion' }) }, [])
   const recargarBase = useCallback(async () => { if (session) await cargar(session) }, [session, cargar])
+  const repasarTareas = useCallback(() => setRepaso(true), [])
+  const cambiarArea = useCallback((id: string) => { localStorage.setItem('tablero.area', id); if (session) { setEstado({ tipo: 'cargando' }); cargar(session) } }, [session, cargar])
 
-  const valor = useMemo(() => estado.tipo === 'lista' ? { ...estado.ctx, salir, recargarBase } : null, [estado, salir, recargarBase])
+  const valor = useMemo(() => estado.tipo === 'lista' ? { ...estado.ctx, salir, recargarBase, repasarTareas, cambiarArea } : null, [estado, salir, recargarBase, repasarTareas, cambiarArea])
 
   if (estado.tipo === 'cargando') return <div className="pantalla-carga" aria-busy="true"><span className="carga-punto" /></div>
   if (estado.tipo === 'sin_sesion') return <>{ingreso}</>
@@ -89,10 +95,55 @@ export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; chi
   if (estado.tipo === 'error') return <Aviso titulo="No pudimos cargar el tablero" texto={estado.texto} salir={salir} />
   const faltaClave = !claveLista && (session?.user.user_metadata?.tiene_clave !== true || localStorage.getItem(MARCA_PEDIR_CLAVE) === '1')
   if (faltaClave && valor) return <CrearClave nombre={valor.persona.nombre} listo={() => setClaveLista(true)} salir={salir} />
+  if (valor && repaso)
+    return <Bienvenida repaso persona={valor.persona} rol={valor.rol} areaId={valor.areaId} areaNombre={valor.areaNombre} empresas={valor.empresaPorId}
+      listo={() => setRepaso(false)} />
   if (valor && !bienvenidaLista && session?.user.user_metadata?.primer_ingreso_listo !== true)
     return <Bienvenida persona={valor.persona} rol={valor.rol} areaId={valor.areaId} areaNombre={valor.areaNombre} empresas={valor.empresaPorId}
       listo={() => { localStorage.removeItem('tablero.tutorialVisto'); setBienvenidaLista(true) }} />
-  return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={valor}><Inactividad salir={salir} />{children}</Ctx.Provider>
+}
+
+/** Minutos sin usar el tablero antes de cerrar la sesión (ahorra consultas a la base). */
+export const MINUTOS_INACTIVIDAD = 30
+const AVISO_SEGUNDOS = 60
+
+/** Cierra la sesión después de un rato sin uso. Un minuto antes avisa, por si estás leyendo.
+ *  Con la pestaña oculta deja de renovar el acceso, así no consume nada mientras no la mirás. */
+function Inactividad({ salir }: { salir: () => Promise<void> }) {
+  const ultima = useRef(Date.now())
+  const [restan, setRestan] = useState<number | null>(null)
+  useEffect(() => {
+    const marcar = () => { ultima.current = Date.now() }
+    const eventos = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const
+    let ultimoMovimiento = 0
+    const mover = () => { const n = Date.now(); if (n - ultimoMovimiento > 5000) { ultimoMovimiento = n; marcar() } }
+    eventos.forEach(e => addEventListener(e, marcar, { passive: true }))
+    addEventListener('pointermove', mover, { passive: true })
+    const visible = () => {
+      if (document.hidden) supabase.auth.stopAutoRefresh()
+      else { supabase.auth.startAutoRefresh(); revisar() }
+    }
+    document.addEventListener('visibilitychange', visible)
+    function revisar() {
+      const quieto = (Date.now() - ultima.current) / 1000
+      const limite = MINUTOS_INACTIVIDAD * 60
+      if (quieto >= limite) { sessionStorage.setItem(MOTIVO_SALIDA, 'inactividad'); salir(); return }
+      setRestan(quieto >= limite - AVISO_SEGUNDOS ? Math.ceil(limite - quieto) : null)
+    }
+    const i = setInterval(revisar, 1000)
+    return () => {
+      clearInterval(i); document.removeEventListener('visibilitychange', visible)
+      eventos.forEach(e => removeEventListener(e, marcar)); removeEventListener('pointermove', mover)
+    }
+  }, [salir])
+  if (restan === null) return null
+  return (
+    <div className="aviso-inactividad entra-marcado" role="alertdialog" aria-live="assertive">
+      <span>Por falta de uso, tu sesión se cierra en <b>{restan} s</b>.</span>
+      <button className="btn btn-primario btn-chico" onClick={() => { ultima.current = Date.now(); setRestan(null) }}>Sigo acá</button>
+    </div>
+  )
 }
 
 function Aviso({ titulo, texto, salir }: { titulo: string; texto: string; salir: () => void }) {

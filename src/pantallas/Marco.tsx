@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useSesion } from '../lib/sesion'
 import { ir } from '../lib/ruta'
 import { Logo } from '../ui/Logo'
@@ -8,6 +8,7 @@ import { Buscador } from '../ui/Buscador'
 import { Tutorial } from '../ui/Tutorial'
 import { NuevaTarea } from './NuevaTarea'
 import { ENTORNO } from '../config'
+import { useTema, type Tema } from '../lib/tema'
 
 export interface ItemNav { id: string; texto: string; icono: NombreIcono; contador?: number; solo?: ('jefe' | 'supervisor' | 'empleado')[]; grupo?: string }
 
@@ -17,7 +18,7 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
   items: ItemNav[]; activo: string; seccion: string; titulo: string; acciones?: ReactNode
   estilo?: CSSProperties; conAmbiente?: boolean; children: ReactNode; alCrear?: () => void
 }) {
-  const { persona, rol, areaNombre, salir } = useSesion()
+  const { persona, rol, areaNombre, salir, membresias, areaId, cambiarArea, repasarTareas } = useSesion()
   const [creando, setCreando] = useState(false)
   const [buscando, setBuscando] = useState(false)
   const [mas, setMas] = useState(false)
@@ -32,9 +33,9 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
   return (
     <div className="marco">
       <aside className="lateral" aria-label="Menú">
-        <div className="lateral-logo"><Logo alto={30} /></div>
-        <div className="selector-area" title="Área">{areaNombre}<Icono n="abajo" t={16} /></div>
-        <nav className="nav">
+        <div className="lateral-logo"><Logo alto={42} />{ENTORNO === 'prueba' && <span className="marca-entorno-lateral" title="Estás en la base de prueba">Prueba</span>}</div>
+        <SelectorArea actual={areaId} nombre={areaNombre} areas={membresias.map(m => ({ id: m.area_id, nombre: m.areas?.nombre ?? 'Área' }))} elegir={cambiarArea} />
+        <nav className="nav nav-principal">
           {grupos.map(g => (
             <div key={g} className="nav">
               {g && <span className="nav-grupo sobretitulo">{g}</span>}
@@ -49,15 +50,13 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
           ))}
         </nav>
         <div className="lateral-pie">
-          <Avatar nombre={persona.nombre} />
-          <div className="quien"><strong>{persona.nombre}</strong><span>{ROL_TEXTO[rol]}{persona.es_admin ? ' · Administrador' : ''}</span></div>
-          <button className="btn btn-silencioso btn-icono" onClick={() => dispatchEvent(new Event('tablero:tutorial'))} title="Ver el recorrido guiado" aria-label="Ver el recorrido guiado"><Icono n="ayuda" /></button>
-          <button className="btn btn-silencioso btn-icono" onClick={salir} title="Salir" aria-label="Salir"><Icono n="salir" /></button>
+          <MenuPersona nombre={persona.nombre} detalle={`${ROL_TEXTO[rol]}${persona.es_admin ? ' · Administrador' : ''}`} repasar={repasarTareas} />
+          <button className="btn btn-silencioso btn-salir" onClick={salir}><Icono n="salir" t={16} />Cerrar sesión</button>
         </div>
       </aside>
       <div className="principal" style={estilo}>
         <header className={`encabezado ${conAmbiente ? 'con-ambiente' : ''}`}>
-          <div className="titulos"><span className="sobretitulo">{seccion}</span><h1>{titulo}</h1></div>
+          <div className="titulos"><span className="sobretitulo">{seccion}{ENTORNO === 'prueba' && <span className="marca-entorno-celular">Prueba</span>}</span><h1>{titulo}</h1></div>
           <div className="acciones">
             {acciones}
             <button className="boton-buscar" onClick={() => setBuscando(true)} aria-label="Buscar"><Icono n="buscar" t={16} /><span className="solo-compu">Buscar</span><kbd className="solo-compu">Ctrl K</kbd></button>
@@ -78,14 +77,83 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
           <div className="hoja-mas entra-marcado" onClick={e => e.stopPropagation()}>
             <div className="hoja-agarre" />
             {visibles.map(i => <button key={i.id} className={`nav-item ${i.id === activo ? 'activo-suave' : ''}`} onClick={() => { setMas(false); ir(i.id) }}><Icono n={i.icono} /><span>{i.texto}</span></button>)}
-            <button className="nav-item" onClick={salir}><Icono n="salir" /><span>Salir</span></button>
+            <div className="hoja-tema"><span className="texto-3">Tema</span><ElegirTema /></div>
+            <button className="nav-item" onClick={() => { setMas(false); repasarTareas() }}><Icono n="persona" /><span>Mis tareas, tiempos y pesos</span></button>
+            <button className="nav-item" onClick={salir}><Icono n="salir" /><span>Cerrar sesión</span></button>
           </div>
         </div>
       )}
       {creando && <NuevaTarea cerrar={() => setCreando(false)} alCrear={(id) => { setCreando(false); alCrear?.(); ir(activo, id) }} />}
       {buscando && <Buscador items={items} cerrar={() => setBuscando(false)} />}
       {activo === 'hoy' && <Tutorial />}
-      {ENTORNO === 'prueba' && <span className="marca-entorno">Prueba</span>}
     </div>
   )
+}
+
+/** Selector de área: hoy Contabilidad; cuando se sumen otras áreas, se elige acá. */
+function SelectorArea({ actual, nombre, areas, elegir }: { actual: string; nombre: string; areas: { id: string; nombre: string }[]; elegir: (id: string) => void }) {
+  const [abierto, setAbierto] = useState(false)
+  const ref = useCerrarAfuera<HTMLDivElement>(abierto, () => setAbierto(false))
+  return (
+    <div className="selector-area-caja" ref={ref}>
+      <button className="selector-area" onClick={() => setAbierto(a => !a)} aria-expanded={abierto} aria-haspopup="listbox" title="Área">
+        {nombre}<Icono n="abajo" t={16} className={`giro-abajo ${abierto ? 'abierto' : ''}`} />
+      </button>
+      {abierto && (
+        <div className="menu-flotante entra-medio" role="listbox" aria-label="Áreas">
+          {areas.map(a => (
+            <button key={a.id} role="option" aria-selected={a.id === actual} className="menu-item" onClick={() => { setAbierto(false); if (a.id !== actual) elegir(a.id) }}>
+              <span style={{ flex: 1 }}>{a.nombre}</span>{a.id === actual && <Icono n="tilde" t={16} />}
+            </button>
+          ))}
+          {areas.length === 1 && <p className="texto-3 menu-nota">Cuando se sumen otras áreas de la empresa, las elegís desde acá.</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Menú de la persona: tema, cuestionario de tareas y recorrido guiado. */
+function MenuPersona({ nombre, detalle, repasar }: { nombre: string; detalle: string; repasar: () => void }) {
+  const [abierto, setAbierto] = useState(false)
+  const ref = useCerrarAfuera<HTMLDivElement>(abierto, () => setAbierto(false))
+  return (
+    <div className="menu-persona" ref={ref}>
+      <button className="persona-boton" onClick={() => setAbierto(a => !a)} aria-expanded={abierto} aria-haspopup="menu">
+        <Avatar nombre={nombre} />
+        <span className="quien"><strong>{nombre}</strong><span>{detalle}</span></span>
+        <Icono n="plegar" t={16} />
+      </button>
+      {abierto && (
+        <div className="menu-flotante hacia-arriba entra-medio" role="menu">
+          <div className="menu-seccion"><span className="texto-3">Tema</span><ElegirTema /></div>
+          <button role="menuitem" className="menu-item" onClick={() => { setAbierto(false); repasar() }}><Icono n="persona" t={16} />Mis tareas, tiempos y pesos</button>
+          <button role="menuitem" className="menu-item" onClick={() => { setAbierto(false); ir('hoy'); setTimeout(() => dispatchEvent(new Event('tablero:tutorial')), 300) }}><Icono n="ayuda" t={16} />Ver el recorrido guiado</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ElegirTema() {
+  const [tema, setTema] = useTema()
+  const op: { t: Tema; texto: string; icono: 'sol' | 'luna' | 'pantalla' }[] = [
+    { t: 'claro', texto: 'Claro', icono: 'sol' }, { t: 'oscuro', texto: 'Oscuro', icono: 'luna' }, { t: 'sistema', texto: 'Sistema', icono: 'pantalla' }]
+  return (
+    <div className="segmentado tema" role="radiogroup" aria-label="Tema">
+      {op.map(o => <button key={o.t} role="radio" aria-checked={tema === o.t} className={tema === o.t ? 'activo' : ''} onClick={() => setTema(o.t)} title={o.texto}><Icono n={o.icono} t={15} /><span>{o.texto}</span></button>)}
+    </div>
+  )
+}
+
+function useCerrarAfuera<T extends HTMLElement>(activo: boolean, cerrar: () => void) {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    if (!activo) return
+    const f = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) cerrar() }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrar() }
+    addEventListener('pointerdown', f); addEventListener('keydown', k)
+    return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', k) }
+  }, [activo, cerrar])
+  return ref
 }

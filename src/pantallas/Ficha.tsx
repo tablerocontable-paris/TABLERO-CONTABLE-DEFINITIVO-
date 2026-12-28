@@ -23,7 +23,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   const [conc, setConc] = useState<Conciliacion | null>(null)
   const [noExiste, setNoExiste] = useState(false)
   const [ocupado, setOcupado] = useState(false)
-  const [ventana, setVentana] = useState<null | 'cero' | 'esperar' | 'devolver'>(null)
+  const [ventana, setVentana] = useState<null | 'cero' | 'esperar' | 'devolver' | 'reabrir' | 'revision'>(null)
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('tareas_con_mes').select(CAMPOS).eq('id', id).maybeSingle()
@@ -105,6 +105,12 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
           <div><span>Peso</span><strong>{t.peso} {t.peso === 1 ? 'punto' : 'puntos'}</strong></div>
         </div>
 
+        <p className="linea-revision"><Icono n="revision" t={16} />{t.estado === 'en_revision'
+          ? 'Está en revisión: el revisor (o el jefe) la aprueba o la devuelve con un comentario.'
+          : t.doble_firma && t.revisor_id
+            ? 'Lleva doble firma: al terminarla pasa sola a revisión.'
+            : 'Sin revisión: al terminarla queda terminada. Si querés que la revisen, usá "Pedir revisión".'}</p>
+
         {t.detalle && <p className="instructivo">{t.detalle}</p>}
 
         {t.resultado === 'en_cero' && <div className="resultado-cero"><strong>Terminada en cero.</strong> {t.motivo_en_cero}</div>}
@@ -163,14 +169,19 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
           {t.estado !== 'esperando' && <button className="btn btn-silencioso" disabled={ocupado} onClick={() => setVentana('esperar')}><Icono n="esperando" t={16} />Esperando a otro</button>}
           <span style={{ flex: 1 }} />
           {t.permite_en_cero && <button className="btn btn-silencioso" disabled={ocupado} onClick={() => setVentana('cero')}>Terminar en cero</button>}
-          <button className="btn btn-primario" disabled={ocupado} onClick={terminar}><Icono n="tilde" t={16} />Terminar</button>
+          {!(t.doble_firma && t.revisor_id) && <button className="btn btn-secundario" disabled={ocupado} onClick={() => setVentana('revision')}><Icono n="revision" t={16} />Pedir revisión</button>}
+          <button className="btn btn-primario" disabled={ocupado} onClick={terminar}><Icono n="tilde" t={16} />{t.doble_firma && t.revisor_id ? 'Terminar y pasar a revisión' : 'Terminar'}</button>
         </>)}
         {puedoRevisar && (<>
           <span className="texto-2" style={{ alignSelf: 'center' }}>Te toca revisarla.</span><span style={{ flex: 1 }} />
           <button className="btn btn-silencioso" disabled={ocupado} onClick={() => setVentana('devolver')}>Devolver</button>
           <button className="btn btn-primario" disabled={ocupado} onClick={() => hacer(() => acciones.revisar(t.id, true, null), undefined, () => festejar())}><Icono n="tilde" t={16} />Aprobar</button>
         </>)}
-        {t.estado === 'terminada' && <span className="texto-2">Terminada{t.terminada_el ? ` el ${fechaHora(t.terminada_el)}` : ''}.</span>}
+        {t.estado === 'terminada' && <>
+          <span className="texto-2" style={{ alignSelf: 'center' }}>Terminada{t.terminada_el ? ` el ${fechaHora(t.terminada_el)}` : ''}.</span>
+          <span style={{ flex: 1 }} />
+          {puedoTrabajar && <button className="btn btn-secundario" disabled={ocupado} onClick={() => setVentana('reabrir')}><Icono n="reabrir" t={16} />Reabrir</button>}
+        </>}
         {t.estado === 'en_revision' && !puedoRevisar && <span className="texto-2">Esperando la revisión.</span>}
       </div>
 
@@ -179,6 +190,15 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
         enviar={async m => { const ok = await hacer(() => acciones.terminarEnCero(t.id, m), undefined, d => { if (d === 'terminada') festejar(); else avisar('Pasó a revisión') }); if (ok) { setVentana(null); setTimeout(cerrar, 700) } }} />}
       {ventana === 'esperar' && <VentanaTexto titulo="Esperando a otro" etiqueta="A quién o qué estás esperando" ayuda="Por ejemplo: el resumen del banco, la respuesta de Tesorería." boton="Guardar" minimo={2}
         cerrar={() => setVentana(null)} enviar={async m => { if (await hacer(() => acciones.esperar(t.id, m), 'Marcada como esperando')) setVentana(null) }} />}
+      {ventana === 'reabrir' && <VentanaTexto titulo="Reabrir la tarea" etiqueta="Por qué la reabrís" boton="Reabrir" minimo={3}
+        ayuda="Vuelve a En curso. Le avisamos a tu superior para que esté al tanto, y el motivo queda en los comentarios."
+        cerrar={() => setVentana(null)} enviar={async m => { if (await hacer(() => acciones.reabrir(t.id, m), 'Tarea reabierta; le avisamos a tu superior')) setVentana(null) }} />}
+      {ventana === 'revision' && <Ventana titulo="Pedir revisión" cerrar={() => setVentana(null)}>
+        <p className="texto-2">La tarea se da por terminada y pasa a En revisión. La revisa tu jefe directo (o el jefe del área), que recibe un aviso y la aprueba o te la devuelve con un comentario.</p>
+        <p className="texto-3">Necesita el checklist completo, igual que al terminarla.</p>
+        <div className="fila-botones"><button className="btn btn-silencioso" onClick={() => setVentana(null)}>Cancelar</button>
+          <button className="btn btn-primario" disabled={ocupado} onClick={async () => { if (await hacer(() => acciones.pedirRevision(t.id), 'Pasó a revisión')) { setVentana(null); setTimeout(cerrar, 600) } }}>Pedir revisión</button></div>
+      </Ventana>}
       {ventana === 'devolver' && <VentanaTexto titulo="Devolver la tarea" etiqueta="Qué hay que corregir" boton="Devolver" minimo={3}
         cerrar={() => setVentana(null)} enviar={async m => { if (await hacer(() => acciones.revisar(t.id, false, m), 'Tarea devuelta')) setVentana(null) }} />}
     </Panel>
@@ -243,7 +263,7 @@ function BloqueConciliacion({ t, conc, editable, alGuardar }: { t: Tarea; conc: 
   )
 }
 
-function VentanaTexto({ titulo, etiqueta, ayuda, boton, minimo, cerrar, enviar }: { titulo: string; etiqueta: string; ayuda?: string; boton: string; minimo: number; cerrar: () => void; enviar: (t: string) => void }) {
+export function VentanaTexto({ titulo, etiqueta, ayuda, boton, minimo, cerrar, enviar }: { titulo: string; etiqueta: string; ayuda?: string; boton: string; minimo: number; cerrar: () => void; enviar: (t: string) => void }) {
   const [v, setV] = useState('')
   return (
     <Ventana titulo={titulo} cerrar={cerrar}>

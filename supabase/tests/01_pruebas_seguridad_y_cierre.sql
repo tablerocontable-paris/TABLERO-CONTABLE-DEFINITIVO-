@@ -281,6 +281,91 @@ begin
   e := pg_temp.error_de(u_e1, format('select public.corregir_hallazgo(%L)', hz));
   perform pg_temp.ok(e is null, 'un hallazgo se marca corregido aunque la tarea esté terminada');
 
+  -- Primera ronda de correcciones (28/12) -------------------------------------------
+  -- Reabrir una tarea terminada, con aviso al superior.
+  e := pg_temp.error_de(u_e1, format($q$select public.reabrir_tarea(%L, '')$q$, t1b));
+  perform pg_temp.ok(e like '%motivo%', 'reabrir exige el motivo');
+  e := pg_temp.error_de(u_e2, format($q$select public.reabrir_tarea(%L, 'no es mía')$q$, t1b));
+  perform pg_temp.ok(e is not null, 'no se reabre una tarea ajena');
+  e := pg_temp.error_de(u_e1, format($q$select public.reabrir_tarea(%L, 'Faltó registrar una factura')$q$, t1b));
+  perform pg_temp.ok(e is null, 'quien hizo la tarea la puede reabrir');
+  perform pg_temp.ok((select estado = 'en_curso' and resultado is null from public.tareas where id = t1b), 'la tarea reabierta vuelve a en curso');
+  perform pg_temp.ok((select count(*) from public.avisos where persona_id = p_s and tarea_id = t1b and motivo like '%reabrió%') = 1,
+                     'al reabrir le llega un aviso al superior');
+  perform pg_temp.ok((select count(*) from public.comentarios where tarea_id = t1b and texto like 'Reabierta:%') = 1, 'el motivo queda en la conversación');
+  perform pg_temp.valor(u_e1, format($q$select public.terminar_en_cero(%L, 'Sin objetivo cumplido este mes')$q$, t1b));
+  e := pg_temp.error_de(u_j, format($q$select public.reabrir_tarea(%L, 'Lo reviso yo', true)$q$, t1b));
+  perform pg_temp.ok(e is null and (select estado = 'pendiente' from public.tareas where id = t1b), 'el jefe la reabre y la deja pendiente');
+  perform pg_temp.ok((select count(*) from public.avisos where persona_id = p_e1 and tarea_id = t1b and motivo like '%reabrió%') = 1,
+                     'si la reabre otro, el responsable se entera');
+  perform pg_temp.ok((select count(*) from public.avisos where persona_id = p_j2 and tarea_id = t1b and motivo like '%reabrió%') = 1,
+                     'si el jefe no tiene superior, avisa a los otros jefes del área');
+
+  -- Volver a pendiente y pedir revisión.
+  perform pg_temp.valor(u_e1, format('select public.iniciar_tarea(%L)', t1b));
+  e := pg_temp.error_de(u_e1, format('select public.volver_a_pendiente(%L)', t1b));
+  perform pg_temp.ok(e is null and (select estado = 'pendiente' from public.tareas where id = t1b), 'una tarea en curso vuelve a pendiente');
+  e := pg_temp.error_de(u_e1, format('select public.pedir_revision(%L)', t1b));
+  perform pg_temp.ok(e like '%checklist%', 'no se pide revisión con el checklist incompleto');
+  perform pg_temp.valor(u_e1, format('select public.marcar_paso(id, true) from public.tareas_pasos where tarea_id = %L', t1b));
+  perform pg_temp.ok(pg_temp.valor(u_e1, format('select public.pedir_revision(%L)', t1b)) = 'en_revision', 'se puede pedir revisión sin doble firma en el catálogo');
+  perform pg_temp.ok((select revisor_id = p_s and doble_firma from public.tareas where id = t1b), 'la revisa el jefe directo del responsable');
+  perform pg_temp.ok((select count(*) from public.avisos where persona_id = p_s and tarea_id = t1b and motivo like '%revisión%') = 1,
+                     'al revisor le llega el aviso');
+  perform pg_temp.valor(u_s, format($q$select public.revisar_tarea(%L, false, 'Revisar el importe')$q$, t1b));
+  perform pg_temp.ok((select count(*) from public.avisos where persona_id = p_e1 and tarea_id = t1b and motivo like '%devolvió%') = 1,
+                     'si la devuelven, el responsable recibe el aviso');
+
+  -- Peso por programación.
+  e := pg_temp.error_de(u_e1, format('select public.fijar_peso(%L, 3::smallint, 45)', pr1));
+  perform pg_temp.ok(e is not null, 'un empleado no fija el peso');
+  e := pg_temp.error_de(u_s, format('select public.fijar_peso(%L, 3::smallint, 45)', pr1));
+  perform pg_temp.ok(e is null, 'el supervisor fija el peso de alguien de su equipo');
+  perform pg_temp.ok((select peso = 3 and minutos_estandar = 45 from public.programaciones where id = pr1), 'el peso queda en la programación');
+  perform pg_temp.ok((select peso = 3 from public.tareas where id = t1b), 'y se aplica a la tarea abierta del mes');
+
+  -- Tarea nueva: de una sola vez o mensual, peso elegido, checklist.
+  e := pg_temp.error_de(u_e1, format($q$select public.crear_tarea(%L, 'Tarea sin peso', null)$q$, a_cont));
+  perform pg_temp.ok(e like '%peso%', 'una tarea nueva exige elegir el peso');
+  ts := pg_temp.valor(u_e1, format($q$select public.crear_tarea(%L, 'Tarea de una vez', 5::smallint, false, array['Uno', ' ', 'Dos'])$q$, a_cont))::uuid;
+  perform pg_temp.ok((select peso = 5 and origen = 'suelta' from public.tareas where id = ts), 'la tarea de una vez queda con el peso elegido');
+  perform pg_temp.ok((select count(*) from public.tareas_pasos where tarea_id = ts) = 2, 'y con su checklist (sin renglones vacíos)');
+  ts := pg_temp.valor(u_e1, format($q$select public.crear_tarea(%L, 'Control mensual', 2::smallint, true, array['Bajar extracto'], null, %L, null, 5::smallint, null, 'Banco A')$q$, a_cont, emp))::uuid;
+  perform pg_temp.ok((select nombre = 'Control mensual · Banco A' and origen = 'programada' and peso = 2 and vence_el is not null
+                      from public.tareas where id = ts), 'la tarea mensual nace en el mes con nombre, peso y vencimiento');
+  perform pg_temp.ok((select count(*) from public.tareas_pasos where tarea_id = ts) = 1, 'la tarea mensual trae el checklist de su definición');
+  perform pg_temp.ok((select count(*) from public.avisos where persona_id = p_s and tarea_id = ts) = 1, 'el superior se entera de la tarea mensual nueva');
+  e := pg_temp.error_de(u_e1, format($q$select public.crear_tarea(%L, 'Control mensual', 2::smallint, true, null, null, %L, null, null, null, 'Banco A')$q$, a_cont, emp));
+  perform pg_temp.ok(e like '%ya se repite%', 'no se duplica una tarea mensual');
+  e := pg_temp.error_de(u_e1, format($q$select public.crear_tarea(%L, 'CONTROL MENSUAL', 1::smallint, true, null, null, %L, null, null, null, 'Banco B')$q$, a_cont, emp));
+  perform pg_temp.ok(e is null and (select count(*) from public.tareas_tipo where area_id = a_cont and lower(nombre) = 'control mensual') = 1,
+                     'otro banco reutiliza la misma definición del catálogo');
+
+  -- Ausencias: sin superposiciones.
+  insert into public.ausencias (persona_id, desde, hasta, reemplazo_id) values (p_e1, date '2030-01-10', date '2030-01-20', p_e2);
+  begin
+    insert into public.ausencias (persona_id, desde, hasta, reemplazo_id) values (p_e1, date '2030-01-15', date '2030-01-25', p_r);
+    e := null;
+  exception when others then e := sqlerrm; end;
+  perform pg_temp.ok(e like '%superpone%', 'una persona no tiene dos ausencias superpuestas');
+  begin
+    insert into public.ausencias (persona_id, desde, hasta, reemplazo_id) values (p_r, date '2030-01-18', date '2030-01-22', p_e1);
+    e := null;
+  exception when others then e := sqlerrm; end;
+  perform pg_temp.ok(e like '%está ausente%', 'el reemplazo no puede estar ausente en esas fechas');
+  begin
+    insert into public.ausencias (persona_id, desde, hasta, reemplazo_id) values (p_e2, date '2030-01-12', date '2030-01-14', p_r);
+    e := null;
+  exception when others then e := sqlerrm; end;
+  perform pg_temp.ok(e like '%reemplaza a%', 'quien reemplaza no puede tomarse ausencia en esas fechas');
+  begin
+    insert into public.ausencias (persona_id, desde, hasta, reemplazo_id) values (p_r, date '2030-03-01', date '2030-03-05', p_x);
+    e := null;
+  exception when others then e := sqlerrm; end;
+  perform pg_temp.ok(e like '%misma área%', 'el reemplazo tiene que ser de la misma área');
+  insert into public.ausencias (persona_id, desde, hasta, reemplazo_id) values (p_e2, date '2030-01-21', date '2030-01-31', p_e1);
+  perform pg_temp.ok(true, 'ausencias encadenadas sin superposición se cargan bien');
+
   raise notice 'TODAS LAS PRUEBAS PASARON';
 end $$;
 

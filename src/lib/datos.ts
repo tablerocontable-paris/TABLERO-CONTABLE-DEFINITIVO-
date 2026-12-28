@@ -58,6 +58,9 @@ export const acciones = {
   iniciarCronometro: (id: string) => supabase.rpc('iniciar_cronometro', { p_tarea: id }),
   detenerCronometro: () => supabase.rpc('detener_cronometro'),
   revisar: (id: string, aprobada: boolean, comentario: string | null) => supabase.rpc('revisar_tarea', { p_tarea: id, p_aprobada: aprobada, p_comentario: comentario }),
+  reabrir: (id: string, motivo: string, aPendiente = false) => supabase.rpc('reabrir_tarea', { p_tarea: id, p_motivo: motivo, p_a_pendiente: aPendiente }),
+  pedirRevision: (id: string, revisor?: string | null) => supabase.rpc('pedir_revision', { p_tarea: id, p_revisor: revisor ?? null }),
+  volverAPendiente: (id: string) => supabase.rpc('volver_a_pendiente', { p_tarea: id }),
   crearSuelta: (p: { area: string; nombre: string; empresa: string | null; vence: string | null; detalle: string | null; responsable?: string | null }) =>
     supabase.rpc('crear_tarea_suelta', { p_area: p.area, p_nombre: p.nombre, p_responsable: p.responsable ?? null, p_vence_el: p.vence,
       p_detalle: p.detalle, p_empresa: p.empresa }),

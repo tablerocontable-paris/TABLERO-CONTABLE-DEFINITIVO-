@@ -26,6 +26,18 @@ const P: Record<string, string> = {
   menu: 'M4 7h16M4 12h16M4 17h16',
   alerta: 'M12 4 3 19h18L12 4ZM12 10v4M12 16.8v.2',
   copiar: 'M9 9h10v10H9zM5 15V5h10',
+  ojo: 'M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  ojoNo: 'M4 4l16 16M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a17 17 0 0 1-2.7 3.4M6.6 7.6C4 9.3 2.5 12 2.5 12s3.5 6 9.5 6c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  luna: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z',
+  sol: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
+  pantalla: 'M3.5 5h17v11h-17zM9 20h6M12 16v4',
+  ordenar: 'M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3',
+  plegar: 'M8 7l4-4 4 4M8 17l4 4 4-4',
+  desplegar: 'M8 4l4 4 4-4M8 20l4-4 4 4',
+  filtro: 'M4 5h16l-6 7.5V19l-4-2v-4.5L4 5Z',
+  reabrir: 'M4 12a8 8 0 1 0 2.3-5.6M4 5v4h4',
+  revision: 'M9 12.5l2 2 4-4.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
+  persona: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20c.8-3.6 3.8-6 7.5-6s6.7 2.4 7.5 6',
 }
 export type NombreIcono = keyof typeof P
 export function Icono({ n, t = 18, className }: { n: NombreIcono; t?: number; className?: string }) {

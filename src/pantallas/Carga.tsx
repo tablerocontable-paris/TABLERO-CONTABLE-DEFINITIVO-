@@ -19,7 +19,7 @@ export function Carga({ items }: { items: (n: number) => ItemNav[] }) {
   const sinPeso = delMes.filter(t => t.peso === 1).length
   return (
     <Marco items={items(0)} activo="carga" seccion={areaNombre} titulo="Carga de trabajo">
-      <p className="texto-2">Puntos = peso de cada tarea (1, 2, 3 o 5), que fijan jefe o supervisor en la definición. Las horas salen del cronómetro.</p>
+      <p className="texto-2">Puntos = peso de cada tarea (1, 2, 3 o 5), que se carga en el cuestionario de tareas o en el catálogo (lo fijan jefe o supervisor). Las horas salen del cronómetro.</p>
       <div className="lista cascada">
         <div className="fila fila-carga encabezado-tabla" aria-hidden="true"><span>Persona</span><span>Carga del mes</span><span>Puntos</span><span>Abiertos</span><span>Tareas</span><span>Horas</span></div>
         {filas.map(f => (

@@ -3,7 +3,7 @@ import { useSesion } from '../lib/sesion'
 import { useMiembros } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
-import { fechaCorta, hoyISO } from '../lib/fechas'
+import { diasEntre, fechaConAnio, fechaCorta, hoyISO } from '../lib/fechas'
 import { Marco, type ItemNav } from './Marco'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
@@ -22,7 +22,7 @@ export function Ausencias({ items }: { items: (n: number) => ItemNav[] }) {
   const hoy = hoyISO()
   const cargar = useCallback(async () => {
     const [a, t] = await Promise.all([
-      supabase.from('ausencias').select('id, persona_id, desde, hasta, reemplazo_id').gte('hasta', hoy).order('desde'),
+      supabase.from('ausencias').select('id, persona_id, desde, hasta, reemplazo_id').order('desde'),
       supabase.from('traspasos').select('id, de_id, a_id, desde, hasta, programacion_id').order('desde', { ascending: false }),
     ])
     if (a.error) avisar(textoError(a.error), 'error')
@@ -30,6 +30,8 @@ export function Ausencias({ items }: { items: (n: number) => ItemNav[] }) {
   }, [avisar, hoy])
   useEffect(() => { cargar() }, [cargar])
   const gestiona = rol !== 'empleado'
+  const vigentes = aus.filter(a => a.hasta >= hoy)
+  const pasadas = aus.filter(a => a.hasta < hoy).reverse()
   async function quitar(tabla: 'ausencias' | 'traspasos', id: string) {
     const { error } = await supabase.from(tabla).delete().eq('id', id)
     if (error) avisar(textoError(error), 'error'); else cargar()
@@ -41,11 +43,15 @@ export function Ausencias({ items }: { items: (n: number) => ItemNav[] }) {
       <section className="seccion">
         <div className="seccion-titulo"><h2>Ausencias vigentes y próximas</h2><span className="texto-3">· quien reemplaza ve y trabaja las tareas mientras dure</span></div>
         <div className="lista">
-          {aus.length === 0 && <div className="vacio">No hay ausencias cargadas.</div>}
-          {aus.map(a => <div key={a.id} className="nota"><div className="nota-texto"><p><strong>{nombre(a.persona_id)}</strong> del {fechaCorta(a.desde)} al {fechaCorta(a.hasta)}</p>
-            <span className="texto-3">Lo reemplaza {nombre(a.reemplazo_id)}</span></div>
-            {gestiona && <button className="btn btn-silencioso btn-chico" onClick={() => quitar('ausencias', a.id)}>Quitar</button>}</div>)}
+          {vigentes.length === 0 && <div className="vacio">No hay ausencias vigentes ni próximas.</div>}
+          {vigentes.map(a => <FilaAusencia key={a.id} a={a} hoy={hoy} nombre={nombre} quitar={gestiona ? () => quitar('ausencias', a.id) : undefined} />)}
         </div>
+        {pasadas.length > 0 && (
+          <details className="plegable">
+            <summary className="seccion-titulo"><Icono n="flecha" t={14} /><h2>Ya tomadas</h2><span className="cuenta">{pasadas.length}</span></summary>
+            <div className="lista" style={{ marginTop: 10 }}>{pasadas.map(a => <FilaAusencia key={a.id} a={a} hoy={hoy} nombre={nombre} />)}</div>
+          </details>
+        )}
       </section>
       <section className="seccion">
         <div className="seccion-titulo"><h2>Traspasos de cartera</h2><span className="texto-3">· definitivos o temporales; el mes nuevo ya se arma con el nuevo responsable</span></div>
@@ -91,5 +97,20 @@ function VentanaCarga({ tipo, miembros, cerrar, listo }: { tipo: 'ausencia' | 't
         <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario">Guardar</button></div>
       </form>
     </Ventana>
+  )
+}
+
+function FilaAusencia({ a, hoy, nombre, quitar }: { a: Ausencia; hoy: string; nombre: (id: string | null) => string; quitar?: () => void }) {
+  const dias = diasEntre(a.desde, a.hasta) + 1
+  const ahora = a.desde <= hoy && a.hasta >= hoy
+  return (
+    <div className="nota">
+      <div className="nota-texto">
+        <p><strong>{nombre(a.persona_id)}</strong> del {fechaConAnio(a.desde)} al {fechaConAnio(a.hasta)}<span className="texto-3"> · {dias} {dias === 1 ? 'día' : 'días'}</span>
+          {ahora && <span className="insignia insignia-hoy">Ausente hoy</span>}</p>
+        <span className="texto-3">Lo reemplaza {nombre(a.reemplazo_id)}</span>
+      </div>
+      {quitar && <button className="btn btn-silencioso btn-chico" onClick={quitar}>Quitar</button>}
+    </div>
   )
 }
