@@ -322,3 +322,15 @@ button { cursor: pointer; }
 .tt-meta:empty { display: none; }
 .tt-meta { justify-content: flex-start; }
 .texto-3.tarde { color: var(--estado-vencida); font-weight: 600; }
+
+/* Cierre y anotador ----------------------------------------------------------- */
+.fila-cierre { grid-template-columns: minmax(0, 1fr) 170px 170px 120px; cursor: default; }
+.fila-cierre:hover { background: var(--blanco); }
+.campo-linea { gap: 2px; }
+.campo-linea input { height: 34px; }
+.anotador-caja { display: grid; gap: 10px; background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; }
+.anotador-caja textarea { border: 0; resize: vertical; min-height: 72px; font-size: 15px; outline: none; background: transparent; }
+.nota { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--borde-suave); }
+.nota:last-child { border-bottom: 0; }
+.nota-texto { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.nota-texto p { white-space: pre-wrap; }
