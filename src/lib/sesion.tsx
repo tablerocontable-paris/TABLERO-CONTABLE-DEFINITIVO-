@@ -71,7 +71,7 @@ export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; chi
     if (!session) { setEstado({ tipo: 'sin_sesion' }); return }
     setEstado(prev => prev.tipo === 'lista' ? prev : { tipo: 'cargando' })
     cargar(session)
-  }, [session?.user.id, cargar]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [session === undefined ? 'leyendo' : session ? session.user.id : 'sin_sesion', cargar]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const salir = useCallback(async () => { await supabase.auth.signOut(); setEstado({ tipo: 'sin_sesion' }) }, [])
   const recargarBase = useCallback(async () => { if (session) await cargar(session) }, [session, cargar])
