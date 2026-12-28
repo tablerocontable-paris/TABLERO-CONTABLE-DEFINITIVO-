@@ -660,3 +660,103 @@ body.arrastrando-tarjeta, body.arrastrando-tarjeta * { cursor: grabbing !importa
   .aviso-inactividad { bottom: calc(88px + env(safe-area-inset-bottom)); width: calc(100vw - 24px); }
   .intro-logo .logo { height: 72px !important; }
 }
+
+/* ===================== Notebook (28/12, segunda ronda) =====================
+   Todo entra al 100% del navegador en una notebook (1366×768, 1536×864 o 1920×1080 con escala de
+   Windows 125%): sin barra horizontal y con el tablero ajustado a la altura de la pantalla. */
+.encabezado { height: 64px; padding: 0 28px; }
+.contenido { padding: 20px 28px 32px; gap: 20px; }
+.lateral { padding: 16px 10px 10px; gap: 12px; }
+.lateral-logo { height: 40px; }
+.lateral-logo .logo { height: 38px; }
+.nav-item { height: 34px; }
+.nav-grupo { padding: 10px 10px 3px; }
+.btn-salir { height: 32px; }
+.nav-item > span:not(.nav-fondo):not(.nav-contador), .btn-salir > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Tablero a la altura de la pantalla: cada columna se desplaza por dentro, la página no. */
+.contenido.a-pantalla { height: calc(100dvh - 64px); overflow: hidden; display: flex; flex-direction: column; gap: 14px; padding-bottom: 16px; }
+.contenido.a-pantalla > .kanban { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: start; padding-bottom: 0; }
+.contenido.a-pantalla > .lista { flex: none; }
+.barra-filtros { margin-top: -6px; }
+.kanban { gap: 12px; }
+.kanban-columna { display: flex; flex-direction: column; gap: 0; min-height: 0; max-height: 100%; padding: 8px; align-self: start; }
+.kanban-columna header { min-height: 36px; padding: 0 4px 0 6px; }
+.kanban-cuerpo { display: grid; grid-template-rows: 1fr; min-height: 0; flex: 0 1 auto; opacity: 1;
+  transition: grid-template-rows var(--dur-marcado) var(--spring-marcado), opacity 200ms ease; }
+.kanban-lista { max-height: none; min-height: 0; overflow: hidden auto; padding: 4px 2px 2px; gap: 8px; scrollbar-width: thin; }
+.kanban-columna:not(.plegada) .kanban-lista { min-height: 140px; }
+/* Plegada: se cierra de arriba hacia abajo y queda solo el encabezado. */
+.kanban-columna.plegada { cursor: pointer; min-height: 0; padding-bottom: 8px; }
+.kanban-columna.plegada header { cursor: pointer; }
+.kanban-columna.plegada:hover { background: color-mix(in srgb, var(--tinta) 6%, var(--columna)); }
+.kanban-columna.plegada .kanban-cuerpo { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--dur-medio) var(--salida), opacity 140ms ease; }
+.kanban-columna.plegada .kanban-lista { min-height: 0; overflow: hidden; }
+.kanban-columna.plegada .columna-acciones { opacity: 1; }
+.tarjeta-tarea { padding: 10px 10px 9px 14px; gap: 5px; }
+.tarjeta-tarea strong { font-size: 13px; overflow-wrap: anywhere; }
+.tt-arriba .etiqueta-empresa { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Menú de la persona: más ancho que el lateral para que entren Claro, Oscuro y Sistema. */
+.menu-persona .menu-flotante { right: auto; width: 272px; }
+.segmentado.tema { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.segmentado.tema button { min-width: 0; padding: 0 4px; font-size: 12.5px; gap: 4px; }
+.segmentado.tema button span { overflow: hidden; text-overflow: ellipsis; }
+
+/* Pantallas bajas (notebook): menú lateral más compacto. */
+@media (max-height: 820px) and (min-width: 761px) {
+  .lateral { gap: 10px; padding-top: 12px; }
+  .nav-item { height: 31px; font-size: 13.5px; }
+  .nav-grupo { padding: 8px 10px 2px; font-size: 10.5px; }
+  .selector-area { height: 32px; }
+  .persona-boton { padding: 4px 6px; }
+}
+
+/* Notebooks angostas: el lateral queda como una tira de íconos y se abre al pasar el mouse. */
+@media (max-width: 1359px) and (min-width: 761px) {
+  .marco { grid-template-columns: 64px minmax(0, 1fr); }
+  .lateral { width: 64px; z-index: 26; overflow: hidden; transition: width var(--dur-medio) var(--spring-medio), box-shadow .2s; }
+  .lateral:hover, .lateral:focus-within { width: 240px; box-shadow: var(--sombra-panel); transition-delay: 120ms; }
+  .lateral > * { min-width: 220px; }
+  .lateral { padding-left: 8px; padding-right: 8px; }
+  .menu-persona .menu-flotante { width: 224px; min-width: 0; }
+  .menu-persona .menu-seccion { padding-left: 4px; padding-right: 4px; }
+  .menu-persona .segmentado.tema button { font-size: 12.5px; padding: 0 2px; }
+  .menu-persona .segmentado.tema svg { display: none; }
+  .menu-persona .menu-item { white-space: nowrap; }
+  .lateral .marca-entorno-lateral, .lateral .selector-area-caja { opacity: 0; transition: opacity .15s; }
+  .lateral:hover .marca-entorno-lateral, .lateral:hover .selector-area-caja,
+  .lateral:focus-within .marca-entorno-lateral, .lateral:focus-within .selector-area-caja { opacity: 1; }
+  .lateral:not(:hover):not(:focus-within) .nav-grupo { color: transparent; height: 12px; padding: 0; margin: 4px 10px; border-top: 1px solid var(--borde-suave); }
+  .lateral:not(:hover):not(:focus-within) .nav-contador { position: absolute; left: 30px; top: 4px; min-width: 8px; width: 8px; height: 8px; padding: 0; font-size: 0; background: var(--tinta); }
+  .lateral:not(:hover):not(:focus-within) .nav-item.activo .nav-contador { background: var(--acento-sobre); }
+  .lateral:not(:hover):not(:focus-within) .nav-item.activo .nav-fondo { right: auto; width: 44px; }
+  .lateral:not(:hover):not(:focus-within) .nav-principal { overflow-x: hidden; scrollbar-width: none; }
+  .lateral:not(:hover):not(:focus-within) :is(.nav-item, .btn-salir, .persona-boton) > :not(svg):not(.nav-fondo):not(.avatar):not(.nav-contador),
+  .lateral:not(:hover):not(:focus-within) .persona-boton > svg { opacity: 0; }
+  .lateral :is(.nav-item, .btn-salir, .persona-boton) > * { transition: opacity .15s; }
+  .encabezado { padding: 0 20px; }
+  .contenido { padding: 16px 20px 28px; }
+  .contenido.a-pantalla { padding-bottom: 12px; }
+  .ayuda-arrastre { display: none; }
+}
+.tt-arriba, .tt-abajo { flex-wrap: nowrap; min-width: 0; }
+.tt-arriba .chip { flex: none; }
+.tt-abajo .progreso { min-width: 0; flex: 1 1 auto; }
+.tt-abajo .progreso-barra { width: auto; min-width: 24px; max-width: 56px; flex: 1 1 40px; }
+.tt-abajo > .texto-3 { white-space: nowrap; margin-left: auto; }
+.tt-abajo { justify-content: flex-start; gap: 6px; }
+.tt-abajo > span:first-child:empty { flex: 1; }
+.tt-abajo .peso-tarjeta, .tt-abajo > span[title] { flex: none; }
+.oculto { top: 0; left: 0; margin: -1px; }
+.etiqueta-empresa .punto { flex: none; }
+/* Mi equipo como organigrama: cada uno con su gente debajo, con una guía a la izquierda. */
+.organigrama .nodo-equipo { position: relative; }
+.organigrama .nodo-equipo .fila-equipo .persona { padding-left: calc(var(--nivel, 0) * 28px); }
+.organigrama .nodo-equipo.con-guia::before { content: ''; position: absolute; left: calc(31px + (var(--nivel) - 1) * 28px); top: 0; bottom: 0; width: 1px; background: var(--borde); z-index: 1; pointer-events: none; }
+.organigrama .nodo-equipo.con-guia::after { content: ''; position: absolute; left: calc(31px + (var(--nivel) - 1) * 28px); top: 28px; width: 12px; height: 1px; background: var(--borde); z-index: 1; pointer-events: none; }
+.organigrama .equipo-detalle { padding-left: calc(58px + var(--nivel, 0) * 28px); }
+.fila-equipo .persona .texto-3 .tarde { color: var(--estado-vencida); font-weight: 550; }
+.fila-equipo .persona > span { min-width: 0; }
+.fila-equipo .persona > span > .texto-3 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fila-equipo { grid-template-columns: minmax(260px, 2fr) repeat(6, minmax(64px, .55fr)) 24px; }

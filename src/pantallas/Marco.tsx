@@ -14,9 +14,11 @@ export interface ItemNav { id: string; texto: string; icono: NombreIcono; contad
 
 const ROL_TEXTO = { jefe: 'Jefe', supervisor: 'Supervisor', empleado: 'Empleado' } as const
 
-export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmbiente, children, alCrear }: {
+export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmbiente, children, alCrear, aPantalla }: {
   items: ItemNav[]; activo: string; seccion: string; titulo: string; acciones?: ReactNode
   estilo?: CSSProperties; conAmbiente?: boolean; children: ReactNode; alCrear?: () => void
+  /** El contenido ocupa justo la pantalla (sin barra de la página): cada parte se desplaza por dentro. */
+  aPantalla?: boolean
 }) {
   const { persona, rol, areaNombre, salir, membresias, areaId, cambiarArea, repasarTareas } = useSesion()
   const [creando, setCreando] = useState(false)
@@ -40,7 +42,7 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
             <div key={g} className="nav">
               {g && <span className="nav-grupo sobretitulo">{g}</span>}
               {visibles.filter(i => (i.grupo ?? '') === g).map(i => (
-                <button key={i.id} className={`nav-item ${i.id === activo ? 'activo' : ''}`} onClick={() => ir(i.id)} aria-current={i.id === activo ? 'page' : undefined}>
+                <button key={i.id} className={`nav-item ${i.id === activo ? 'activo' : ''}`} onClick={() => ir(i.id)} aria-current={i.id === activo ? 'page' : undefined} title={i.texto}>
                   {i.id === activo && <span className="nav-fondo" />}
                   <Icono n={i.icono} /><span>{i.texto}</span>
                   {i.contador !== undefined && i.contador > 0 && <span className="nav-contador">{i.contador}</span>}
@@ -51,7 +53,7 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
         </nav>
         <div className="lateral-pie">
           <MenuPersona nombre={persona.nombre} detalle={`${ROL_TEXTO[rol]}${persona.es_admin ? ' · Administrador' : ''}`} repasar={repasarTareas} />
-          <button className="btn btn-silencioso btn-salir" onClick={salir}><Icono n="salir" t={16} />Cerrar sesión</button>
+          <button className="btn btn-silencioso btn-salir" onClick={salir} title="Cerrar sesión"><Icono n="salir" t={16} /><span>Cerrar sesión</span></button>
         </div>
       </aside>
       <div className="principal" style={estilo}>
@@ -63,7 +65,7 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
             <button className="btn btn-primario" onClick={() => setCreando(true)} aria-label="Nueva tarea"><Icono n="mas" t={16} /><span className="solo-compu">Nueva tarea</span></button>
           </div>
         </header>
-        <main className="contenido">{children}</main>
+        <main className={`contenido ${aPantalla ? 'a-pantalla' : ''}`}>{children}</main>
       </div>
       <nav className="pestañas" aria-label="Menú del celular">
         {pestañas.map(i => (

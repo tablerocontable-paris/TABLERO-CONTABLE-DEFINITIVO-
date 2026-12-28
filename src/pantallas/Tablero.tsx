@@ -161,12 +161,12 @@ export function Tablero({ items, tareaAbierta }: { items: (n: number) => ItemNav
     }
   }
 
-  const cambiarPrefs = (p: Prefs) => { capturar(); setPrefs(p) }
+  const cambiarPrefs = (p: Prefs | ((x: Prefs) => Prefs)) => { capturar(); setPrefs(p) }
   const cambiarFiltros = (n: Filtros) => { capturar(); setF(n) }
 
   return (
     <Marco items={items(mias)} activo="tablero" seccion={areaNombre} titulo={emp ? `Tablero · ${emp.nombre}` : 'Tablero'}
-      estilo={varsAmbiente(amb)} conAmbiente={!!amb} alCrear={recargar}
+      estilo={varsAmbiente(amb)} conAmbiente={!!amb} alCrear={recargar} aPantalla
       acciones={veEquipo ? (
         <div className="segmentado" role="group" aria-label="Qué tareas ver">
           <button className={!todo ? 'activo' : ''} onClick={() => setTodo(false)}>Mías</button>
@@ -195,16 +195,16 @@ export function Tablero({ items, tareaAbierta }: { items: (n: number) => ItemNav
         </select>
         <button className={`filtro ${f.urgentes ? 'activo' : ''}`} onClick={() => cambiarFiltros({ ...f, urgentes: !f.urgentes })} aria-pressed={f.urgentes}>Urgentes</button>
         {hayFiltros && <button className="btn btn-silencioso btn-chico" onClick={() => cambiarFiltros(FILTROS_VACIOS)}><Icono n="cerrar" t={14} />Limpiar filtros</button>}
-        <span className="texto-3 ayuda-arrastre">Arrastrá las tarjetas con el mouse para cambiarlas de columna.</span>
+        <span className="texto-3 ayuda-arrastre" title="Arrastrá las tarjetas con el mouse para cambiarlas de columna.">Arrastrá las tarjetas para moverlas</span>
       </div>
       {tareas === null ? <div className="lista"><div className="vacio">Cargando…</div></div> : (
         <div className="kanban" ref={kanban}
-          style={{ gridTemplateColumns: COLUMNAS.map(c => prefs.plegadas.includes(c.estado) ? '52px' : 'minmax(272px, 1fr)').join(' ') }}>
+          style={{ gridTemplateColumns: COLUMNAS.map(c => prefs.plegadas.includes(c.estado) ? 'minmax(150px, .6fr)' : 'minmax(200px, 1fr)').join(' ') }}>
           {COLUMNAS.map((c, i) => (
             <ColumnaKanban key={c.estado} col={c} indice={i} tareas={porColumna.get(c.estado)!} hoy={hoy} avance={avance} abierta={tareaAbierta}
               personas={todo ? personas : undefined} plegada={prefs.plegadas.includes(c.estado)} orden={prefs.orden[c.estado] ?? 'auto'}
-              plegar={() => cambiarPrefs({ ...prefs, plegadas: prefs.plegadas.includes(c.estado) ? prefs.plegadas.filter(x => x !== c.estado) : [...prefs.plegadas, c.estado] })}
-              ordenar={o => cambiarPrefs({ ...prefs, orden: { ...prefs.orden, [c.estado]: o } })}
+              plegar={() => cambiarPrefs(p => ({ ...p, plegadas: p.plegadas.includes(c.estado) ? p.plegadas.filter(x => x !== c.estado) : [...p.plegadas, c.estado] }))}
+              ordenar={o => cambiarPrefs(p => ({ ...p, orden: { ...p.orden, [c.estado]: o } }))}
               soltar={soltar} />
           ))}
         </div>
@@ -252,21 +252,15 @@ function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, pl
     const fuera = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setMenu(false) }
     addEventListener('pointerdown', fuera); return () => removeEventListener('pointerdown', fuera)
   }, [menu])
-  if (plegada) return (
-    <section className="kanban-columna plegada" data-columna={col.estado} style={{ '--i': indice } as CSSProperties} aria-label={col.titulo}>
-      <button className="columna-plegada" onClick={plegar} title={`Desplegar ${col.titulo}`} aria-expanded="false">
-        <Icono n="desplegar" t={16} className="girado" /><span className="titulo-vertical">{col.titulo}</span><span className="cuenta">{tareas.length}</span>
-      </button>
-    </section>
-  )
   return (
-    <section className="kanban-columna" data-columna={col.estado} style={{ '--i': indice } as CSSProperties} aria-label={col.titulo}>
-      <header>
+    <section className={`kanban-columna ${plegada ? 'plegada' : ''}`} data-columna={col.estado} style={{ '--i': indice } as CSSProperties} aria-label={col.titulo}>
+      <header onClick={plegada ? plegar : undefined}>
         <h2>{col.titulo}</h2><span className="cuenta">{tareas.length}</span>
-        <span className="columna-acciones" ref={ref}>
-          <button className={`btn btn-silencioso btn-icono-chico ${orden !== 'auto' ? 'marcado' : ''}`} onClick={() => setMenu(m => !m)} title="Ordenar" aria-label={`Ordenar ${col.titulo}`} aria-expanded={menu}><Icono n="ordenar" t={15} /></button>
-          <button className="btn btn-silencioso btn-icono-chico" onClick={plegar} title="Plegar columna" aria-label={`Plegar ${col.titulo}`}><Icono n="plegar" t={15} className="girado" /></button>
-          {menu && (
+        <span className="columna-acciones" ref={ref} onClick={e => e.stopPropagation()}>
+          {!plegada && <button className={`btn btn-silencioso btn-icono-chico ${orden !== 'auto' ? 'marcado' : ''}`} onClick={() => setMenu(m => !m)} title="Ordenar" aria-label={`Ordenar ${col.titulo}`} aria-expanded={menu}><Icono n="ordenar" t={15} /></button>}
+          <button className="btn btn-silencioso btn-icono-chico" onClick={plegar} title={plegada ? 'Desplegar columna' : 'Plegar columna'}
+            aria-label={`${plegada ? 'Desplegar' : 'Plegar'} ${col.titulo}`} aria-expanded={!plegada}><Icono n="abajo" t={15} className={`giro-abajo ${plegada ? '' : 'abierto'}`} /></button>
+          {menu && !plegada && (
             <div className="menu-flotante menu-orden entra-medio" role="menu">
               <span className="texto-3 menu-nota">Ordenar {col.titulo.toLowerCase()}</span>
               {ORDENES.map(o => <button key={o.id} role="menuitemradio" aria-checked={orden === o.id} className="menu-item" onClick={() => { ordenar(o.id); setMenu(false) }}>
@@ -275,10 +269,13 @@ function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, pl
           )}
         </span>
       </header>
-      <div className="kanban-lista">
-        {tareas.length === 0 && <span className="texto-3 kanban-vacio">Nada acá. Soltá una tarjeta para moverla.</span>}
-        {tareas.map(t => <TarjetaTarea key={t.id} t={t} hoy={hoy} avance={avance.get(t.id)} abierta={abierta === t.id}
-          responsable={personas?.get(t.responsable_id)} soltar={soltar} />)}
+      {/* Se pliega de arriba hacia abajo: queda el encabezado con la cantidad. */}
+      <div className="kanban-cuerpo" aria-hidden={plegada} inert={plegada}>
+        <div className="kanban-lista">
+          {tareas.length === 0 && <span className="texto-3 kanban-vacio">Nada acá. Soltá una tarjeta para moverla.</span>}
+          {tareas.map(t => <TarjetaTarea key={t.id} t={t} hoy={hoy} avance={avance.get(t.id)} abierta={abierta === t.id}
+            responsable={personas?.get(t.responsable_id)} soltar={soltar} />)}
+        </div>
       </div>
     </section>
   )
