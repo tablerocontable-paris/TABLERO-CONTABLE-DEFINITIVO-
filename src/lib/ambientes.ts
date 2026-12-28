@@ -46,3 +46,10 @@ export const ESTADOS: Record<EstadoVisible, { texto: string; icono: string; clas
   terminada: { texto: 'Terminada', icono: '✓', clase: 'terminada' },
   anulada: { texto: 'Anulada', icono: '–', clase: 'anulada' },
 }
+
+/** Si la tarea es de un mes anterior al mes en curso (pasó sin terminar, o el mes viejo sigue abierto),
+ *  devuelve el nombre de ese mes para marcarla "De diciembre 2026". Si es del mes en curso, null. */
+export function mesAnterior(t: Pick<Tarea, 'mes_trabajo_id' | 'mes_trabajo_nombre'>, periodos: { id: string }[]): string | null {
+  const actual = periodos[0]?.id
+  return actual && t.mes_trabajo_id && t.mes_trabajo_id !== actual ? t.mes_trabajo_nombre : null
+}

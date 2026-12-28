@@ -4,7 +4,7 @@ import { useTareas, acciones, type Avance } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
 import { ir } from '../lib/ruta'
 import { useAvisos } from '../lib/avisos'
-import { ambiente, estadoVisible, varsAmbiente } from '../lib/ambientes'
+import { ambiente, estadoVisible, mesAnterior, varsAmbiente } from '../lib/ambientes'
 import { cuandoVence, diasEntre, duracion, fechaLarga, hoyISO, saludo } from '../lib/fechas'
 import type { CierreEmpresa, Tarea } from '../lib/tipos'
 import { ChipEstado, EtiquetaEmpresa, Progreso } from '../ui/piezas'
@@ -127,7 +127,7 @@ function agrupar(ts: Tarea[], hoy: string): Grupo[] {
 }
 
 function Lista({ tareas, avance, hoy, abierta }: { tareas: Tarea[]; avance: Map<string, Avance>; hoy: string; abierta: string | null }) {
-  const { empresaPorId } = useSesion()
+  const { empresaPorId, periodos } = useSesion()
   return (
     <div className="lista">
       {tareas.map(t => {
@@ -143,7 +143,7 @@ function Lista({ tareas, avance, hoy, abierta }: { tareas: Tarea[]; avance: Map<
               <span className="meta">
                 <EtiquetaEmpresa empresa={emp} />
                 {t.urgente && <span className="insignia insignia-urgente">Urgente</span>}
-                {t.de_otro_mes && <span className="insignia insignia-otro-mes">De {t.mes_origen_nombre}</span>}
+                {mesAnterior(t, periodos) && <span className="insignia insignia-otro-mes" title="Es de un mes anterior: cuando la termines, cuenta para ese mes">De {mesAnterior(t, periodos)}</span>}
                 {t.estado === 'esperando' && t.esperando_a && <span>Esperando a {t.esperando_a}</span>}
                 {t.tipo === 'conciliacion' && <span>Conciliación</span>}
               </span>

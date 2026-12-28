@@ -36,6 +36,10 @@ export function Cierre({ items }: { items: (n: number) => ItemNav[] }) {
   }
 
   const delMes = (tareas ?? []).filter(t => t.periodo_id === periodo?.id)
+  // El mes se puede cerrar recién cuando terminó: lo que no se terminó al último día pasa al mes siguiente.
+  const desde = periodo ? `${periodo.mes === 12 ? periodo.anio + 1 : periodo.anio}-${String(periodo.mes === 12 ? 1 : periodo.mes + 1).padStart(2, '0')}-01` : ''
+  const terminoElMes = !!periodo && hoy >= desde
+  const ultimoDia = periodo ? new Date(periodo.anio, periodo.mes, 0).getDate() : 0
   const sinTerminar = delMes.filter(t => !['terminada', 'anulada'].includes(t.estado))
   const nombreMes = periodo ? `${MESES[periodo.mes - 1]} ${periodo.anio}` : ''
   const sig = periodo ? (periodo.mes === 12 ? `${MESES[0]} ${periodo.anio + 1}` : `${MESES[periodo.mes]} ${periodo.anio}`) : ''
@@ -72,11 +76,13 @@ export function Cierre({ items }: { items: (n: number) => ItemNav[] }) {
           <div className="tarjeta" style={{ padding: 20, display: 'grid', gap: 12 }}>
             <p>Al cerrar <strong>{nombreMes}</strong> se guarda una foto del mes y ya no se puede cambiar nada, ni vos. Se abre <strong>{sig}</strong> limpio, desde el catálogo.</p>
             <p className="texto-2">Las tareas sin terminar ({sinTerminar.length}) pasan a {sig} con su checklist y marcadas como "De {nombreMes}". Una corrección de un mes cerrado va como tarea anexa.</p>
+            {!terminoElMes && <p className="aviso-linea"><Icono n="cierre" t={16} />{cap(nombreMes)} termina el {ultimoDia}/{periodo!.mes}. Se puede cerrar desde el 1/{periodo!.mes === 12 ? 1 : periodo!.mes + 1}: así pasa todo lo que no se terminó al {ultimoDia}.</p>}
             {esJefe
-              ? <div className="fila-botones"><button className="btn btn-peligro" onClick={() => setConfirmar(true)}><Icono n="cierre" t={16} />Cerrar {nombreMes}</button></div>
+              ? <div className="fila-botones"><button className="btn btn-peligro" disabled={!terminoElMes} onClick={() => setConfirmar(true)}><Icono n="cierre" t={16} />Cerrar {nombreMes}</button></div>
               : <p className="texto-3">El mes lo cierra tu jefe.</p>}
           </div>
         </section>
+        <ComoQuedo />
       </>)}
       {confirmar && periodo && <ConfirmarCierre mes={nombreMes} sig={sig} pasan={sinTerminar.length} cerrar={() => setConfirmar(false)} confirmar={async () => {
         const { data, error } = await supabase.rpc('cerrar_periodo', { p_periodo: periodo.id })
@@ -105,3 +111,44 @@ function ConfirmarCierre({ mes, sig, pasan, cerrar, confirmar }: { mes: string; 
   )
 }
 function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1) }
+
+interface Avance { empresa_id: string | null; total: number; terminadas_en_el_mes: number; terminadas_despues: number; en_cero: number; sin_terminar: number; anuladas: number }
+
+/** Cómo quedó el último mes cerrado: cada tarea una vez, con lo que se terminó después del cierre
+ *  contando para ese mes (por ejemplo, un banco de diciembre conciliado en enero). */
+function ComoQuedo() {
+  const { areaId, empresaPorId } = useSesion()
+  const [mes, setMes] = useState<{ id: string; anio: number; mes: number } | null>(null)
+  const [filas, setFilas] = useState<Avance[] | null>(null)
+  useEffect(() => {
+    supabase.from('periodos').select('id, anio, mes').eq('area_id', areaId).eq('estado', 'cerrado')
+      .order('anio', { ascending: false }).order('mes', { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => {
+        setMes(data as typeof mes)
+        if (data) supabase.rpc('avance_del_mes', { p_periodo: data.id }).then(({ data: a }) => setFilas((a ?? []) as Avance[]))
+      })
+  }, [areaId])
+  if (!mes || !filas) return null
+  const nombre = `${MESES[mes.mes - 1]} ${mes.anio}`
+  const tot = filas.reduce((s, f) => ({ total: s.total + f.total, mes: s.mes + f.terminadas_en_el_mes, despues: s.despues + f.terminadas_despues, faltan: s.faltan + f.sin_terminar }), { total: 0, mes: 0, despues: 0, faltan: 0 })
+  return (
+    <section className="seccion entra-marcado" style={{ animationDelay: '120ms' }}>
+      <div className="seccion-titulo"><h2>Cómo quedó {nombre}</h2><span className="texto-3">· lo que se terminó después del cierre cuenta para {MESES[mes.mes - 1]}</span></div>
+      <div className="lista">
+        <div className="fila fila-avance encabezado-tabla" aria-hidden="true"><span>Empresa</span><span>Tareas</span><span>En el mes</span><span>Después</span><span>Sin terminar</span></div>
+        {filas.sort((a, b) => (empresaPorId.get(a.empresa_id ?? '')?.nombre ?? 'zz').localeCompare(empresaPorId.get(b.empresa_id ?? '')?.nombre ?? 'zz', 'es')).map(f => {
+          const e = f.empresa_id ? empresaPorId.get(f.empresa_id) : undefined
+          return (
+            <div key={f.empresa_id ?? 'sin'} className="fila fila-avance">
+              <span className="franja" style={{ background: ambiente(e?.color).color }} aria-hidden="true" />
+              <strong style={{ color: e ? ambiente(e.color).oscuro : undefined }}>{e?.nombre ?? 'Sin empresa'}</strong>
+              <span className="num">{f.total}</span><span className="num">{f.terminadas_en_el_mes}</span>
+              <span className="num">{f.terminadas_despues}</span><span className={`num ${f.sin_terminar ? 'tarde' : ''}`}>{f.sin_terminar}</span>
+            </div>
+          )
+        })}
+        <div className="fila fila-avance total"><strong>Total</strong><span className="num">{tot.total}</span><span className="num">{tot.mes}</span><span className="num">{tot.despues}</span><span className={`num ${tot.faltan ? 'tarde' : ''}`}>{tot.faltan}</span></div>
+      </div>
+    </section>
+  )
+}

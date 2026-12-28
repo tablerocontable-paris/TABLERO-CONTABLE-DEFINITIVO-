@@ -4,7 +4,7 @@ import { acciones, useTareas, type Avance } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
 import { ir } from '../lib/ruta'
 import { useAvisos } from '../lib/avisos'
-import { ambiente, estadoVisible, varsAmbiente } from '../lib/ambientes'
+import { ambiente, estadoVisible, mesAnterior, varsAmbiente } from '../lib/ambientes'
 import { cuandoVence, diasEntre, hoyISO } from '../lib/fechas'
 import type { Tarea } from '../lib/tipos'
 import { ChipEstado, EtiquetaEmpresa, Progreso, Avatar } from '../ui/piezas'
@@ -287,7 +287,7 @@ let ultimoArrastre = 0
 function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar }: {
   t: Tarea; hoy: string; avance?: Avance; abierta: boolean; responsable?: string; soltar: (t: Tarea, destino: Columna, rect: DOMRect) => void
 }) {
-  const { empresaPorId } = useSesion()
+  const { empresaPorId, periodos } = useSesion()
   const emp = t.empresa_id ? empresaPorId.get(t.empresa_id) : undefined
   const est = estadoVisible(t, hoy)
   const arrastre = useRef<{ x: number; y: number; dx: number; dy: number; fantasma: HTMLElement | null; sobre: HTMLElement | null } | null>(null)
@@ -342,7 +342,7 @@ function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar }: {
       <span className="tt-arriba"><EtiquetaEmpresa empresa={emp} />{(est === 'vencida' || est === 'por_vencer') && <ChipEstado estado={est} chico />}</span>
       <strong>{t.nombre}</strong>
       <span className="tt-meta">
-        {t.de_otro_mes && <span className="insignia insignia-otro-mes">De {t.mes_origen_nombre}</span>}
+        {mesAnterior(t, periodos) && <span className="insignia insignia-otro-mes" title="Es de un mes anterior: cuando la termines, cuenta para ese mes">De {mesAnterior(t, periodos)}</span>}
         {t.urgente && <span className="insignia insignia-urgente">Urgente</span>}
         {t.estado === 'esperando' && t.esperando_a && <span className="texto-3">Esperando a {t.esperando_a}</span>}
       </span>

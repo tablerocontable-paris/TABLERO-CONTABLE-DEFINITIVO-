@@ -3,18 +3,18 @@ import { supabase, textoError } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
 import { acciones } from '../lib/datos'
 import { useAvisos } from '../lib/avisos'
-import { ambiente, estadoVisible, varsAmbiente } from '../lib/ambientes'
+import { ambiente, estadoVisible, mesAnterior, varsAmbiente } from '../lib/ambientes'
 import { cuandoVence, fechaHora, hoyISO } from '../lib/fechas'
 import type { Comentario, Conciliacion, Paso, Tarea } from '../lib/tipos'
 import { Avatar, ChipEstado, EtiquetaEmpresa, Progreso } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
 import { Ventana, useSalida } from '../ui/Ventana'
 
-const CAMPOS = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre'
+const CAMPOS = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre, mes_trabajo_id, mes_trabajo_nombre'
 
 export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: string; cerrar: () => void; alCambiar: () => void; cronometroEn: string | null }) {
   const { saliendo, salir: cerrar } = useSalida(cerrarYa, 220)
-  const { persona, rol, empresaPorId } = useSesion()
+  const { persona, rol, empresaPorId, periodos } = useSesion()
   const { avisar, festejar } = useAvisos()
   const [t, setT] = useState<Tarea | null>(null)
   const [pasos, setPasos] = useState<Paso[]>([])
@@ -90,7 +90,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
         <div className="arriba">
           <ChipEstado estado={est} />
           <EtiquetaEmpresa empresa={emp} />
-          {t.de_otro_mes && <span className="insignia insignia-otro-mes">De {t.mes_origen_nombre}</span>}
+          {mesAnterior(t, periodos) && <span className="insignia insignia-otro-mes" title="Es de un mes anterior: cuando la termines, cuenta para ese mes">De {mesAnterior(t, periodos)}</span>}
           {t.urgente && <span className="insignia insignia-urgente">Urgente</span>}
           <button className="btn btn-silencioso btn-icono" style={{ marginLeft: 'auto' }} onClick={cerrar} aria-label="Cerrar"><Icono n="cerrar" /></button>
         </div>

@@ -38,6 +38,9 @@ export interface Tarea {
   mes_nombre: string
   de_otro_mes: boolean
   mes_origen_nombre: string | null
+  /** Mes al que pertenece la tarea (si pasó sin terminar, el de origen). Cuando se termina, cuenta para ese mes. */
+  mes_trabajo_id: string
+  mes_trabajo_nombre: string
 }
 
 export interface Paso {

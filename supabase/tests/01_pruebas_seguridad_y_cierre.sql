@@ -223,6 +223,11 @@ begin
   perform pg_temp.ok(e is not null, 'un empleado no cierra el mes');
   e := pg_temp.error_de(u_s, format('select public.cerrar_periodo(%L)', per));
   perform pg_temp.ok(e is not null, 'un supervisor no cierra el mes');
+  e := pg_temp.error_de(u_j, format('select public.cerrar_periodo(%L)', per));
+  perform pg_temp.ok(e like '%todavía no terminó%', 'el jefe no puede cerrar el mes antes de que termine');
+  -- Desde acá la prueba simula que ya es el primer día del mes siguiente (se deshace al final).
+  execute format($f$create or replace function privado.hoy() returns date language sql stable set search_path = '' as $b$select %L::date$b$ $f$,
+                 make_date(v_sig_anio, v_sig_mes, 1));
   v := pg_temp.valor(u_j, format('select public.cerrar_periodo(%L)', per));
   perform pg_temp.ok(v = '2', 'al cerrar pasan las 2 tareas sin terminar');
 
@@ -365,6 +370,44 @@ begin
   perform pg_temp.ok(e like '%misma área%', 'el reemplazo tiene que ser de la misma área');
   insert into public.ausencias (persona_id, desde, hasta, reemplazo_id) values (p_e2, date '2030-01-21', date '2030-01-31', p_e1);
   perform pg_temp.ok(true, 'ausencias encadenadas sin superposición se cargan bien');
+
+  -- Cierre seguro (simulación del 28/12 → enero) ---------------------------------------
+  declare
+    ts_rev uuid; t_copia uuid; per2 uuid; per3 uuid;
+    y2 int := extract(year from make_date(v_sig_anio, v_sig_mes, 1) + interval '1 month');
+    m2 int := extract(month from make_date(v_sig_anio, v_sig_mes, 1) + interval '1 month');
+    y3 int := extract(year from make_date(v_sig_anio, v_sig_mes, 1) + interval '2 months');
+    m3 int := extract(month from make_date(v_sig_anio, v_sig_mes, 1) + interval '2 months');
+  begin
+    ts_rev := pg_temp.valor(u_e1, format($q$select public.crear_tarea_suelta(%L, 'Para revisar al cierre')$q$, a_cont))::uuid;
+    perform pg_temp.ok((select periodo_id from public.tareas where id = ts_rev) = per_sig, 'una tarea nueva después del cierre va al mes abierto');
+    perform pg_temp.valor(u_e1, format('select public.pedir_revision(%L)', ts_rev));
+    perform pg_temp.valor(u_j, format('select public.generar_periodo(%L, %s, %s)', a_cont, y2, m2));
+    select id into per2 from public.periodos where area_id = a_cont and anio = y2 and mes = m2;
+    execute format($f$create or replace function privado.hoy() returns date language sql stable set search_path = '' as $b$select %L::date$b$ $f$, make_date(y3, m3, 1));
+    e := pg_temp.error_de(u_j, format('select public.cerrar_periodo(%L)', per2));
+    perform pg_temp.ok(e like 'Primero hay que cerrar%', 'no se cierra un mes si el anterior sigue abierto (antes quedaba trabado para siempre)');
+    perform pg_temp.valor(u_j, format('select public.cerrar_periodo(%L)', per_sig));
+    select id into t_copia from public.tareas where tarea_origen_id = ts_rev and origen = 'pasada_mes_anterior';
+    perform pg_temp.ok((select estado = 'en_revision' and revisor_id = p_s and resultado is not null from public.tareas where id = t_copia),
+                       'la que estaba en revisión pasa al mes siguiente en revisión, con el mismo revisor');
+    perform pg_temp.ok(exists (select 1 from public.firmas where tarea_id = t_copia and tipo = 'preparo'), 'y conserva la firma de quien la preparó');
+    perform pg_temp.ok((select mes_trabajo_id from public.tareas_con_mes where id = t_copia) = per_sig, 'la copia dice a qué mes pertenece');
+    perform pg_temp.ok((select sum(total) from public.avance_del_mes(per)) = (select count(*) from public.tareas where periodo_id = per and periodo_origen_id is null),
+                       'el avance de un mes cuenta cada tarea una sola vez, aunque haya pasado a otro mes');
+    perform pg_temp.valor(u_s, format('select public.revisar_tarea(%L, true, null)', t_copia));
+    perform pg_temp.ok((select terminadas_despues from public.avance_del_mes(per_sig) where empresa_id is null) >= 1,
+                       'una tarea terminada después del cierre cuenta para su mes');
+    perform pg_temp.como(null);
+    perform pg_temp.ok(pg_temp.error_de(u_j, 'select public.cerrar_meses_vencidos()') is not null, 'el cierre automático no lo puede llamar un usuario');
+    perform public.abrir_meses_automatico();
+    select id into per3 from public.periodos where area_id = a_cont and anio = y3 and mes = m3;
+    perform pg_temp.ok(per3 is not null, 'la apertura diaria abre el mes actual');
+    n := public.cerrar_meses_vencidos();
+    perform pg_temp.ok((select estado from public.periodos where id = per2) = 'cerrado' and (select estado from public.periodos where id = per3) = 'abierto',
+                       'el cierre automático cierra solo los meses que terminaron');
+    perform pg_temp.ok(public.cerrar_meses_vencidos() = 0 and public.abrir_meses_automatico() = 0, 'correr de nuevo el cierre y la apertura no hace nada');
+  end;
 
   raise notice 'TODAS LAS PRUEBAS PASARON';
 end $$;

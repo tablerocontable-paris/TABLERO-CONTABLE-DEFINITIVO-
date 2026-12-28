@@ -760,3 +760,11 @@ body.arrastrando-tarjeta, body.arrastrando-tarjeta * { cursor: grabbing !importa
 .fila-equipo .persona > span { min-width: 0; }
 .fila-equipo .persona > span > .texto-3 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fila-equipo { grid-template-columns: minmax(260px, 2fr) repeat(6, minmax(64px, .55fr)) 24px; }
+/* Cómo quedó el mes cerrado */
+.fila-avance { grid-template-columns: minmax(0, 1fr) repeat(4, 110px); cursor: default; }
+.fila-avance:hover { background: var(--blanco); }
+.fila-avance.encabezado-tabla { min-height: 40px; font-size: 11.5px; font-weight: 600; color: var(--texto-3); text-transform: uppercase; letter-spacing: .05em; background: var(--superficie-2); }
+.fila-avance .num { font-variant-numeric: tabular-nums; font-weight: 550; }
+.fila-avance .num.tarde { color: var(--estado-vencida); }
+.fila-avance.total { background: var(--superficie-2); }
+@media (max-width: 760px) { .fila-avance { grid-template-columns: 1fr repeat(4, 56px); } }
