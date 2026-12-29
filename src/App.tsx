@@ -19,6 +19,7 @@ const cargas = {
   bandeja: () => import('./pantallas/Bandeja').then(m => ({ default: m.Bandeja })),
   pedidos: () => import('./pantallas/Pedidos').then(m => ({ default: m.Pedidos })),
   mapa: () => import('./pantallas/Mapa').then(m => ({ default: m.Mapa })),
+  calendario: () => import('./pantallas/Calendario').then(m => ({ default: m.Calendario })),
   resumen: () => import('./pantallas/Resumen').then(m => ({ default: m.Resumen })),
   carga: () => import('./pantallas/Carga').then(m => ({ default: m.Carga })),
   ausencias: () => import('./pantallas/Ausencias').then(m => ({ default: m.Ausencias })),
@@ -35,6 +36,7 @@ const Administracion = lazy(cargas.admin)
 const Bandeja = lazy(cargas.bandeja)
 const Pedidos = lazy(cargas.pedidos)
 const Mapa = lazy(cargas.mapa)
+const Calendario = lazy(cargas.calendario)
 const Resumen = lazy(cargas.resumen)
 const Carga = lazy(cargas.carga)
 const Ausencias = lazy(cargas.ausencias)
@@ -64,6 +66,7 @@ function items(contadorHoy: number): ItemNav[] {
     { id: 'anotador', texto: 'Anotador', icono: 'anotador' },
     { id: 'equipo', texto: 'Mi equipo', icono: 'equipo', solo: ['jefe', 'supervisor'], grupo: 'Equipo' },
     { id: 'mapa', texto: 'Mapa del mes', icono: 'mapa', grupo: 'Equipo' },
+    { id: 'calendario', texto: 'Calendario', icono: 'calendario', grupo: 'Equipo' },
     { id: 'ausencias', texto: 'Ausencias y traspasos', icono: 'historial', grupo: 'Equipo' },
     { id: 'resumen', texto: 'Resumen', icono: 'tablero', solo: ['jefe'], grupo: 'Jefe' },
     { id: 'carga', texto: 'Carga de trabajo', icono: 'historial', solo: ['jefe'], grupo: 'Jefe' },
@@ -84,6 +87,7 @@ function Pantallas() {
     case 'bandeja': return <Bandeja items={items} />
     case 'pedidos': return <Pedidos items={items} />
     case 'mapa': return <Mapa items={items} tareaAbierta={ruta.tarea} />
+    case 'calendario': return <Calendario items={items} tareaAbierta={ruta.tarea} />
     case 'resumen': return <Resumen items={items} />
     case 'carga': return <Carga items={items} />
     case 'ausencias': return <Ausencias items={items} />

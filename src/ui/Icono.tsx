@@ -5,6 +5,7 @@ const P: Record<string, string> = {
   pedidos: 'M5 7h14M5 12h9M5 17h6M17 15l2 2 3-4',
   equipo: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M16 5.5a3 3 0 0 1 0 5.5M17.5 14c1.6.6 2.6 2.4 3 5',
   mapa: 'M4 6h16v13H4zM4 10h16M9 6v13M14 6v13M8 3v3M16 3v3',
+  calendario: 'M4 6h16v14H4zM4 10.5h16M8 3.5v4M16 3.5v4M8 14h2M14 14h2M8 17h2',
   cierre: 'M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9h-13zM12 15v2',
   anotador: 'M5 19h4L19 9l-4-4L5 15v4ZM13 7l4 4',
   buscar: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 20 20',

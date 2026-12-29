@@ -836,3 +836,119 @@ body.arrastrando-tarjeta, body.arrastrando-tarjeta * { cursor: grabbing !importa
   .barra-reparto { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .barra-reparto select { min-width: 0; flex: 1; }
 }
+
+/* Ronda del 29/12 ------------------------------------------------------------ */
+/* Un solo ojito: Edge (y el viejo Explorer) agregan el suyo a los campos de contraseña. */
+.campo-clave input::-ms-reveal, .campo-clave input::-ms-clear { display: none; }
+/* El lateral y sus menús (tema, área) quedan por encima del contenido, debajo de las ventanas. */
+.lateral { z-index: 25; }
+
+/* Globo al pasar el cursor (mapa del mes, calendario) */
+.globo { position: fixed; z-index: 75; max-width: min(360px, calc(100vw - 16px)); background: var(--blanco); border: 1px solid var(--borde);
+  border-radius: var(--radio); box-shadow: var(--sombra-flota); padding: 10px 12px; pointer-events: none; font-size: 13px; }
+.globo-tareas { display: grid; gap: 6px; }
+.globo-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.globo-cabecera strong { font-weight: 650; }
+.globo-cabecera span { color: var(--texto-3); font-size: 12px; white-space: nowrap; }
+.globo-tareas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.globo-tareas li, .cal-tarea { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
+.globo-nombre { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
+.mapa-celda.con-tareas { cursor: default; transition: transform var(--dur-medio) var(--spring-medio), box-shadow .15s; }
+.mapa-celda.con-tareas:hover, .mapa-celda.con-tareas:focus-visible { transform: scale(1.08); box-shadow: 0 0 0 2px var(--tinta); outline: none; }
+
+/* Ausencias: tareas que toma el reemplazo */
+.fila-ausencia .nota-texto { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.ver-tareas { justify-self: start; gap: 4px; margin-left: -8px; color: var(--grafito); }
+.giro-flecha { transition: transform var(--dur-medio) var(--spring-medio); }
+.giro-flecha.abierto { transform: rotate(90deg); }
+.giro-izq { transform: rotate(180deg); }
+.texto-alerta { color: var(--estado-vencida); font-weight: 550; }
+.tareas-ausencia { display: grid; gap: 8px; margin-top: 2px; }
+.tareas-ausencia ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borde-suave); border-radius: var(--radio-chico); overflow: hidden; }
+.tareas-ausencia li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 7px 10px; font-size: 13px; }
+.tareas-ausencia li + li { border-top: 1px solid var(--borde-suave); }
+.ta-fecha { font-variant-numeric: tabular-nums; color: var(--grafito); font-weight: 600; font-size: 12px; }
+.ta-nombre { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.insignia-prevista { background: var(--hover); color: var(--grafito); border: 1px dashed var(--borde-fuerte); }
+@media (max-width: 760px) { .tareas-ausencia li { grid-template-columns: 44px minmax(0, 1fr) auto; } .tareas-ausencia li .etiqueta-empresa { display: none; } }
+
+/* Calendario */
+.cal-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.cal-mes { display: flex; align-items: center; gap: 6px; }
+.cal-mes h2 { font-size: 18px; font-weight: 650; min-width: 150px; text-align: center; letter-spacing: -.01em; }
+.cal-capas { display: flex; gap: 6px; flex-wrap: wrap; }
+.cal-capa { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--borde);
+  background: var(--blanco); color: var(--texto-3); font-size: 12.5px; font-weight: 550; cursor: pointer; transition: color .15s, background-color .15s, border-color .15s; }
+.cal-capa.activa { color: var(--tinta); border-color: var(--borde-fuerte); }
+.cal-capa:not(.activa) .cal-muestra { opacity: .35; }
+.cal-muestra { width: 12px; height: 8px; border-radius: 3px; background: var(--grafito); }
+.capa-impuestos .cal-muestra { background: transparent; box-shadow: inset 0 0 0 1.5px var(--grafito); }
+.capa-ganancias .cal-muestra { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tinta); border-radius: 8px; }
+.capa-cierres .cal-muestra { background: var(--tinta); }
+.capa-ausencias .cal-muestra { background: repeating-linear-gradient(135deg, var(--borde-fuerte), var(--borde-fuerte) 2px, var(--hover) 2px, var(--hover) 4px); }
+.capa-tareas .cal-muestra { background: var(--hover); box-shadow: inset 0 0 0 1px var(--borde-fuerte); }
+.cal-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.cal-grilla { background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; transition: opacity .2s; }
+.cal-grilla.cargando { opacity: .55; }
+.cal-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-semana + .cal-semana { border-top: 1px solid var(--borde-suave); }
+.cal-cabecera span { padding: 8px 10px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
+.cal-dia { min-height: 112px; padding: 6px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cal-dia + .cal-dia { border-left: 1px solid var(--borde-suave); }
+.cal-dia.no-habil { background: repeating-linear-gradient(135deg, transparent, transparent 5px, var(--brillo) 5px, var(--brillo) 10px); }
+.cal-dia.fuera .cal-numero { color: var(--texto-3); font-weight: 450; }
+.cal-dia.fuera .cal-eventos { opacity: .5; }
+.cal-dia.elegido { box-shadow: inset 0 0 0 2px var(--tinta); }
+.cal-dia-boton { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 2px; border-radius: 6px; text-align: left; cursor: pointer; color: var(--tinta); min-width: 0; }
+.cal-dia-boton:hover .cal-numero { background: var(--hover); }
+.cal-numero { width: 26px; height: 24px; display: grid; place-items: center; border-radius: 7px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; flex: none;
+  transition: background-color .15s; }
+.cal-dia.hoy .cal-numero { background: var(--tinta); color: var(--blanco); }
+.cal-feriado { font-size: 10.5px; color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-eventos { display: grid; gap: 3px; min-width: 0; }
+.cal-pildora { display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 6px; border-radius: 5px; font-size: 11.5px; font-weight: 550; min-width: 0;
+  background: var(--blanco); box-shadow: inset 0 0 0 1px var(--borde); color: var(--tinta); border: 0; text-align: left; cursor: default; }
+.cal-pildora .punto { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.cal-pildora-texto { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-pildora.tipo-ganancias { box-shadow: inset 0 0 0 1.5px var(--tinta); border-radius: 10px; font-weight: 650; }
+.cal-pildora.tipo-cierre_mes { background: var(--hover); box-shadow: none; }
+.cal-pildora.tipo-cierre_ejercicio { background: var(--tinta); color: var(--blanco); box-shadow: none; font-weight: 650; }
+.cal-pildora.tipo-ausencia { box-shadow: none; border-radius: 0; margin: 0 -7px; padding: 0 12px; color: var(--grafito);
+  background: repeating-linear-gradient(135deg, var(--hover), var(--hover) 4px, var(--borde-suave) 4px, var(--borde-suave) 8px); }
+.cal-pildora.tipo-ausencia.inicio { margin-left: 0; padding-left: 6px; border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
+.cal-pildora.tipo-ausencia.fin { margin-right: 0; border-top-right-radius: 5px; border-bottom-right-radius: 5px; }
+.cal-tareas { background: var(--hover); box-shadow: none; color: var(--grafito); cursor: pointer; justify-self: start; }
+.cal-tareas:hover { color: var(--tinta); }
+.cal-mas { border: 0; background: none; padding: 0 4px; height: 18px; font-size: 11px; font-weight: 600; color: var(--grafito); text-align: left; cursor: pointer; }
+.cal-mas:hover { color: var(--tinta); text-decoration: underline; }
+.cal-detalle { position: sticky; top: 88px; background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px; display: grid; gap: 10px;
+  max-height: calc(100vh - 110px); overflow-y: auto; }
+.cal-detalle h3 { font-size: 15px; font-weight: 650; }
+.cal-detalle h3::first-letter { text-transform: uppercase; }
+.cal-detalle h4 { margin-top: 4px; }
+.cal-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cal-item { display: grid; grid-template-columns: 4px minmax(0, 1fr); gap: 10px; align-items: stretch; font-size: 13px; }
+.cal-item > span:last-child { display: grid; gap: 1px; }
+.cal-item-marca { border-radius: 4px; background: var(--borde-fuerte); }
+.cal-item.tipo-cierre_ejercicio .cal-item-marca, .cal-item.tipo-cierre_mes .cal-item-marca { background: var(--tinta) !important; }
+.cal-item.tipo-feriado .cal-item-marca { background: var(--borde); }
+.cal-tarea { width: 100%; border: 0; background: none; padding: 6px 8px; margin: 0 -8px; width: calc(100% + 16px); border-radius: 8px; text-align: left; font-size: 13px; cursor: pointer; color: var(--tinta); }
+.cal-tarea:hover { background: var(--hover); }
+.cal-proximos button { display: flex; gap: 10px; align-items: baseline; width: 100%; border: 0; background: none; padding: 3px 0; text-align: left; font-size: 12.5px; color: var(--tinta); cursor: pointer; }
+.cal-proximos button span:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-proximos button:hover span:last-child { text-decoration: underline; }
+.cal-fecha-chica { font-variant-numeric: tabular-nums; color: var(--texto-3); font-weight: 600; min-width: 38px; }
+.avisos-lista { display: grid; }
+.aviso-fila { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 14px; align-items: center; padding: 11px 14px; }
+.aviso-fila + .aviso-fila { border-top: 1px solid var(--borde-suave); }
+.aviso-fila > span { display: grid; gap: 2px; }
+@media (max-width: 1100px) { .cal-cuerpo { grid-template-columns: 1fr; } .cal-detalle { position: static; max-height: none; } }
+@media (max-width: 760px) {
+  .cal-dia { min-height: 64px; padding: 4px 2px; }
+  .cal-cabecera span { padding: 6px 4px; text-align: center; }
+  .cal-pildora-texto, .cal-feriado, .cal-mas { display: none; }
+  .cal-pildora { height: 8px; padding: 0; width: 100%; }
+  .cal-pildora .punto, .cal-pildora .icono { display: none; }
+  .cal-tareas { height: 16px; padding: 0 4px; font-size: 10px; width: auto; }
+  .aviso-fila { grid-template-columns: 1fr; gap: 6px; }
+}

@@ -30,6 +30,7 @@ Ninguna clave ni secreto va en este repositorio. Los valores se cargan como vari
 | `seguridad_ingreso_y_limites` | Las cuentas se crean solo con el enlace al correo (nadie puede crear la de otro con una contraseña propia), la contraseña se pone recién con el correo confirmado y un límite de 30 por minuto a lo que cada persona escribe directo (comentarios, notas, pedidos, mejoras) |
 | `monitoreo_y_alertas` | Registro de fallas de la pantalla (sin correos ni claves), latido del respaldo, revisión de salud cada hora con alertas en la Bandeja de los administradores, estado del sistema y revisión de accesos |
 | `vencimientos_oficiales` | Calendario oficial por terminación de CUIT (ARCA, Comisión Arbitral, San Luis), vencimientos de cada empresa que se completan solos y tareas impositivas atadas a su impuesto, con su día de antes como respaldo |
+| `calendario_y_avisos` | Pantalla Calendario (`calendario`): impuestos, Ganancias, cierres de mes y de ejercicio, ausencias y feriados según el rol; qué tareas toma cada reemplazo (`tareas_de_ausencia`, con las previstas de meses sin abrir) y recordatorios de calendario que cada uno elige (`avisos_calendario`), todos los días a las 8 en la Bandeja y por correo cuando se encienda |
 
 Reglas principales:
 
