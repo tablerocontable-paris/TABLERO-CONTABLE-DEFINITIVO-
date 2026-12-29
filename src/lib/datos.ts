@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { useSesion } from './sesion'
-import type { Paso, Tarea, Tiempo } from './tipos'
+import type { Tarea, Tiempo } from './tipos'
 import { hoyISO } from './fechas'
 
-const CAMPOS_TAREA = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre, mes_trabajo_id, mes_trabajo_nombre'
+const CAMPOS_TAREA = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre, mes_trabajo_id, mes_trabajo_nombre, pasos_total, pasos_hechos, minutos'
 
 export interface Avance { hechos: number; total: number }
 
@@ -91,16 +91,9 @@ export function useTareas({ soloMias }: { soloMias: boolean }) {
     if (esta !== vuelta.current) return
     if (error) { setError(error); return }
     const lista = data
+    // El avance del checklist viene en la vista: antes eran cientos de consultas de pasos por lotes.
     const mapa = new Map<string, Avance>()
-    if (lista.length) {
-      const { data: pasos } = await porLotes<Pick<Paso, 'tarea_id' | 'hecho'>>(lista.map(x => x.id),
-        (lote, desde, hasta) => supabase.from('tareas_pasos').select('tarea_id, hecho').in('tarea_id', lote).order('id').range(desde, hasta))
-      if (esta !== vuelta.current) return
-      for (const p of pasos) {
-        const a = mapa.get(p.tarea_id) ?? { hechos: 0, total: 0 }
-        a.total++; if (p.hecho) a.hechos++; mapa.set(p.tarea_id, a)
-      }
-    }
+    for (const x of lista) if (x.pasos_total) mapa.set(x.id, { hechos: x.pasos_hechos ?? 0, total: x.pasos_total })
     setTareas(lista); setAvance(mapa); setError(null)
     const tt = t as unknown as (Tiempo & { tareas: { nombre: string } | null }) | null
     setCronometro(tt ? { ...tt, tarea_nombre: tt.tareas?.nombre ?? '' } : null)
@@ -146,25 +139,8 @@ export function useMiembros() {
   }, [areaId])
   return m
 }
-/** Minutos registrados con el cronómetro por tarea. */
-export function useMinutos(ids: string[]) {
-  const [min, setMin] = useState<Map<string, number>>(new Map())
-  const clave = ids.join(',')
-  useEffect(() => {
-    if (!ids.length) { setMin(new Map()); return }
-    let vigente = true
-    porLotes<{ tarea_id: string; inicio: string; fin: string | null }>(ids,
-      (lote, desde, hasta) => supabase.from('tiempos').select('tarea_id, inicio, fin').in('tarea_id', lote).order('id').range(desde, hasta)).then(({ data }) => {
-      if (!vigente) return
-      const m = new Map<string, number>()
-      for (const t of data) {
-        const ms = (t.fin ? new Date(t.fin).getTime() : Date.now()) - new Date(t.inicio).getTime()
-        m.set(t.tarea_id, (m.get(t.tarea_id) ?? 0) + ms / 60000)
-      }
-      setMin(m)
-    })
-    return () => { vigente = false }
-  }, [clave]) // eslint-disable-line react-hooks/exhaustive-deps
-  return min
+/** Minutos registrados con el cronómetro por tarea (vienen en la vista de tareas, sin otra consulta). */
+export function useMinutos(tareas: Pick<Tarea, 'id' | 'minutos'>[]) {
+  return useMemo(() => new Map(tareas.map(t => [t.id, Number(t.minutos ?? 0)])), [tareas])
 }
 export function horas(min: number) { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h} h ${m} min` : `${m} min` }

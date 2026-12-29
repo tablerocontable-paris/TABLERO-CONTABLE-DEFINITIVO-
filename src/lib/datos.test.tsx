@@ -6,7 +6,7 @@ import { clienteFalso, crearFalso, type Falso } from '../pruebas/supabaseFalso'
 let falso: Falso
 vi.mock('./supabase', () => ({ supabase: new Proxy({}, { get: (_t, k) => (clienteFalso(falso) as Record<string, unknown>)[k as string] }), textoError: String }))
 vi.mock('./sesion', () => ({ useSesion: () => ({ persona: { id: 'yo' }, periodos: [{ id: 'dic' }] }) }))
-const { useTareas } = await import('./datos')
+const { useTareas, useMinutos } = await import('./datos')
 
 function Mias() { useTareas({ soloMias: true }); return null }
 
@@ -21,5 +21,25 @@ describe('Hoy trae lo que cubro', () => {
     render(<Mias />)
     await waitFor(() => expect(falso.llamadas.find(l => l.fn === 'or:tareas_con_mes')?.args)
       .toBe('responsable_id.in.(yo,ana),programacion_id.in.(prog-9)'))
+  })
+})
+
+describe('El avance del checklist y los minutos vienen con las tareas', () => {
+  it('no hace falta pedir los pasos aparte (antes eran cientos de consultas con todo el sector)', async () => {
+    const muchas = Array.from({ length: 2500 }, (_, i) => ({ id: `t${i}`, periodo_id: 'dic', estado: 'pendiente', pasos_total: 4, pasos_hechos: i % 2 ? 4 : 1, minutos: '12.5' }))
+    falso = crearFalso({ tareas_con_mes: muchas, tareas_pasos: [], tiempos: [], ausencias: [], traspasos: [] })
+    let visto = { n: 0, avance: 0, hechos: 0 }
+    function Todas() {
+      const { tareas, avance } = useTareas({ soloMias: false })
+      visto = { n: tareas?.length ?? 0, avance: avance.size, hechos: avance.get('t1')?.hechos ?? 0 }
+      return null
+    }
+    render(<Todas />)
+    await waitFor(() => expect(visto).toEqual({ n: 2500, avance: 2500, hechos: 4 }))
+  })
+  it('los minutos del cronómetro salen de la misma tarea', () => {
+    function Min() { const m = useMinutos([{ id: 'a', minutos: '90.5' }, { id: 'b', minutos: 0 }]); return <span>{m.get('a')}|{m.get('b')}</span> }
+    const { container } = render(<Min />)
+    expect(container.textContent).toBe('90.5|0')
   })
 })

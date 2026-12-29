@@ -9,7 +9,7 @@ export function Carga({ items }: { items: (n: number) => ItemNav[] }) {
   const miembros = useMiembros()
   const p = periodos[0]
   const delMes = (tareas ?? []).filter(t => t.periodo_id === p?.id && t.estado !== 'anulada')
-  const minutos = useMinutos(delMes.map(t => t.id))
+  const minutos = useMinutos(delMes)
   if (rol !== 'jefe') return <Marco items={items(0)} activo="carga" seccion={areaNombre} titulo="Carga de trabajo"><div className="lista"><div className="vacio">Esta pantalla es para el jefe del área.</div></div></Marco>
   const filas = miembros.map(m => {
     const ts = delMes.filter(t => t.responsable_id === m.persona_id)
