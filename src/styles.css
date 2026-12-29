@@ -2,7 +2,7 @@
 :root {
   --tinta: #111214;
   --grafito: #5B5F66;
-  --texto-3: #8A8F98;
+  --texto-3: #6B7078; /* contraste 4.5:1 sobre blanco y fondo (antes #8A8F98, 3.2:1) */
   --borde: #E6E7E9;
   --borde-suave: #F0F1F2;
   --fondo: #F7F7F5;
@@ -118,6 +118,7 @@ button { cursor: pointer; }
 .insignia { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .insignia-otro-mes { background: var(--otro-mes-fondo); color: var(--otro-mes-texto); }
 .insignia-urgente { background: var(--tinta); color: var(--blanco); }
+.insignia-cubro { background: var(--hover); color: var(--tinta); border: 1px dashed var(--borde-fuerte); }
 .avatar { display: inline-grid; place-items: center; border-radius: 50%; background: var(--tinta); color: var(--blanco); font-weight: 600; flex: none; }
 .progreso { display: inline-flex; align-items: center; gap: 8px; }
 .progreso-barra { width: 56px; height: 4px; border-radius: 4px; background: var(--borde-suave); overflow: hidden; }

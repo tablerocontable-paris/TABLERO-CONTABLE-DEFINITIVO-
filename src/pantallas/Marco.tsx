@@ -9,6 +9,7 @@ import { Tutorial } from '../ui/Tutorial'
 import { NuevaTarea } from './NuevaTarea'
 import { ENTORNO } from '../config'
 import { useTema, type Tema } from '../lib/tema'
+import { useAtraparFoco } from '../ui/foco'
 
 export interface ItemNav { id: string; texto: string; icono: NombreIcono; contador?: number; solo?: ('jefe' | 'supervisor' | 'empleado')[]; grupo?: string }
 
@@ -29,6 +30,7 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
   }, [])
   const visibles = items.filter(i => !i.solo || i.solo.includes(rol))
+    .map(i => i.grupo === 'Jefe' && rol !== 'jefe' ? { ...i, grupo: 'Mes' } : i)
   const grupos = [...new Set(visibles.map(i => i.grupo ?? ''))]
   const pestañas = ['hoy', rol === 'jefe' ? 'resumen' : 'tablero', 'anotador', 'bandeja'].map(id => visibles.find(i => i.id === id)).filter(Boolean) as ItemNav[]
 
@@ -75,19 +77,31 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
         <button className={mas ? 'activo' : ''} onClick={() => setMas(true)}><Icono n="menu" /><span>Más</span></button>
       </nav>
       {mas && (
-        <div className="velo" onClick={() => setMas(false)}>
-          <div className="hoja-mas entra-marcado" onClick={e => e.stopPropagation()}>
+        <HojaMas cerrar={() => setMas(false)}>
             <div className="hoja-agarre" />
             {visibles.map(i => <button key={i.id} className={`nav-item ${i.id === activo ? 'activo-suave' : ''}`} onClick={() => { setMas(false); ir(i.id) }}><Icono n={i.icono} /><span>{i.texto}</span></button>)}
             <div className="hoja-tema"><span className="texto-3">Tema</span><ElegirTema /></div>
             <button className="nav-item" onClick={() => { setMas(false); repasarTareas() }}><Icono n="persona" /><span>Mis tareas, tiempos y pesos</span></button>
             <button className="nav-item" onClick={salir}><Icono n="salir" /><span>Cerrar sesión</span></button>
-          </div>
-        </div>
+        </HojaMas>
       )}
       {creando && <NuevaTarea cerrar={() => setCreando(false)} alCrear={(id) => { setCreando(false); alCrear?.(); ir(activo, id) }} />}
       {buscando && <Buscador items={items} cerrar={() => setBuscando(false)} />}
       {activo === 'hoy' && <Tutorial />}
+    </div>
+  )
+}
+
+/** Hoja "Más" del celular: se cierra tocando afuera o con Escape, y el foco queda adentro mientras está abierta. */
+function HojaMas({ cerrar, children }: { cerrar: () => void; children: ReactNode }) {
+  const caja = useRef<HTMLDivElement>(null)
+  useAtraparFoco(caja)
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrar() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [cerrar])
+  return (
+    <div className="velo" onClick={cerrar}>
+      <div ref={caja} tabIndex={-1} data-capa-foco className="hoja-mas entra-marcado" role="dialog" aria-modal="true" aria-label="Más opciones" onClick={e => e.stopPropagation()}>
+        {children}
+      </div>
     </div>
   )
 }

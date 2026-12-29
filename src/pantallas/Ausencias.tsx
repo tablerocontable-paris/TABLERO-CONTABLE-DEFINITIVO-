@@ -4,6 +4,7 @@ import { useMiembros } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
 import { diasEntre, fechaConAnio, fechaCorta, hoyISO } from '../lib/fechas'
+import { errorRango } from '../lib/texto'
 import { Marco, type ItemNav } from './Marco'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
@@ -75,6 +76,7 @@ function VentanaCarga({ tipo, miembros, cerrar, listo }: { tipo: 'ausencia' | 't
     e.preventDefault()
     if (!de || !a || de === a) { setError('Elegí dos personas distintas.'); return }
     if (tipo === 'ausencia' && !hasta) { setError('Poné hasta cuándo.'); return }
+    const rango = errorRango(desde, hasta); if (rango) { setError(rango); return }
     const fila: Record<string, string | null> = tipo === 'ausencia'
       ? { persona_id: de, reemplazo_id: a, desde, hasta, creada_por: persona.id }
       : { de_id: de, a_id: a, desde, hasta: hasta || null, creado_por: persona.id }
@@ -90,7 +92,7 @@ function VentanaCarga({ tipo, miembros, cerrar, listo }: { tipo: 'ausencia' | 't
         {sel(a, setA, tipo === 'ausencia' ? 'Quién lo reemplaza' : 'A')}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <label className="campo"><span className="campo-etiqueta">Desde</span><input type="date" value={desde} onChange={e => setDesde(e.target.value)} /></label>
-          <label className="campo"><span className="campo-etiqueta">{tipo === 'ausencia' ? 'Hasta' : 'Hasta (vacío = definitivo)'}</span><input type="date" value={hasta} onChange={e => setHasta(e.target.value)} /></label>
+          <label className="campo"><span className="campo-etiqueta">{tipo === 'ausencia' ? 'Hasta' : 'Hasta (vacío = definitivo)'}</span><input type="date" value={hasta} min={desde || undefined} onChange={e => setHasta(e.target.value)} /></label>
         </div>
         {tipo === 'ausencia' && <p className="texto-3">No se guarda el motivo.</p>}
         {error && <p className="error" role="alert">{error}</p>}

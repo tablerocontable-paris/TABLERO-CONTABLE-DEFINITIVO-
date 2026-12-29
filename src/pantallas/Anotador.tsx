@@ -33,8 +33,9 @@ export function Anotador({ items }: { items: (n: number) => ItemNav[] }) {
   }
   async function pasarATarea(n: Nota, tareaId: string) {
     setPasando(null)
-    await supabase.from('anotador').update({ tarea_id: tareaId }).eq('id', n.id)
-    avisar('Pasó a tarea'); cargar()
+    const { error } = await supabase.from('anotador').update({ tarea_id: tareaId }).eq('id', n.id)
+    if (error) avisar(`La tarea se creó, pero la nota sigue en la lista: ${textoError(error)}`, 'error'); else avisar('Pasó a tarea')
+    cargar()
   }
   async function borrar(n: Nota) {
     const { error } = await supabase.from('anotador').delete().eq('id', n.id)

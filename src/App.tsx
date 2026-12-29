@@ -18,6 +18,7 @@ import { Accesos } from './pantallas/Accesos'
 import { Catalogo } from './pantallas/Catalogo'
 import { Mejoras } from './pantallas/Mejoras'
 import type { ItemNav } from './pantallas/Marco'
+import { Resguardo } from './ui/Resguardo'
 
 function items(contadorHoy: number): ItemNav[] {
   return [
@@ -63,9 +64,11 @@ function Pantallas() {
 export function App() {
   return (
     <ProveedorAvisos>
-      <ProveedorSesion ingreso={<Ingreso />}>
-        <Pantallas />
-      </ProveedorSesion>
+      <Resguardo>
+        <ProveedorSesion ingreso={<Ingreso />}>
+          <Pantallas />
+        </ProveedorSesion>
+      </Resguardo>
     </ProveedorAvisos>
   )
 }

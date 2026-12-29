@@ -2,12 +2,41 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useSesion } from './sesion'
 import type { Paso, Tarea, Tiempo } from './tipos'
+import { hoyISO } from './fechas'
 
 const CAMPOS_TAREA = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre, mes_trabajo_id, mes_trabajo_nombre'
 
 export interface Avance { hechos: number; total: number }
 
-/** Tareas de los meses abiertos del área. `soloMias` = las que tengo a cargo. */
+/** A quién cubro hoy: por ausencia (toda su cartera) o por traspaso (toda o una tarea).
+ *  Es lo mismo que la base usa para dejarme ver y trabajar esas tareas. */
+export interface Cubiertos { personas: string[]; programaciones: string[] }
+export async function leerCubiertos(yo: string, hoy = hoyISO()): Promise<Cubiertos> {
+  const [{ data: a }, { data: t }] = await Promise.all([
+    supabase.from('ausencias').select('persona_id').eq('reemplazo_id', yo).lte('desde', hoy).gte('hasta', hoy),
+    supabase.from('traspasos').select('de_id, programacion_id, hasta').eq('a_id', yo).lte('desde', hoy),
+  ])
+  const personas = new Set<string>((a ?? []).map((x: { persona_id: string }) => x.persona_id))
+  const programaciones = new Set<string>()
+  for (const x of (t ?? []) as { de_id: string; programacion_id: string | null; hasta: string | null }[]) {
+    if (x.hasta && x.hasta < hoy) continue
+    if (x.programacion_id) programaciones.add(x.programacion_id); else personas.add(x.de_id)
+  }
+  personas.delete(yo)
+  return { personas: [...personas], programaciones: [...programaciones] }
+}
+export function cubre(c: Cubiertos, responsable: string, programacion: string | null): boolean {
+  return c.personas.includes(responsable) || (!!programacion && c.programaciones.includes(programacion))
+}
+/** ¿Cubro hoy a esta persona o esta tarea? */
+export function useCubro() {
+  const { persona } = useSesion()
+  const [c, setC] = useState<Cubiertos>({ personas: [], programaciones: [] })
+  useEffect(() => { leerCubiertos(persona.id).then(setC).catch(() => {}) }, [persona.id])
+  return useCallback((responsable: string, programacion: string | null) => cubre(c, responsable, programacion), [c])
+}
+
+/** Tareas de los meses abiertos del área. `soloMias` = las que tengo a cargo y las que cubro hoy por una ausencia o un traspaso. */
 export function useTareas({ soloMias }: { soloMias: boolean }) {
   const { persona, periodos } = useSesion()
   const [tareas, setTareas] = useState<Tarea[] | null>(null)
@@ -19,7 +48,12 @@ export function useTareas({ soloMias }: { soloMias: boolean }) {
     const ids = periodos.map(p => p.id)
     if (ids.length === 0) { setTareas([]); return }
     let q = supabase.from('tareas_con_mes').select(CAMPOS_TAREA).in('periodo_id', ids).neq('estado', 'anulada')
-    if (soloMias) q = q.eq('responsable_id', persona.id)
+    if (soloMias) {
+      const c = await leerCubiertos(persona.id).catch(() => ({ personas: [], programaciones: [] } as Cubiertos))
+      const partes = [`responsable_id.in.(${[persona.id, ...c.personas].join(',')})`]
+      if (c.programaciones.length) partes.push(`programacion_id.in.(${c.programaciones.join(',')})`)
+      q = q.or(partes.join(','))
+    }
     const [{ data, error }, { data: t }] = await Promise.all([
       q.order('nombre'),
       supabase.from('tiempos').select('id, tarea_id, persona_id, inicio, fin, tareas(nombre)').eq('persona_id', persona.id).is('fin', null).maybeSingle(),

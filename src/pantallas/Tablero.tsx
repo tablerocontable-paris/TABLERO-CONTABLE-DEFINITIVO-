@@ -6,6 +6,7 @@ import { ir } from '../lib/ruta'
 import { useAvisos } from '../lib/avisos'
 import { ambiente, estadoVisible, mesAnterior, varsAmbiente } from '../lib/ambientes'
 import { cuandoVence, diasEntre, hoyISO } from '../lib/fechas'
+import { coincide } from '../lib/texto'
 import type { Tarea } from '../lib/tipos'
 import { ChipEstado, EtiquetaEmpresa, Progreso, Avatar } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
@@ -86,7 +87,7 @@ export function Tablero({ items, tareaAbierta }: { items: (n: number) => ItemNav
     if (f.responsable && t.responsable_id !== f.responsable) return false
     if (f.urgentes && !t.urgente) return false
     if (f.tipo === 'conciliacion' && t.tipo !== 'conciliacion') return false
-    if (f.busca.trim() && !t.nombre.toLowerCase().includes(f.busca.trim().toLowerCase())) return false
+    if (!coincide(t.nombre, f.busca)) return false
     if (f.vence === 'vencidas' && estadoVisible(t, hoy) !== 'vencida') return false
     if (f.vence === 'semana' && !(t.vence_el && diasEntre(hoy, t.vence_el) >= 0 && diasEntre(hoy, t.vence_el) <= 7)) return false
     if (f.vence === 'sin_fecha' && t.vence_el) return false
@@ -153,7 +154,7 @@ export function Tablero({ items, tareaAbierta }: { items: (n: number) => ItemNav
       case 'pendiente': return void ejecutar(t, destino, () => acciones.volverAPendiente(t.id))
       case 'esperando': setPedido({ t, destino, tipo: 'esperar' }); return
       case 'en_revision':
-        if (t.doble_firma && t.revisor_id) return void ejecutar(t, destino, () => acciones.terminar(t.id))
+        if (t.doble_firma) return void ejecutar(t, destino, () => acciones.terminar(t.id))
         setPedido({ t, destino, tipo: 'revision' }); return
       case 'terminada':
         if (origen === 'en_revision') return void ejecutar(t, destino, () => acciones.revisar(t.id, true, null), true)

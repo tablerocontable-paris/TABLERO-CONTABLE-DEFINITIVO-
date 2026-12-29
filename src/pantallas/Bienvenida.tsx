@@ -67,8 +67,8 @@ export function Bienvenida({ persona, rol, areaId, areaNombre, empresas, listo, 
         <Logo alto={26} />
         <div className="pasos-bienvenida" aria-hidden="true">{[0, 1, 2].map(i => <span key={i} className={i <= paso ? 'activo' : ''} />)}</div>
         {paso === 0 && (<>
-          <h1>Bienvenido, {persona.nombre.split(' ')[0]}</h1>
-          <p className="texto-2">Antes de empezar, confirmá tus datos. Si algo está mal, avisale a tu jefe: él maneja las altas.</p>
+          <h1>Hola, {persona.nombre.split(' ')[0]}</h1>
+          <p className="texto-2">Antes de empezar, confirmá tus datos. Si algo está mal, avisale a tu jefe, que es quien maneja las altas.</p>
           <div className="datos-ficha" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <div><span>Nombre</span><strong>{persona.nombre}</strong></div><div><span>Correo</span><strong>{persona.correo}</strong></div>
             <div><span>Área</span><strong>{areaNombre}</strong></div><div><span>Rol</span><strong>{ROL[rol]}</strong></div>
@@ -85,7 +85,7 @@ export function Bienvenida({ persona, rol, areaId, areaNombre, empresas, listo, 
               const e = p.empresa_id ? empresas.get(p.empresa_id) : undefined; const toca = !noMeToca.has(p.id)
               return (
                 <div key={p.id} className={`fila-bienvenida ${toca ? '' : 'no-toca'}`}>
-                  <input type="checkbox" checked={toca} aria-label="Me toca" onChange={() => { const s = new Set(noMeToca); toca ? s.add(p.id) : s.delete(p.id); setNoMeToca(s) }} />
+                  <input type="checkbox" checked={toca} aria-label={`Me toca: ${p.tareas_tipo?.nombre ?? 'tarea'}${p.referencia ? ` · ${p.referencia}` : ''}${e ? ` · ${e.nombre}` : ''}`} onChange={() => { const s = new Set(noMeToca); toca ? s.add(p.id) : s.delete(p.id); setNoMeToca(s) }} />
                   <span className="punto" style={{ background: ambiente(e?.color).color }} />
                   <span className="nombre-corto">{p.tareas_tipo?.nombre}{p.referencia && <span className="texto-3"> · {p.referencia}</span>}{e && <span className="texto-3"> · {e.nombre}</span>}</span>
                   <SelectorPeso chico valor={pesos[p.id] ?? null} deshabilitado={!toca} alCambiar={n => setPesos({ ...pesos, [p.id]: n })} />

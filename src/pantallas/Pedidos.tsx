@@ -23,9 +23,9 @@ export function Pedidos({ items }: { items: (n: number) => ItemNav[] }) {
   const [pasando, setPasando] = useState<Pedido | null>(null)
   const gestiona = rol !== 'empleado'
   const cargar = useCallback(async () => {
-    const { data, error } = await supabase.from('pedidos').select('id, area_destino_id, canal, pedido_por_texto, detalle, estado, creado_el, externo').order('creado_el', { ascending: false })
+    const { data, error } = await supabase.from('pedidos').select('id, area_destino_id, canal, pedido_por_texto, detalle, estado, creado_el, externo').eq('area_destino_id', areaId).order('creado_el', { ascending: false })
     if (error) avisar(textoError(error), 'error'); else setLista((data ?? []) as Pedido[])
-  }, [avisar])
+  }, [avisar, areaId])
   useEffect(() => { cargar() }, [cargar])
 
   async function cambiar(p: Pedido, estado: EstadoPedido) {
