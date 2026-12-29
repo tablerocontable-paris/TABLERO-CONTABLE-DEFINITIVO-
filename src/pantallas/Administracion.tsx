@@ -10,6 +10,7 @@ import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
 import { irBaja } from '../lib/ruta'
 import { avisarCambioBajas } from './Marco'
+import { ordenEs } from '../lib/texto'
 
 interface Fila { persona_id: string; rol: Rol; jefe_directo_id: string | null; desde: string; personas: { nombre: string; correo: string; activa: boolean; auth_user_id: string | null } | null }
 const ROLES: { id: Rol; texto: string; ayuda: string }[] = [
@@ -34,7 +35,7 @@ export function Administracion({ items }: { items: (n: number) => ItemNav[] }) {
       supabase.from('dominios_permitidos').select('dominio'),
     ])
     if (error) { avisar(textoError(error), 'error'); return }
-    setFilas(((data ?? []) as unknown as Fila[]).sort((a, b) => (a.personas?.nombre ?? '').localeCompare(b.personas?.nombre ?? '', 'es')))
+    setFilas(((data ?? []) as unknown as Fila[]).sort((a, b) => ordenEs(a.personas?.nombre ?? '', b.personas?.nombre ?? '')))
     setDominios(((d ?? []) as { dominio: string }[]).map(x => x.dominio))
   }, [areaId, avisar])
   useEffect(() => { cargar() }, [cargar])

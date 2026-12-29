@@ -1,25 +1,57 @@
+import { lazy, Suspense, useEffect } from 'react'
 import { ProveedorSesion } from './lib/sesion'
 import { ProveedorAvisos } from './lib/avisos'
 import { useRuta } from './lib/ruta'
 import { Ingreso } from './pantallas/Ingreso'
 import { Hoy } from './pantallas/Hoy'
 import { Tablero } from './pantallas/Tablero'
-import { Cierre } from './pantallas/Cierre'
-import { Anotador } from './pantallas/Anotador'
-import { Equipo } from './pantallas/Equipo'
-import { Administracion } from './pantallas/Administracion'
-import { Bandeja } from './pantallas/Bandeja'
-import { Pedidos } from './pantallas/Pedidos'
-import { Mapa } from './pantallas/Mapa'
-import { Resumen } from './pantallas/Resumen'
-import { Carga } from './pantallas/Carga'
-import { Ausencias } from './pantallas/Ausencias'
-import { Accesos } from './pantallas/Accesos'
-import { Catalogo } from './pantallas/Catalogo'
-import { Mejoras } from './pantallas/Mejoras'
-import { Bajas } from './pantallas/Bajas'
 import type { ItemNav } from './pantallas/Marco'
 import { Resguardo } from './ui/Resguardo'
+
+// Las pantallas que se usan todos los días (Hoy, Tablero y la ficha) vienen en el archivo principal.
+// El resto se baja aparte: la primera carga es más liviana y, apenas la página queda quieta, se bajan todas por detrás,
+// así al tocarlas ya están (y si se publicó una versión nueva mientras tanto, la página se recarga sola: ver main.tsx).
+const cargas = {
+  cierre: () => import('./pantallas/Cierre').then(m => ({ default: m.Cierre })),
+  anotador: () => import('./pantallas/Anotador').then(m => ({ default: m.Anotador })),
+  equipo: () => import('./pantallas/Equipo').then(m => ({ default: m.Equipo })),
+  admin: () => import('./pantallas/Administracion').then(m => ({ default: m.Administracion })),
+  bandeja: () => import('./pantallas/Bandeja').then(m => ({ default: m.Bandeja })),
+  pedidos: () => import('./pantallas/Pedidos').then(m => ({ default: m.Pedidos })),
+  mapa: () => import('./pantallas/Mapa').then(m => ({ default: m.Mapa })),
+  resumen: () => import('./pantallas/Resumen').then(m => ({ default: m.Resumen })),
+  carga: () => import('./pantallas/Carga').then(m => ({ default: m.Carga })),
+  ausencias: () => import('./pantallas/Ausencias').then(m => ({ default: m.Ausencias })),
+  accesos: () => import('./pantallas/Accesos').then(m => ({ default: m.Accesos })),
+  catalogo: () => import('./pantallas/Catalogo').then(m => ({ default: m.Catalogo })),
+  mejoras: () => import('./pantallas/Mejoras').then(m => ({ default: m.Mejoras })),
+  bajas: () => import('./pantallas/Bajas').then(m => ({ default: m.Bajas })),
+}
+const Cierre = lazy(cargas.cierre)
+const Anotador = lazy(cargas.anotador)
+const Equipo = lazy(cargas.equipo)
+const Administracion = lazy(cargas.admin)
+const Bandeja = lazy(cargas.bandeja)
+const Pedidos = lazy(cargas.pedidos)
+const Mapa = lazy(cargas.mapa)
+const Resumen = lazy(cargas.resumen)
+const Carga = lazy(cargas.carga)
+const Ausencias = lazy(cargas.ausencias)
+const Accesos = lazy(cargas.accesos)
+const Catalogo = lazy(cargas.catalogo)
+const Mejoras = lazy(cargas.mejoras)
+const Bajas = lazy(cargas.bajas)
+
+/** Baja las pantallas que faltan cuando la página ya está quieta (no compite con la primera carga). */
+function PrecargarPantallas() {
+  useEffect(() => {
+    const precargar = () => { for (const f of Object.values(cargas)) f().catch(() => {}) }
+    const ric = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+    const id = ric ? ric(precargar, { timeout: 4000 }) : window.setTimeout(precargar, 2500)
+    return () => { if (!ric) clearTimeout(id) }
+  }, [])
+  return null
+}
 
 function items(contadorHoy: number): ItemNav[] {
   return [
@@ -69,7 +101,10 @@ export function App() {
     <ProveedorAvisos>
       <Resguardo>
         <ProveedorSesion ingreso={<Ingreso />}>
-          <Pantallas />
+          <PrecargarPantallas />
+          <Suspense fallback={<div className="pantalla-carga" aria-busy="true"><span className="carga-punto" /></div>}>
+            <Pantallas />
+          </Suspense>
         </ProveedorSesion>
       </Resguardo>
     </ProveedorAvisos>

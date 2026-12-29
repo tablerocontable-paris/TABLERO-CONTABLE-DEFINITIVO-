@@ -5,7 +5,7 @@ import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
 import { ambiente } from '../lib/ambientes'
 import { diasEntre, hoyISO } from '../lib/fechas'
-import { fechaParaGuardar } from '../lib/texto'
+import { fechaParaGuardar, ordenEs } from '../lib/texto'
 import type { CierreEmpresa } from '../lib/tipos'
 import { Marco, type ItemNav } from './Marco'
 import { Ventana } from '../ui/Ventana'
@@ -149,7 +149,7 @@ function ComoQuedo() {
       <div className="seccion-titulo"><h2>Cómo quedó {nombre}</h2><span className="texto-3">· lo que se terminó después del cierre cuenta para {MESES[mes.mes - 1]}</span></div>
       <div className="lista">
         <div className="fila fila-avance encabezado-tabla" aria-hidden="true"><span>Empresa</span><span>Tareas</span><span>En el mes</span><span>Después</span><span>Sin terminar</span></div>
-        {filas.sort((a, b) => (empresaPorId.get(a.empresa_id ?? '')?.nombre ?? 'zz').localeCompare(empresaPorId.get(b.empresa_id ?? '')?.nombre ?? 'zz', 'es')).map(f => {
+        {filas.sort((a, b) => ordenEs(empresaPorId.get(a.empresa_id ?? '')?.nombre ?? 'zz', empresaPorId.get(b.empresa_id ?? '')?.nombre ?? 'zz')).map(f => {
           const e = f.empresa_id ? empresaPorId.get(f.empresa_id) : undefined
           return (
             <div key={f.empresa_id ?? 'sin'} className="fila fila-avance">

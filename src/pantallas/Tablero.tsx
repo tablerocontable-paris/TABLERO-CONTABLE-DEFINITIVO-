@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react'
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react'
 import { useSesion } from '../lib/sesion'
 import { acciones, useTareas, type Avance } from '../lib/datos'
+import { guardarCache, leerCache } from '../lib/cache'
 import { supabase, textoError } from '../lib/supabase'
 import { ir } from '../lib/ruta'
 import { useAvisos } from '../lib/avisos'
 import { ambiente, estadoVisible, mesAnterior, varsAmbiente } from '../lib/ambientes'
 import { cuandoVence, diasEntre, hoyISO } from '../lib/fechas'
-import { coincide } from '../lib/texto'
+import { normalizar, ordenEs } from '../lib/texto'
 import type { Tarea } from '../lib/tipos'
 import { ChipEstado, EtiquetaEmpresa, Progreso, Avatar } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
@@ -67,8 +68,14 @@ export function Tablero({ items, tareaAbierta }: { items: (n: number) => ItemNav
 
   useEffect(() => {
     if (!todo) return
-    supabase.from('personas').select('id, nombre').then(({ data }) =>
-      setPersonas(new Map((data ?? []).map((p: { id: string; nombre: string }) => [p.id, p.nombre]))))
+    const g = leerCache<Map<string, string>>('personas')
+    if (g) setPersonas(g.valor)
+    if (g && Date.now() - g.cuando < 5 * 60_000) return
+    supabase.from('personas').select('id, nombre').then(({ data, error }) => {
+      if (error) return
+      const m = new Map((data ?? []).map((p: { id: string; nombre: string }) => [p.id, p.nombre]))
+      guardarCache('personas', m); setPersonas(m)
+    })
   }, [todo])
   useEffect(() => { localStorage.setItem('tablero.kanban', JSON.stringify(prefs)) }, [prefs])
   useEffect(() => { sessionStorage.setItem('tablero.kanban.filtros', JSON.stringify(f)) }, [f])
@@ -82,17 +89,20 @@ export function Tablero({ items, tareaAbierta }: { items: (n: number) => ItemNav
   }, [])
 
   const columnaDe = useCallback((t: Tarea): Columna => movidas.get(t.id) ?? (t.estado as Columna), [movidas])
+  // Mientras se escribe en el buscador, la página responde primero a la tecla y después filtra (con miles de tareas se notaba).
+  const busca = normalizar(useDeferredValue(f.busca))
+  const nombres = useMemo(() => new Map((tareas ?? []).map(t => [t.id, normalizar(t.nombre)])), [tareas])
   const filtrar = useCallback((t: Tarea) => {
     if (f.empresa && t.empresa_id !== f.empresa) return false
     if (f.responsable && t.responsable_id !== f.responsable) return false
     if (f.urgentes && !t.urgente) return false
     if (f.tipo === 'conciliacion' && t.tipo !== 'conciliacion') return false
-    if (!coincide(t.nombre, f.busca)) return false
+    if (busca && !nombres.get(t.id)?.includes(busca)) return false
     if (f.vence === 'vencidas' && estadoVisible(t, hoy) !== 'vencida') return false
     if (f.vence === 'semana' && !(t.vence_el && diasEntre(hoy, t.vence_el) >= 0 && diasEntre(hoy, t.vence_el) <= 7)) return false
     if (f.vence === 'sin_fecha' && t.vence_el) return false
     return true
-  }, [f, hoy])
+  }, [f.empresa, f.responsable, f.urgentes, f.tipo, f.vence, busca, nombres, hoy])
   const visibles = useMemo(() => (tareas ?? []).filter(filtrar), [tareas, filtrar])
   const porColumna = useMemo(() => {
     const m = new Map<Columna, Tarea[]>(COLUMNAS.map(c => [c.estado, []]))
@@ -186,7 +196,7 @@ export function Tablero({ items, tareaAbierta }: { items: (n: number) => ItemNav
         <label className="buscar-tablero"><Icono n="buscar" t={15} /><input value={f.busca} onChange={e => cambiarFiltros({ ...f, busca: e.target.value })} placeholder="Buscar en el tablero" aria-label="Buscar en el tablero" /></label>
         {todo && <select className="input input-chico" value={f.responsable} onChange={e => cambiarFiltros({ ...f, responsable: e.target.value })} aria-label="Responsable">
           <option value="">Todas las personas</option>
-          {[...personas].sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([id, n]) => <option key={id} value={id}>{n}</option>)}
+          {[...personas].sort((a, b) => ordenEs(a[1], b[1])).map(([id, n]) => <option key={id} value={id}>{n}</option>)}
         </select>}
         <select className="input input-chico" value={f.vence} onChange={e => cambiarFiltros({ ...f, vence: e.target.value as FiltroVence })} aria-label="Vencimiento">
           <option value="todas">Cualquier vencimiento</option><option value="vencidas">Vencidas</option><option value="semana">Vencen esta semana</option><option value="sin_fecha">Sin fecha</option>
@@ -227,19 +237,23 @@ export function Tablero({ items, tareaAbierta }: { items: (n: number) => ItemNav
 }
 
 function comparar(o: Orden, hoy: string, empresas: Map<string, { nombre: string }>) {
-  const nombre = (a: Tarea, b: Tarea) => a.nombre.localeCompare(b.nombre, 'es')
+  const nombre = (a: Tarea, b: Tarea) => ordenEs(a.nombre, b.nombre)
   const vence = (a: Tarea, b: Tarea) => (a.vence_el ?? '9999').localeCompare(b.vence_el ?? '9999')
   switch (o) {
     case 'az': return nombre
     case 'za': return (a: Tarea, b: Tarea) => -nombre(a, b)
     case 'vence': return (a: Tarea, b: Tarea) => vence(a, b) || nombre(a, b)
     case 'vence_desc': return (a: Tarea, b: Tarea) => (b.vence_el ?? '0000').localeCompare(a.vence_el ?? '0000') || nombre(a, b)
-    case 'empresa': return (a: Tarea, b: Tarea) => (empresas.get(a.empresa_id ?? '')?.nombre ?? 'zzz').localeCompare(empresas.get(b.empresa_id ?? '')?.nombre ?? 'zzz', 'es') || nombre(a, b)
+    case 'empresa': return (a: Tarea, b: Tarea) => ordenEs(empresas.get(a.empresa_id ?? '')?.nombre ?? 'zzz', empresas.get(b.empresa_id ?? '')?.nombre ?? 'zzz') || nombre(a, b)
     case 'peso': return (a: Tarea, b: Tarea) => b.peso - a.peso || nombre(a, b)
     default: return (a: Tarea, b: Tarea) => Number(estadoVisible(b, hoy) === 'vencida') - Number(estadoVisible(a, hoy) === 'vencida')
       || Number(b.urgente) - Number(a.urgente) || vence(a, b) || nombre(a, b)
   }
 }
+
+/** Tarjetas que se dibujan de entrada por columna. Con todo el área (miles de tareas) dibujarlas todas trababa la página
+ *  más de un segundo al entrar; el resto aparece con "Mostrar más" o al buscar y filtrar. */
+const TOPE_COLUMNA = 60
 
 function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, plegada, orden, plegar, ordenar, soltar }: {
   col: { estado: Columna; titulo: string }; indice: number; tareas: Tarea[]; hoy: string; avance: Map<string, Avance>; abierta: string | null
@@ -247,6 +261,7 @@ function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, pl
   soltar: (t: Tarea, destino: Columna, rect: DOMRect) => void
 }) {
   const [menu, setMenu] = useState(false)
+  const [tope, setTope] = useState(TOPE_COLUMNA)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!menu) return
@@ -274,8 +289,10 @@ function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, pl
       <div className="kanban-cuerpo" aria-hidden={plegada} inert={plegada}>
         <div className="kanban-lista">
           {tareas.length === 0 && <span className="texto-3 kanban-vacio">Nada acá. Soltá una tarjeta para moverla.</span>}
-          {tareas.map(t => <TarjetaTarea key={t.id} t={t} hoy={hoy} avance={avance.get(t.id)} abierta={abierta === t.id}
+          {tareas.slice(0, tope).map(t => <TarjetaTarea key={t.id} t={t} hoy={hoy} avance={avance.get(t.id)} abierta={abierta === t.id}
             responsable={personas?.get(t.responsable_id)} soltar={soltar} />)}
+          {tareas.length > tope && <button className="btn btn-silencioso btn-chico kanban-mas" onClick={() => setTope(n => n + TOPE_COLUMNA)}>
+            Mostrar {Math.min(TOPE_COLUMNA, tareas.length - tope)} más <span className="texto-3">(quedan {tareas.length - tope})</span></button>}
         </div>
       </div>
     </section>

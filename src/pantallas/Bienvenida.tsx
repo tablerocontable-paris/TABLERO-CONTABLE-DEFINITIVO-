@@ -4,6 +4,7 @@ import { Logo } from '../ui/Logo'
 import { ambiente } from '../lib/ambientes'
 import type { Empresa, Persona, Rol } from '../lib/tipos'
 import { SelectorPeso } from '../ui/piezas'
+import { ordenEs } from '../lib/texto'
 
 interface Prog { id: string; tarea_tipo_id: string; tareas_tipo: { nombre: string } | null; empresa_id: string | null; referencia: string | null; peso: number | null; minutos_estandar: number | null }
 const ROL = { jefe: 'Jefe', supervisor: 'Supervisor', empleado: 'Empleado' } as const
@@ -22,7 +23,7 @@ export function Bienvenida({ persona, rol, areaId, areaNombre, empresas, listo, 
       .then(({ data, error: e }) => {
         if (e) { setError(`No pudimos leer tus tareas: ${textoError(e)}. Probá de nuevo en un momento.`); return }
         setCargadas(true)
-        const lista = ((data ?? []) as unknown as Prog[]).sort((a, b) => (a.tareas_tipo?.nombre ?? '').localeCompare(b.tareas_tipo?.nombre ?? '', 'es')
+        const lista = ((data ?? []) as unknown as Prog[]).sort((a, b) => ordenEs(a.tareas_tipo?.nombre ?? '', b.tareas_tipo?.nombre ?? '')
           || (a.empresa_id ?? '').localeCompare(b.empresa_id ?? '') || (a.referencia ?? '').localeCompare(b.referencia ?? ''))
         setProgs(lista)
         // En el repaso se ve lo que ya estaba cargado.

@@ -1,4 +1,5 @@
-import { createClient } from '@supabase/supabase-js'
+import { AuthClient } from '@supabase/auth-js'
+import { PostgrestClient } from '@supabase/postgrest-js'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../config'
 
 /** Motivo por el que se cerró la sesión sola (lo muestra el ingreso una vez). */
@@ -43,10 +44,37 @@ export async function fetchTablero(entrada: RequestInfo | URL, init?: RequestIni
   return fetch(entrada, { ...init, headers })
 }
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
-  global: { fetch: fetchTablero },
+/** Cliente liviano de Supabase: solo ingreso (auth) y datos (rest). El paquete completo trae además Realtime,
+ *  Storage y Functions, que el tablero no usa y pesaban ~85 KB de JavaScript en cada carga.
+ *  Arma las piezas igual que createClient de @supabase/supabase-js 2.121, así la sesión guardada sigue valiendo
+ *  (misma clave en el navegador) y cada consulta lleva los mismos encabezados. */
+const base = new URL(SUPABASE_URL.endsWith('/') ? SUPABASE_URL : SUPABASE_URL + '/')
+const CLIENTE = { 'X-Client-Info': 'tablero-paris' }
+
+const auth = new AuthClient({
+  url: new URL('auth/v1', base).href,
+  headers: { Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY, ...CLIENTE },
+  storageKey: `sb-${base.hostname.split('.')[0]}-auth-token`,
+  persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce',
+  fetch: fetchTablero,
 })
+
+/** Cada consulta lleva la clave publicable y el acceso de la persona (o la clave, si no ingresó). */
+async function fetchConAcceso(entrada: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const { data } = await auth.getSession()
+  const headers = new Headers(init?.headers)
+  if (!headers.has('apikey')) headers.set('apikey', SUPABASE_PUBLISHABLE_KEY)
+  if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${data.session?.access_token ?? SUPABASE_PUBLISHABLE_KEY}`)
+  return fetchTablero(entrada, { ...init, headers })
+}
+
+const rest = new PostgrestClient(new URL('rest/v1', base).href, { headers: CLIENTE, schema: 'public', fetch: fetchConAcceso })
+
+export const supabase = {
+  auth,
+  from: (tabla: string) => rest.from(tabla),
+  rpc: rest.rpc.bind(rest) as PostgrestClient['rpc'],
+}
 
 /** Convierte el error de la base en un texto para mostrar. Las funciones de la base ya hablan en castellano. */
 export function textoError(e: unknown): string {

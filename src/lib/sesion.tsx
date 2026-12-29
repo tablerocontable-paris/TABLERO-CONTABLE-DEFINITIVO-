@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import type { Session } from '@supabase/auth-js'
 import { supabase, textoError } from './supabase'
+import { armarCubiertos, consultasCubiertosPorCuenta } from './cubiertos'
+import { guardarCache, vaciarCache } from './cache'
+import { hoyISO } from './fechas'
 import type { Empresa, Membresia, Periodo, Persona, Rol } from './tipos'
 import { CrearClave, MARCA_PEDIR_CLAVE, MOTIVO_SALIDA } from '../pantallas/Ingreso'
 import { Bienvenida } from '../pantallas/Bienvenida'
@@ -47,36 +50,41 @@ export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; chi
 
   const cargar = useCallback(async (s: Session) => {
     try {
-      const { data: p, error: e1 } = await supabase.from('personas')
-        .select('id, nombre, correo, es_admin, ve_todas_las_areas').eq('auth_user_id', s.user.id).maybeSingle()
-      if (e1) throw e1
-      if (!p) { setEstado({ tipo: 'sin_persona', correo: s.user.email ?? '' }); return }
-      const [{ data: ms, error: e2 }, { data: es, error: e3 }] = await Promise.all([
-        supabase.from('membresias').select('area_id, rol, jefe_directo_id, areas(id, nombre)')
-          .eq('persona_id', p.id).is('hasta', null),
+      // Todo lo que necesita el arranque va en un solo viaje (antes eran cuatro, uno detrás del otro): la persona con sus
+      // áreas, las empresas, los meses abiertos de sus áreas y a quién cubre hoy (lo usa "Hoy" apenas abre).
+      const hoy = hoyISO()
+      const [rp, re, rpe, ra, rt] = await Promise.all([
+        supabase.from('personas')
+          .select('id, nombre, correo, es_admin, ve_todas_las_areas, membresias!membresias_persona_id_fkey(area_id, rol, jefe_directo_id, areas(id, nombre))')
+          .eq('auth_user_id', s.user.id).is('membresias.hasta', null).maybeSingle(),
         supabase.from('empresas').select('id, nombre, color, reporta_a_fabrica').eq('activa', true).order('nombre'),
+        supabase.from('periodos').select('id, area_id, anio, mes, estado').eq('estado', 'abierto').order('anio', { ascending: false }).order('mes', { ascending: false }),
+        ...consultasCubiertosPorCuenta(s.user.id, hoy),
       ])
-      if (e2) throw e2
-      if (e3) throw e3
-      const membresias = (ms ?? []) as unknown as Membresia[]
+      if (rp.error) throw rp.error
+      const fila = rp.data as (Persona & { membresias: Membresia[] }) | null
+      if (!fila) { setEstado({ tipo: 'sin_persona', correo: s.user.email ?? '' }); return }
+      if (re.error) throw re.error
+      if (rpe.error) throw rpe.error
+      const { membresias, ...p } = fila
+      // A quién cubre hoy: queda leído para la primera pantalla (si falló, la pantalla lo vuelve a pedir).
+      if (!ra.error && !rt.error) guardarCache(`cubiertos|${p.id}|${hoy}`, armarCubiertos(p.id, hoy, ra.data, rt.data))
       const guardada = localStorage.getItem('tablero.area')
       const m = membresias.find(x => x.area_id === guardada) ?? membresias[0]
       if (!m) { setEstado({ tipo: 'error', texto: 'Tu usuario no está en ningún área. Pedile a tu jefe que te dé de alta.' }); return }
-      const { data: pe, error: e4 } = await supabase.from('periodos').select('id, area_id, anio, mes, estado')
-        .eq('area_id', m.area_id).eq('estado', 'abierto').order('anio', { ascending: false }).order('mes', { ascending: false })
-      if (e4) throw e4
-      const empresas = (es ?? []) as Empresa[]
+      const pe = ((rpe.data ?? []) as Periodo[]).filter(x => x.area_id === m.area_id)
+      const empresas = (re.data ?? []) as Empresa[]
       setEstado({ tipo: 'lista', ctx: {
         persona: p as Persona, membresias, areaId: m.area_id, areaNombre: m.areas?.nombre ?? 'Área',
         rol: p.ve_todas_las_areas ? 'jefe' : m.rol, empresas,
-        empresaPorId: new Map(empresas.map(e => [e.id, e])), periodos: (pe ?? []) as Periodo[],
+        empresaPorId: new Map(empresas.map(e => [e.id, e])), periodos: pe,
       } })
     } catch (e) { setEstado({ tipo: 'error', texto: textoError(e) }) }
   }, [])
 
   useEffect(() => {
     if (session === undefined) return
-    if (!session) { setEstado({ tipo: 'sin_sesion' }); return }
+    if (!session) { vaciarCache(); setEstado({ tipo: 'sin_sesion' }); return }
     setEstado(prev => prev.tipo === 'lista' ? prev : { tipo: 'cargando' })
     cargar(session)
   }, [session === undefined ? 'leyendo' : session ? session.user.id : 'sin_sesion', cargar]) // eslint-disable-line react-hooks/exhaustive-deps

@@ -9,6 +9,7 @@ import type { Empresa, EstadoTarea, Rol } from '../lib/tipos'
 import { Marco, avisarCambioBajas, type ItemNav } from './Marco'
 import { Avatar, ChipEstado, EtiquetaEmpresa } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
+import { ordenEs } from '../lib/texto'
 
 type Que = 'programacion' | 'tarea' | 'revision_tarea' | 'revision_programacion' | 'persona_a_cargo'
 interface FilaBaja { id: string; persona_id: string; persona_nombre: string; rol: Rol; dada_el: string; efectiva_el: string; dada_por_nombre: string; pendientes: number; repartida_el: string | null; volvio: boolean }
@@ -195,7 +196,7 @@ function Reparto({ items, id }: { items: (n: number) => ItemNav[]; id: string })
     for (const it of [...base].sort((x, y) => y.puntos - x.puntos)) {
       if (n.has(it.clave) && !elegidas.has(it.clave)) continue
       const posibles = cand.filter(c => !c.ausente_hasta && !it.bloqueo(c))
-      const elegido = posibles.sort((x, y) => (carga.get(x.persona_id)! - carga.get(y.persona_id)!) || (cosas.get(x.persona_id)! - cosas.get(y.persona_id)!) || x.nombre.localeCompare(y.nombre, 'es'))[0]
+      const elegido = posibles.sort((x, y) => (carga.get(x.persona_id)! - carga.get(y.persona_id)!) || (cosas.get(x.persona_id)! - cosas.get(y.persona_id)!) || ordenEs(x.nombre, y.nombre))[0]
       if (!elegido) { sin++; continue }
       n.set(it.clave, elegido.persona_id)
       carga.set(elegido.persona_id, carga.get(elegido.persona_id)! + it.puntos); cosas.set(elegido.persona_id, cosas.get(elegido.persona_id)! + 1)
