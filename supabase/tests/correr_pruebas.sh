@@ -9,9 +9,9 @@ for f in migrations/*.sql; do
   echo "Migración: $f"
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
 done
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/01_pruebas_seguridad_y_cierre.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/02_pruebas_auditoria_backend.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/03_pruebas_base_de_datos.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/04_pruebas_validaciones_api.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/05_pruebas_baja_y_reparto.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/06_pruebas_vencimientos_oficiales.sql
+# Todas las pruebas, en orden (01, 02, ...). Un archivo nuevo entra solo: no hace falta agregarlo acá.
+for f in tests/[0-9][0-9]_*.sql; do
+  [ "$f" = tests/00_simulador_supabase.sql ] && continue
+  echo "Pruebas: $f"
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
+done
