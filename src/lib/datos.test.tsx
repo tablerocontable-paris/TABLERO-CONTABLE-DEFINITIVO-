@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest'
-import { render, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, waitFor } from '@testing-library/react'
 import { clienteFalso, crearFalso, type Falso } from '../pruebas/supabaseFalso'
 
 let falso: Falso
+// Sin globals de vitest, Testing Library no desmonta solo: una carga que termina después de la prueba
+// tocaba un window que ya no existía ("window is not defined" en CI, de vez en cuando).
+afterEach(cleanup)
 vi.mock('./supabase', () => ({ supabase: new Proxy({}, { get: (_t, k) => (clienteFalso(falso) as Record<string, unknown>)[k as string] }), textoError: String }))
 vi.mock('./sesion', () => ({ useSesion: () => ({ persona: { id: 'yo' }, periodos: [{ id: 'dic' }] }) }))
 const { useTareas, useMinutos } = await import('./datos')
