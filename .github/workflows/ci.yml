@@ -3,10 +3,16 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, produccion]
 
 permissions:
   contents: read
+
+# Si llega un cambio nuevo a la misma rama de un PR, se cancela la corrida vieja.
+# En main y produccion no se cancela nada: cada publicación queda probada.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -15,16 +21,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+      # build = tipos + pruebas + armado: lo mismo que corre Cloudflare antes de publicar.
       - run: npm run build
+      - name: Un armado de producción sin sus variables tiene que fallar
+        run: |
+          if VITE_ENTORNO=produccion npx vite build --outDir /tmp/dist-produccion > /tmp/salida.txt 2>&1; then
+            echo "::error::El armado de producción pasó sin VITE_SUPABASE_URL ni VITE_SUPABASE_PUBLISHABLE_KEY"
+            exit 1
+          fi
+          grep -q "Armado de producción" /tmp/salida.txt
 
   base-de-datos:
     # Base vacía y descartable: corre todas las migraciones desde la primera y
-    # las pruebas de seguridad, cierre de mes y tareas en cero.
+    # todas las pruebas de supabase/tests.
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -44,3 +56,16 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:pruebas@localhost:5432/postgres
         run: bash supabase/tests/correr_pruebas.sh
+
+  migraciones:
+    # Una migración que ya está en la rama de destino no se edita; las nuevas van con nombre válido.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Orden de las migraciones
+        env:
+          RAMA_BASE: origin/${{ github.base_ref }}
+        run: bash scripts/verificar_migraciones.sh "$RAMA_BASE"

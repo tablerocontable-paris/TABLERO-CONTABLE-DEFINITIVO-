@@ -40,10 +40,14 @@ Reglas principales:
 
 ## Pruebas
 
-En cada cambio, GitHub levanta una base vacía, corre todas las migraciones y `supabase/tests/01_pruebas_seguridad_y_cierre.sql`. Las pruebas corren dentro de una transacción que se deshace: no dejan datos en ninguna base.
+En cada cambio, GitHub levanta una base vacía, corre todas las migraciones y todos los archivos `supabase/tests/NN_*.sql` (uno nuevo entra solo). También corre tipos, pruebas de pantalla y armado, y controla que ninguna migración ya unida se haya editado. Las pruebas de base corren dentro de una transacción que se deshace: no dejan datos en ninguna base.
 
 Para correrlas a mano contra una base vacía y descartable:
 
 ```
 DATABASE_URL=postgres://... bash supabase/tests/correr_pruebas.sh
 ```
+
+## Publicación y entornos
+
+Prueba se publica sola en cada cambio de `main`; producción, solo desde la rama `produccion`. El paso a paso, los entornos y cómo se promueve un cambio están en [PUBLICAR.md](PUBLICAR.md).
