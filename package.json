@@ -8,9 +8,10 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vitest run && vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview",
+    "deploy:produccion": "node scripts/verificar_entorno_produccion.mjs && wrangler deploy --env produccion",
     "test": "vitest run"
   },
   "dependencies": {
