@@ -27,7 +27,7 @@ export function Catalogo({ items }: { items: (n: number) => ItemNav[] }) {
   const vis = (lista ?? []).filter(t => t.nombre.toLowerCase().includes(busca.toLowerCase()))
   return (
     <Marco items={items(0)} activo="catalogo" seccion={areaNombre} titulo="Catálogo e instructivos">
-      <p className="texto-2">Cada tarea se define una sola vez: un instructivo y un checklist, sin importar la empresa, el banco o la marca. Cada caso (empresa, banco, peso) queda adentro de la definición. Lo que cambies acá vale desde el mes que se abra después.</p>
+      <p className="texto-2">Cada tarea se define una sola vez: un instructivo y un checklist, sin importar la empresa, el banco o la marca. Cada caso (empresa, banco, peso) queda adentro de la definición. Lo que cambies acá vale para las tareas que se abran desde ahora; el checklist también se agrega a las tareas abiertas que todavía no tienen.</p>
       <input className="input" placeholder="Buscar tarea" value={busca} onChange={e => setBusca(e.target.value)} style={{ maxWidth: 360 }} />
       <div className="lista">
         {vis.map(t => (
@@ -52,14 +52,10 @@ function Editor({ t, edita, alGuardar }: { t: TT; edita: boolean; alGuardar: () 
   async function guardar() {
     const { error } = await supabase.from('tareas_tipo').update({ instructivo: instr.trim() || null, peso, minutos_estandar: Number(min) > 0 ? Number(min) : null, ruta_papel: ruta.trim() || null, permite_en_cero: cero, doble_firma: doble }).eq('id', t.id)
     if (error) { avisar(textoError(error), 'error'); return }
-    const limpios = pasos.map(p => p.trim()).filter(Boolean)
-    const del = await supabase.from('tareas_tipo_pasos').delete().eq('tarea_tipo_id', t.id)
-    if (del.error) { avisar(textoError(del.error), 'error'); return }
-    if (limpios.length) {
-      const ins = await supabase.from('tareas_tipo_pasos').insert(limpios.map((texto, i) => ({ tarea_tipo_id: t.id, orden: i + 1, texto })))
-      if (ins.error) { avisar(textoError(ins.error), 'error'); return }
-    }
-    avisar('Definición guardada. Vale desde el próximo mes.'); alGuardar()
+    // El checklist queda en la definición y se agrega a las tareas abiertas que todavía no tienen.
+    const { data: n, error: e2 } = await supabase.rpc('guardar_checklist', { p_tarea_tipo: t.id, p_pasos: pasos.map(p => p.trim()).filter(Boolean) })
+    if (e2) { avisar(textoError(e2), 'error'); return }
+    avisar(n ? `Definición guardada. El checklist se agregó a ${n} ${n === 1 ? 'tarea abierta que no tenía' : 'tareas abiertas que no tenían'}.` : 'Definición guardada. Vale para las tareas que se abran desde ahora.'); alGuardar()
   }
   return (
     <div className="editor-catalogo entra-medio">

@@ -409,6 +409,31 @@ begin
     perform pg_temp.ok(public.cerrar_meses_vencidos() = 0 and public.abrir_meses_automatico() = 0, 'correr de nuevo el cierre y la apertura no hace nada');
   end;
 
+  -- Checklist guardado en el catálogo: llega a las tareas abiertas sin checklist ---------------
+  declare
+    tt_c uuid; pr_c uuid; pr_d uuid; t_sin uuid; t_con uuid; t_fin uuid; per3 uuid;
+  begin
+    per3 := privado.periodo_actual(a_cont);
+    insert into public.tareas_tipo (area_id, nombre) values (a_cont, 'Definición para checklist') returning id into tt_c;
+    insert into public.programaciones (tarea_tipo_id, responsable_id) values (tt_c, p_e1) returning id into pr_c;
+    insert into public.programaciones (tarea_tipo_id, responsable_id) values (tt_c, p_e2) returning id into pr_d;
+    t_sin := privado.crear_tarea_de_programacion(pr_c, per3);
+    t_fin := privado.crear_tarea_de_programacion(pr_d, per3);
+    insert into public.tareas (periodo_id, area_id, tarea_tipo_id, nombre, responsable_id, origen) values (per3, a_cont, tt_c, 'Ya tiene checklist', p_e1, 'suelta') returning id into t_con;
+    insert into public.tareas_pasos (tarea_id, orden, texto) values (t_con, 1, 'Paso propio');
+    update public.tareas set estado = 'terminada', resultado = 'con_movimiento', terminada_el = now() where id = t_fin;
+    e := pg_temp.error_de(u_e1, format($q$select public.guardar_checklist(%L, array['A'])$q$, tt_c));
+    perform pg_temp.ok(e is not null, 'un empleado no cambia el checklist de una definición');
+    v := pg_temp.valor(u_j, format($q$select public.guardar_checklist(%L, array['Primero', ' ', 'Segundo'])$q$, tt_c));
+    perform pg_temp.ok(v = '1', 'el checklist se agrega a la tarea abierta que no tenía');
+    perform pg_temp.ok((select string_agg(texto, '|' order by orden) from public.tareas_pasos where tarea_id = t_sin) = 'Primero|Segundo', 'con los pasos en orden y sin renglones vacíos');
+    perform pg_temp.ok((select count(*) from public.tareas_pasos where tarea_id = t_con) = 1, 'no toca la tarea que ya tenía su checklist');
+    perform pg_temp.ok((select count(*) from public.tareas_pasos where tarea_id = t_fin) = 0, 'no toca la tarea terminada');
+    perform pg_temp.ok((select count(*) from public.tareas_tipo_pasos where tarea_tipo_id = tt_c) = 2, 'queda en la definición para las tareas que nazcan después');
+    v := pg_temp.valor(u_j, format($q$select public.guardar_checklist(%L, array['Primero', 'Segundo', 'Tercero'])$q$, tt_c));
+    perform pg_temp.ok(v = '0' and (select count(*) from public.tareas_pasos where tarea_id = t_sin) = 2, 'guardar de nuevo no pisa el checklist que la tarea ya tiene');
+  end;
+
   raise notice 'TODAS LAS PRUEBAS PASARON';
 end $$;
 
