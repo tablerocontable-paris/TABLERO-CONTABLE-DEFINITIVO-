@@ -50,10 +50,15 @@ export function esRuido(mensaje: string, detalle: string): boolean {
 
 /** Navegador y sistema en pocas palabras (para saber si una falla es de un navegador en particular). */
 export function navegador(ua = navigator.userAgent): string {
-  const nav = ua.match(/(Edg|OPR|Firefox|Chrome|Version)\/(\d+)/)
-  const nombre = nav ? ({ Edg: 'Edge', OPR: 'Opera', Version: 'Safari' } as Record<string, string>)[nav[1]!] ?? nav[1] : 'otro'
+  // En orden: Edge y Opera también dicen "Chrome", y Chrome también dice "Safari".
+  const nombres: [string, string][] = [['Edg', 'Edge'], ['OPR', 'Opera'], ['Firefox', 'Firefox'], ['Chrome', 'Chrome'], ['Version', 'Safari']]
+  let nombre = 'otro'; let numero = ''
+  for (const [clave, texto] of nombres) {
+    const m = ua.match(new RegExp(`${clave}/(\\d+)`))
+    if (m) { nombre = texto; numero = ' ' + m[1]; break }
+  }
   const so = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'otro'
-  return `${nombre}${nav ? ' ' + nav[2] : ''} · ${so}${innerWidth < 700 ? ' · celular' : ''}`
+  return `${nombre}${numero} · ${so}${innerWidth < 700 ? ' · celular' : ''}`
 }
 
 function despachar(f: Falla) {
