@@ -74,12 +74,12 @@ export function Cierre({ items }: { items: (n: number) => ItemNav[] }) {
         <section className="seccion entra-marcado" style={{ animationDelay: '80ms' }}>
           <div className="seccion-titulo"><h2>Cerrar el mes en el tablero</h2></div>
           <div className="tarjeta" style={{ padding: 20, display: 'grid', gap: 12 }}>
-            <p>Al cerrar <strong>{nombreMes}</strong> se guarda una foto del mes y ya no se puede cambiar nada, ni vos. Se abre <strong>{sig}</strong> limpio, desde el catálogo.</p>
-            <p className="texto-2">Las tareas sin terminar ({sinTerminar.length}) pasan a {sig} con su checklist y marcadas como "De {nombreMes}". Una corrección de un mes cerrado va como tarea anexa.</p>
-            {!terminoElMes && <p className="aviso-linea"><Icono n="cierre" t={16} />{cap(nombreMes)} termina el {ultimoDia}/{periodo!.mes}. Se puede cerrar desde el 1/{periodo!.mes === 12 ? 1 : periodo!.mes + 1}: así pasa todo lo que no se terminó al {ultimoDia}.</p>}
-            {esJefe
-              ? <div className="fila-botones"><button className="btn btn-peligro" disabled={!terminoElMes} onClick={() => setConfirmar(true)}><Icono n="cierre" t={16} />Cerrar {nombreMes}</button></div>
-              : <p className="texto-3">El mes lo cierra tu jefe.</p>}
+            <p><strong>{cap(nombreMes)}</strong> se cierra solo el 1/{periodo!.mes === 12 ? 1 : periodo!.mes + 1} a la madrugada: se guarda una foto del mes y ya no se puede cambiar nada, ni vos. {cap(sig)} arranca limpio, desde el catálogo.</p>
+            <p className="texto-2">Lo que no se termine al {ultimoDia} ({sinTerminar.length} {sinTerminar.length === 1 ? 'tarea hoy' : 'tareas hoy'}) pasa a {sig} con su checklist, marcado "De {nombreMes}". Cuando se termina, cuenta para {MESES[periodo!.mes - 1]}. Una corrección de un mes cerrado va como tarea anexa.</p>
+            {terminoElMes && esJefe && <>
+              <p className="aviso-linea"><Icono n="cierre" t={16} />{cap(nombreMes)} ya terminó y todavía no se cerró solo. Podés cerrarlo ahora.</p>
+              <div className="fila-botones"><button className="btn btn-peligro" onClick={() => setConfirmar(true)}><Icono n="cierre" t={16} />Cerrar {nombreMes}</button></div>
+            </>}
           </div>
         </section>
         <ComoQuedo />
