@@ -91,12 +91,13 @@ function VentanaAlta({ filas, dominios, esAdmin, cerrar, listo }: { filas: Fila[
     e.preventDefault()
     const c = correo.trim().toLowerCase()
     if (nombre.trim().length < 3) { setError('Escribí nombre y apellido.'); return }
-    if (!dominios.includes(c.split('@')[1] ?? '')) { setError(`El correo tiene que ser de ${dominios.join(' o ')}.`); return }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) { setError('Escribí un correo válido.'); return }
+    if (dominios.length && !dominios.includes(c.split('@')[1] ?? '')) { setError(`El correo tiene que ser de ${dominios.join(' o ')}.`); return }
     setEnviando(true); setError(null)
     const { error } = await supabase.rpc('dar_de_alta', { p_nombre: nombre.trim(), p_correo: c, p_area: areaId, p_rol: rol, p_jefe_directo: jefe || null })
     setEnviando(false)
     if (error) { setError(textoError(error)); return }
-    avisar(`${nombre.trim()} quedó dado de alta`); listo()
+    avisar(`Alta lista: ${nombre.trim()}`); listo()
   }
   return (
     <Ventana titulo="Dar de alta" cerrar={cerrar}>
@@ -126,7 +127,7 @@ function VentanaCambio({ fila, filas, esAdmin, cerrar, listo }: { fila: Fila; fi
   async function darDeBaja() {
     const { error } = await supabase.rpc('dar_de_baja', { p_persona: fila.persona_id, p_area: areaId })
     if (error) { setError(textoError(error)); return }
-    avisar(`${fila.personas?.nombre} quedó dado de baja del área`); listo()
+    avisar(`Baja lista: ${fila.personas?.nombre} ya no entra al área`); listo()
   }
   return (
     <Ventana titulo={fila.personas?.nombre ?? 'Persona'} cerrar={cerrar}>

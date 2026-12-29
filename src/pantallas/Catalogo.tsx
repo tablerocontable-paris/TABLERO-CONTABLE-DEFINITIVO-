@@ -5,6 +5,7 @@ import { useAvisos } from '../lib/avisos'
 import { Marco, type ItemNav } from './Marco'
 import { Icono } from '../ui/Icono'
 import { SelectorPeso } from '../ui/piezas'
+import { coincide } from '../lib/texto'
 
 const casos = (t: TT) => { const n = t.programaciones.filter(c => c.activa).length; return n === 0 ? 'sin casos activos' : n === 1 ? '1 caso' : `${n} casos` }
 
@@ -24,12 +25,15 @@ export function Catalogo({ items }: { items: (n: number) => ItemNav[] }) {
     if (error) avisar(textoError(error), 'error'); else setLista((data ?? []) as TT[])
   }, [areaId, avisar])
   useEffect(() => { cargar() }, [cargar])
-  const vis = (lista ?? []).filter(t => t.nombre.toLowerCase().includes(busca.toLowerCase()))
+  const vis = (lista ?? []).filter(t => coincide(t.nombre, busca))
   return (
     <Marco items={items(0)} activo="catalogo" seccion={areaNombre} titulo="Catálogo e instructivos">
       <p className="texto-2">Cada tarea se define una sola vez: un instructivo y un checklist, sin importar la empresa, el banco o la marca. Cada caso (empresa, banco, peso) queda adentro de la definición. Lo que cambies acá vale para las tareas que se abran desde ahora; el checklist también se agrega a las tareas abiertas que todavía no tienen.</p>
-      <input className="input" placeholder="Buscar tarea" value={busca} onChange={e => setBusca(e.target.value)} style={{ maxWidth: 360 }} />
+      <input className="input" placeholder="Buscar tarea" aria-label="Buscar tarea" value={busca} onChange={e => setBusca(e.target.value)} style={{ maxWidth: 360 }} />
       <div className="lista">
+        {lista === null && <div className="vacio" aria-busy="true">Cargando…</div>}
+        {lista && lista.length === 0 && <div className="vacio"><strong>Todavía no hay tareas en el catálogo.</strong><span>Se suman cuando se crea una tarea mensual con "Nueva tarea".</span></div>}
+        {lista && lista.length > 0 && vis.length === 0 && <div className="vacio">Ninguna tarea coincide con «{busca.trim()}».</div>}
         {vis.map(t => (
           <div key={t.id}>
             <button className="fila fila-catalogo" onClick={() => setAbierto(abierto === t.id ? null : t.id)} aria-expanded={abierto === t.id}>
@@ -68,7 +72,7 @@ function Editor({ t, edita, alGuardar }: { t: TT; edita: boolean; alGuardar: () 
       <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 12 }}>
         <label className="campo"><span className="campo-etiqueta">Peso si el caso no tiene</span><select value={peso} disabled={!edita} onChange={e => setPeso(Number(e.target.value))}>{[1, 2, 3, 5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
         <label className="campo"><span className="campo-etiqueta">Minutos que lleva</span><input inputMode="numeric" value={min} disabled={!edita} onChange={e => setMin(e.target.value.replace(/\D/g, ''))} placeholder="Sin dato" /></label>
-        <label className="campo"><span className="campo-etiqueta">Ruta del papel de trabajo (carpeta de red)</span><input value={ruta} disabled={!edita} onChange={e => setRuta(e.target.value)} placeholder="\\servidor\contable\..." /></label>
+        <label className="campo" style={{ gridColumn: '1 / -1' }}><span className="campo-etiqueta">Ruta del papel de trabajo (carpeta de red)</span><input value={ruta} disabled={!edita} onChange={e => setRuta(e.target.value)} placeholder="\\servidor\contable\..." /></label>
       </div>
       <Casos t={t} edita={edita} />
       <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={cero} disabled={!edita} onChange={e => setCero(e.target.checked)} />Se puede terminar en cero (sin movimiento, con motivo)</label>

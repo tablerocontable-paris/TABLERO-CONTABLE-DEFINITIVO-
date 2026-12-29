@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useSesion } from '../lib/sesion'
-import { useTareas, acciones, type Avance } from '../lib/datos'
+import { useTareas, useMiembros, acciones, type Avance } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
 import { ir } from '../lib/ruta'
 import { useAvisos } from '../lib/avisos'
@@ -17,6 +17,9 @@ const ABIERTAS = new Set(['pendiente', 'en_curso', 'esperando', 'en_revision'])
 export function Hoy({ items, tareaAbierta }: { items: (contadorHoy: number) => ItemNav[]; tareaAbierta: string | null }) {
   const { persona, empresas, empresaPorId, periodos, areaNombre } = useSesion()
   const { tareas, avance, cronometro, error, recargar } = useTareas({ soloMias: true })
+  const miembros = useMiembros()
+  // Tareas que cubro por una ausencia o un traspaso: se marcan con el nombre de quien las tiene a cargo.
+  const cubiertas = useMemo(() => new Map(miembros.filter(m => m.persona_id !== persona.id).map(m => [m.persona_id, m.personas?.nombre ?? 'otra persona'])), [miembros, persona.id])
   const [filtro, setFiltro] = useState<string | null>(() => sessionStorage.getItem('tablero.filtroEmpresa'))
   const [cierres, setCierres] = useState<CierreEmpresa[]>([])
   const hoy = hoyISO()
@@ -87,7 +90,7 @@ export function Hoy({ items, tareaAbierta }: { items: (contadorHoy: number) => I
             {grupos.map((g, gi) => g.tareas.length > 0 && (
               <SeccionPlegable key={g.id} id={g.id} titulo={g.titulo} cuenta={g.tareas.length} ayuda={g.ayuda} indice={gi}
                 plegada={plegadas.has(g.id)} alternar={() => alternar(g.id)}>
-                <Lista tareas={g.tareas} avance={avance} hoy={hoy} abierta={tareaAbierta} />
+                <Lista tareas={g.tareas} avance={avance} hoy={hoy} abierta={tareaAbierta} yo={persona.id} nombres={cubiertas} />
               </SeccionPlegable>
             ))}
           </div>
@@ -126,7 +129,7 @@ function agrupar(ts: Tarea[], hoy: string): Grupo[] {
   ]
 }
 
-function Lista({ tareas, avance, hoy, abierta }: { tareas: Tarea[]; avance: Map<string, Avance>; hoy: string; abierta: string | null }) {
+function Lista({ tareas, avance, hoy, abierta, yo, nombres }: { tareas: Tarea[]; avance: Map<string, Avance>; hoy: string; abierta: string | null; yo: string; nombres: Map<string, string> }) {
   const { empresaPorId, periodos } = useSesion()
   return (
     <div className="lista">
@@ -144,6 +147,7 @@ function Lista({ tareas, avance, hoy, abierta }: { tareas: Tarea[]; avance: Map<
                 <EtiquetaEmpresa empresa={emp} />
                 {t.urgente && <span className="insignia insignia-urgente">Urgente</span>}
                 {mesAnterior(t, periodos) && <span className="insignia insignia-otro-mes" title="Es de un mes anterior: cuando la termines, cuenta para ese mes">De {mesAnterior(t, periodos)}</span>}
+                {t.responsable_id !== yo && <span className="insignia insignia-cubro" title="La cubrís por una ausencia o un traspaso">Cubrís a {nombres.get(t.responsable_id) ?? 'otra persona'}</span>}
                 {t.estado === 'esperando' && t.esperando_a && <span>Esperando a {t.esperando_a}</span>}
                 {t.tipo === 'conciliacion' && <span>Conciliación</span>}
               </span>

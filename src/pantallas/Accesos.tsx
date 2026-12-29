@@ -8,6 +8,7 @@ import { Marco, type ItemNav } from './Marco'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
 import { EtiquetaEmpresa } from '../ui/piezas'
+import { copiar } from '../lib/texto'
 
 interface Acceso { id: string; sitio: string; direccion: string | null; usuario: string | null; empresa_id: string | null; accesos_titulares: { persona_id: string }[]; accesos_cambios: { persona_id: string; cambiado_el: string }[] }
 
@@ -45,7 +46,7 @@ export function Accesos({ items }: { items: (n: number) => ItemNav[] }) {
                 <span className="texto-3">{ultimo ? `Última clave cambiada por ${nombre(ultimo.persona_id)} el ${fechaHora(ultimo.cambiado_el)}` : 'Sin cambios de clave registrados'}</span>
               </div>
               <div className="fila-botones">
-                {a.usuario && <button className="btn btn-silencioso btn-chico" onClick={() => { navigator.clipboard.writeText(a.usuario!); avisar('Usuario copiado') }}><Icono n="copiar" t={14} />Usuario</button>}
+                {a.usuario && <button className="btn btn-silencioso btn-chico" onClick={async () => { if (await copiar(a.usuario!)) avisar('Usuario copiado'); else avisar('No se pudo copiar: copialo a mano.', 'error') }}><Icono n="copiar" t={14} />Usuario</button>}
                 {a.direccion && <a className="btn btn-silencioso btn-chico" href={a.direccion} target="_blank" rel="noopener noreferrer">Abrir sitio</a>}
                 {soyTitular && <button className="btn btn-secundario btn-chico" onClick={() => cambieClave(a)}>Cambié la clave</button>}
               </div>
@@ -68,7 +69,10 @@ function NuevoAcceso({ miembros, cerrar, listo }: { miembros: { id: string; nomb
     if (dir && !/^https:\/\//.test(dir.trim())) { setError('La dirección tiene que empezar con https://'); return }
     const { data, error } = await supabase.from('accesos').insert({ area_id: areaId, sitio: sitio.trim(), direccion: dir.trim() || null, usuario: usuario.trim() || null, empresa_id: emp || null }).select('id').single()
     if (error) { setError(textoError(error)); return }
-    if (tit.length) await supabase.from('accesos_titulares').insert(tit.map(p => ({ acceso_id: data.id, persona_id: p })))
+    if (tit.length) {
+      const { error: e2 } = await supabase.from('accesos_titulares').insert(tit.map(p => ({ acceso_id: data.id, persona_id: p })))
+      if (e2) { setError(`El acceso quedó cargado, pero no los titulares: ${textoError(e2)}`); return }
+    }
     listo()
   }
   return (

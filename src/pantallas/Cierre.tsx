@@ -5,6 +5,7 @@ import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
 import { ambiente } from '../lib/ambientes'
 import { diasEntre, hoyISO } from '../lib/fechas'
+import { fechaParaGuardar } from '../lib/texto'
 import type { CierreEmpresa } from '../lib/tipos'
 import { Marco, type ItemNav } from './Marco'
 import { Ventana } from '../ui/Ventana'
@@ -29,9 +30,9 @@ export function Cierre({ items }: { items: (n: number) => ItemNav[] }) {
   }, [periodo?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { cargar() }, [cargar])
 
-  async function guardarFecha(empresaId: string, campo: 'fecha_estimada' | 'fecha_real', valor: string) {
+  async function guardarFecha(empresaId: string, campo: 'fecha_estimada' | 'fecha_real', valor: string | null) {
     if (!periodo) return
-    const { error } = await supabase.from('cierres_empresa').upsert({ periodo_id: periodo.id, empresa_id: empresaId, [campo]: valor || null }, { onConflict: 'periodo_id,empresa_id' })
+    const { error } = await supabase.from('cierres_empresa').upsert({ periodo_id: periodo.id, empresa_id: empresaId, [campo]: valor }, { onConflict: 'periodo_id,empresa_id' })
     if (error) avisar(textoError(error), 'error'); else { avisar('Fecha guardada'); cargar() }
   }
 
@@ -60,10 +61,8 @@ export function Cierre({ items }: { items: (n: number) => ItemNav[] }) {
                   <span className="franja" style={{ background: a.color }} aria-hidden="true" />
                   <span className="nombre"><strong style={{ color: a.oscuro }}>{e.nombre}</strong>
                     <span className="meta">{e.reporta_a_fabrica ? 'Reporta a fábrica' : 'No reporta a fábrica'} · {faltan} de {deEmpresa.length} tareas sin terminar</span></span>
-                  <label className="campo campo-linea"><span className="campo-etiqueta">Cierre estimado</span>
-                    <input type="date" value={c?.fecha_estimada ?? ''} disabled={!esJefe} onChange={ev => guardarFecha(e.id, 'fecha_estimada', ev.target.value)} /></label>
-                  <label className="campo campo-linea"><span className="campo-etiqueta">Cerró el</span>
-                    <input type="date" value={c?.fecha_real ?? ''} disabled={!esJefe} onChange={ev => guardarFecha(e.id, 'fecha_real', ev.target.value)} /></label>
+                  <CampoFecha etiqueta="Cierre estimado" valor={c?.fecha_estimada ?? ''} deshabilitado={!esJefe} guardar={v => guardarFecha(e.id, 'fecha_estimada', v)} />
+                  <CampoFecha etiqueta="Cerró el" valor={c?.fecha_real ?? ''} deshabilitado={!esJefe} guardar={v => guardarFecha(e.id, 'fecha_real', v)} />
                   <span className="vence">{c?.fecha_real ? 'Cerrada' : d === null ? 'Sin fecha' : d < 0 ? `Pasó hace ${-d} días` : d === 0 ? 'Cierra hoy' : `Faltan ${d} días`}</span>
                 </div>
               )
@@ -111,6 +110,19 @@ function ConfirmarCierre({ mes, sig, pasan, cerrar, confirmar }: { mes: string; 
   )
 }
 function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1) }
+
+/** Fecha que se guarda sola, pero solo cuando está entera: al tipear el año, el campo pasa por 0002, 0020…
+ *  y antes se guardaba cada una (con su aviso). Si queda a medio escribir, al salir vuelve a la guardada. */
+export function CampoFecha({ etiqueta, valor, deshabilitado, guardar }: { etiqueta: string; valor: string; deshabilitado: boolean; guardar: (v: string | null) => void }) {
+  const [local, setLocal] = useState(valor)
+  useEffect(() => setLocal(valor), [valor])
+  return (
+    <label className="campo campo-linea"><span className="campo-etiqueta">{etiqueta}</span>
+      <input type="date" value={local} disabled={deshabilitado} min="2000-01-01" max="2100-12-31"
+        onChange={ev => { const v = ev.target.value; setLocal(v); const g = fechaParaGuardar(v); if (g !== undefined && (g ?? '') !== valor) guardar(g) }}
+        onBlur={() => { if (fechaParaGuardar(local) === undefined) setLocal(valor) }} /></label>
+  )
+}
 
 interface Avance { empresa_id: string | null; total: number; terminadas_en_el_mes: number; terminadas_despues: number; en_cero: number; sin_terminar: number; anuladas: number }
 

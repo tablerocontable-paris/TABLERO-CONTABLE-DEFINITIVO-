@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase, textoError } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
-import { acciones } from '../lib/datos'
+import { acciones, useCubro } from '../lib/datos'
+import { aImporte, copiar } from '../lib/texto'
+import { useAtraparFoco } from '../ui/foco'
 import { useAvisos } from '../lib/avisos'
 import { ambiente, estadoVisible, mesAnterior, varsAmbiente } from '../lib/ambientes'
 import { cuandoVence, fechaHora, hoyISO } from '../lib/fechas'
@@ -24,6 +26,8 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   const [noExiste, setNoExiste] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [ventana, setVentana] = useState<null | 'cero' | 'esperar' | 'devolver' | 'reabrir' | 'revision'>(null)
+  const [respaldo, setRespaldo] = useState<Paso | null>(null)
+  const cubro = useCubro()
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('tareas_con_mes').select(CAMPOS).eq('id', id).maybeSingle()
@@ -40,7 +44,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   }, [id])
 
   useEffect(() => { setT(null); setNoExiste(false); cargar() }, [cargar])
-  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !ventana) cerrar() }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [cerrar, ventana])
+  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !ventana && !respaldo) cerrar() }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [cerrar, ventana, respaldo])
 
   async function hacer(f: () => PromiseLike<{ error: unknown; data?: unknown }>, ok?: string, alTerminar?: (data: unknown) => void) {
     setOcupado(true)
@@ -60,18 +64,17 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   const amb = emp ? ambiente(emp.color) : null
   const est = estadoVisible(t, hoyISO())
   const abierta = ['pendiente', 'en_curso', 'esperando'].includes(t.estado)
-  const puedoTrabajar = t.responsable_id === persona.id || rol === 'jefe' || rol === 'supervisor'
+  // Lo trabaja quien la tiene a cargo, quien la cubre hoy (ausencia o traspaso) y jefe o supervisor. La base vuelve a validarlo.
+  const puedoTrabajar = t.responsable_id === persona.id || rol === 'jefe' || rol === 'supervisor' || cubro(t.responsable_id, t.programacion_id)
+  // Doble firma: al terminarla pasa a revisión (si no tiene revisor, la revisa el superior).
+  const conRevision = t.doble_firma
   const puedoRevisar = t.estado === 'en_revision' && t.responsable_id !== persona.id && (t.revisor_id === persona.id || rol === 'jefe')
   const hechos = pasos.filter(p => p.hecho).length
   const corriendo = cronometroEn === t.id
 
-  async function tildar(p: Paso) {
+  async function tildar(p: Paso, ruta: string | null = null) {
     if (!abierta || !puedoTrabajar) return
-    let ruta: string | null = null
-    if (!p.hecho && p.pide_respaldo) {
-      ruta = prompt('Este paso pide respaldo. Pegá la ruta del archivo en la carpeta de red:')
-      if (!ruta?.trim()) return
-    }
+    if (!p.hecho && p.pide_respaldo && !ruta) { setRespaldo(p); return }
     setPasos(ps => ps.map(x => x.id === p.id ? { ...x, hecho: !p.hecho } : x)) // se ve al instante; la base confirma
     const { error } = await acciones.marcarPaso(p.id, !p.hecho, ruta)
     if (error) { avisar(textoError(error), 'error'); setPasos(ps => ps.map(x => x.id === p.id ? { ...x, hecho: p.hecho } : x)); return }
@@ -107,7 +110,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
 
         <p className="linea-revision"><Icono n="revision" t={16} />{t.estado === 'en_revision'
           ? 'Está en revisión: el revisor (o el jefe) la aprueba o la devuelve con un comentario.'
-          : t.doble_firma && t.revisor_id
+          : conRevision
             ? 'Lleva doble firma: al terminarla pasa sola a revisión.'
             : 'Sin revisión: al terminarla queda terminada. Si querés que la revisen, usá "Pedir revisión".'}</p>
 
@@ -134,7 +137,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
 
         {t.ruta_papel && <div className="bloque"><div className="bloque-titulo"><Icono n="carpeta" t={16} />Papel de trabajo</div>
           <div className="fila-botones"><code className="instructivo" style={{ flex: 1 }}>{t.ruta_papel}</code>
-            <button className="btn btn-secundario btn-chico" onClick={() => { navigator.clipboard.writeText(t.ruta_papel!); avisar('Ruta copiada') }}><Icono n="copiar" t={14} />Copiar</button></div></div>}
+            <button className="btn btn-secundario btn-chico" onClick={async () => { if (await copiar(t.ruta_papel!)) avisar('Ruta copiada'); else avisar('No se pudo copiar: seleccioná la ruta y copiala a mano.', 'error') }}><Icono n="copiar" t={14} />Copiar</button></div></div>}
 
         {instructivo && (
           <details className="bloque plegable">
@@ -169,8 +172,8 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
           {t.estado !== 'esperando' && <button className="btn btn-silencioso" disabled={ocupado} onClick={() => setVentana('esperar')}><Icono n="esperando" t={16} />Esperando a otro</button>}
           <span style={{ flex: 1 }} />
           {t.permite_en_cero && <button className="btn btn-silencioso" disabled={ocupado} onClick={() => setVentana('cero')}>Terminar en cero</button>}
-          {!(t.doble_firma && t.revisor_id) && <button className="btn btn-secundario" disabled={ocupado} onClick={() => setVentana('revision')}><Icono n="revision" t={16} />Pedir revisión</button>}
-          <button className="btn btn-primario" disabled={ocupado} onClick={terminar}><Icono n="tilde" t={16} />{t.doble_firma && t.revisor_id ? 'Terminar y pasar a revisión' : 'Terminar'}</button>
+          {!conRevision && <button className="btn btn-secundario" disabled={ocupado} onClick={() => setVentana('revision')}><Icono n="revision" t={16} />Pedir revisión</button>}
+          <button className="btn btn-primario" disabled={ocupado} onClick={terminar}><Icono n="tilde" t={16} />{conRevision ? 'Terminar y pasar a revisión' : 'Terminar'}</button>
         </>)}
         {puedoRevisar && (<>
           <span className="texto-2" style={{ alignSelf: 'center' }}>Te toca revisarla.</span><span style={{ flex: 1 }} />
@@ -199,6 +202,9 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
         <div className="fila-botones"><button className="btn btn-silencioso" onClick={() => setVentana(null)}>Cancelar</button>
           <button className="btn btn-primario" disabled={ocupado} onClick={async () => { if (await hacer(() => acciones.pedirRevision(t.id), 'Pasó a revisión')) { setVentana(null); setTimeout(cerrar, 600) } }}>Pedir revisión</button></div>
       </Ventana>}
+      {respaldo && <VentanaTexto titulo="Respaldo del paso" etiqueta="Ruta del archivo en la carpeta de red" boton="Marcar hecho" minimo={3}
+        ayuda={`«${respaldo.texto}» pide respaldo. Pegá la ruta del archivo, por ejemplo \\\\servidor\\contable\\...`}
+        cerrar={() => setRespaldo(null)} enviar={r => { const p = respaldo; setRespaldo(null); tildar(p, r) }} />}
       {ventana === 'devolver' && <VentanaTexto titulo="Devolver la tarea" etiqueta="Qué hay que corregir" boton="Devolver" minimo={3}
         cerrar={() => setVentana(null)} enviar={async m => { if (await hacer(() => acciones.revisar(t.id, false, m), 'Tarea devuelta')) setVentana(null) }} />}
     </Panel>
@@ -206,9 +212,11 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
 }
 
 function Panel({ cerrar, estilo, saliendo, children }: { cerrar: () => void; estilo?: React.CSSProperties; saliendo?: boolean; children: React.ReactNode }) {
+  const caja = useRef<HTMLElement>(null)
+  useAtraparFoco(caja)
   return (<>
     <div className={`velo ${saliendo ? 'sale' : ''}`} onClick={cerrar} />
-    <aside className={`panel ${saliendo ? 'sale' : ''}`} style={estilo} role="dialog" aria-modal="true" aria-label="Tarea">{children}</aside>
+    <aside ref={caja} tabIndex={-1} data-capa-foco className={`panel ${saliendo ? 'sale' : ''}`} style={estilo} role="dialog" aria-modal="true" aria-label="Tarea">{children}</aside>
   </>)
 }
 
@@ -234,17 +242,16 @@ function NuevoComentario({ tareaId, alAgregar }: { tareaId: string; alAgregar: (
 }
 
 const pesos = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-function aNumero(s: string): number | null { const x = s.trim().replace(/\./g, '').replace(',', '.'); if (!x) return null; const n = Number(x); return Number.isFinite(n) ? n : NaN }
 
 function BloqueConciliacion({ t, conc, editable, alGuardar }: { t: Tarea; conc: Conciliacion | null; editable: boolean; alGuardar: () => void }) {
   const { avisar } = useAvisos()
   const [libros, setLibros] = useState(conc?.saldo_libros != null ? pesos.format(conc.saldo_libros) : '')
   const [otra, setOtra] = useState(conc?.saldo_otra_fuente != null ? pesos.format(conc.saldo_otra_fuente) : '')
   const [expl, setExpl] = useState(conc?.explicacion ?? '')
-  const l = aNumero(libros), o = aNumero(otra)
+  const l = aImporte(libros), o = aImporte(otra)
   const dif = l !== null && o !== null && !Number.isNaN(l) && !Number.isNaN(o) ? Math.round((l - o) * 100) / 100 : null
   async function guardar() {
-    if (Number.isNaN(l) || Number.isNaN(o)) { avisar('Revisá los saldos: usá números, con coma para los centavos.', 'error'); return }
+    if (Number.isNaN(l) || Number.isNaN(o)) { avisar('Revisá los saldos: usá números, con coma para los centavos (por ejemplo 1.234,56).', 'error'); return }
     const { error } = await acciones.conciliacion(t.id, l, o, expl.trim() || null)
     if (error) avisar(textoError(error), 'error'); else { avisar('Conciliación guardada'); alGuardar() }
   }
