@@ -15,6 +15,10 @@ create table if not exists auth.users (
   email text,
   created_at timestamptz default now()
 );
+-- Columnas reales de auth.users que usan las reglas de ingreso (alta sin contraseña).
+alter table auth.users add column if not exists encrypted_password text;
+alter table auth.users add column if not exists email_confirmed_at timestamptz;
+alter table auth.users add column if not exists raw_user_meta_data jsonb;
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(coalesce(
     current_setting('request.jwt.claim.sub', true),

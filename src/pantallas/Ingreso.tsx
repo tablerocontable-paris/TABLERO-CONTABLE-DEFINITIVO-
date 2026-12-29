@@ -16,6 +16,8 @@ function errorIngreso(m: string): string {
   if (/Failed to fetch|NetworkError/i.test(m)) return 'No hay conexión. Probá de nuevo en un momento.'
   return m
 }
+/** Respuesta de la base cuando el correo no está dado de alta (no se le muestra a quien pide el enlace). */
+export const NO_HABILITADO = /Database error saving new user|no habilitado|Signups not allowed/i
 const correoValido = (c: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)
 
 /** Ingreso: correo y contraseña. La primera vez (o si te olvidaste la contraseña) entrás con un enlace al correo y creás la contraseña. */
@@ -55,7 +57,9 @@ export function Ingreso() {
     setEnviando(true); setError(null)
     const { error } = await supabase.auth.signInWithOtp({ email: c, options: { shouldCreateUser: true, emailRedirectTo: location.origin } })
     setEnviando(false)
-    if (error) { setError(errorIngreso(error.message)); return }
+    // Un correo que no está dado de alta sigue el mismo camino que uno que sí: así nadie puede probar
+    // correos para saber quién tiene usuario en el tablero. Al que no está dado de alta no le llega nada.
+    if (error && !NO_HABILITADO.test(error.message)) { setError(errorIngreso(error.message)); return }
     localStorage.setItem('tablero.correo', c)
     localStorage.setItem(MARCA_PEDIR_CLAVE, '1') // al volver con el enlace, pide crear o cambiar la contraseña
     setPaso('revisa')
@@ -114,7 +118,8 @@ export function Ingreso() {
           {paso === 'revisa' && (
             <form onSubmit={verificarCodigo} noValidate>
               <h1>Revisá tu correo</h1>
-              <p className="texto-2">Mandamos un enlace a <strong>{c}</strong>. Abrilo <strong>en este mismo navegador</strong>: entrás y creás tu contraseña.</p>
+              <p className="texto-2">Si <strong>{c}</strong> está dado de alta en el tablero, en un momento te llega un enlace. Abrilo <strong>en este mismo navegador</strong>: entrás y creás tu contraseña.</p>
+              <p className="texto-2">¿No llega en unos minutos? Revisá que el correo esté bien escrito o pedile a tu jefe que revise tu alta.</p>
               <details className="plegable">
                 <summary className="texto-2">Si el correo trae un código de números</summary>
                 <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
@@ -159,6 +164,9 @@ export function CrearClave({ nombre, listo, salir }: { nombre: string; listo: ()
     setEnviando(false)
     if (error) { setError(/should be different/i.test(error.message) ? 'Tiene que ser distinta de la anterior.' : /weak|pwned/i.test(error.message) ? 'Esa contraseña es muy fácil de adivinar. Probá con otra.' : error.message); return }
     localStorage.removeItem(MARCA_PEDIR_CLAVE)
+    // Contraseña nueva: se cierran las sesiones abiertas en otras computadoras o celulares
+    // (si alguien la conocía o tenía la sesión abierta, deja de entrar). Esta sigue abierta.
+    await supabase.auth.signOut({ scope: 'others' }).catch(() => {})
     listo()
   }
   return (

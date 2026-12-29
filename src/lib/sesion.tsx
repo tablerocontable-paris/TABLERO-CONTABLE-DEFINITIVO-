@@ -82,6 +82,10 @@ export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; chi
   }, [session === undefined ? 'leyendo' : session ? session.user.id : 'sin_sesion', cargar]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const salir = useCallback(async () => { await supabase.auth.signOut(); setEstado({ tipo: 'sin_sesion' }) }, [])
+  // Por inactividad se cierra solo esta computadora: el celular u otra PC donde la persona sí está trabajando siguen abiertos.
+  const salirPorInactividad = useCallback(async () => {
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {}); setEstado({ tipo: 'sin_sesion' })
+  }, [])
   const recargarBase = useCallback(async () => { if (session) await cargar(session) }, [session, cargar])
   const repasarTareas = useCallback(() => setRepaso(true), [])
   const cambiarArea = useCallback((id: string) => { localStorage.setItem('tablero.area', id); if (session) { setEstado({ tipo: 'cargando' }); cargar(session) } }, [session, cargar])
@@ -101,20 +105,26 @@ export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; chi
   if (valor && !bienvenidaLista && session?.user.user_metadata?.primer_ingreso_listo !== true)
     return <Bienvenida persona={valor.persona} rol={valor.rol} areaId={valor.areaId} areaNombre={valor.areaNombre} empresas={valor.empresaPorId}
       listo={() => { localStorage.removeItem('tablero.tutorialVisto'); setBienvenidaLista(true) }} />
-  return <Ctx.Provider value={valor}><Inactividad salir={salir} />{children}</Ctx.Provider>
+  return <Ctx.Provider value={valor}><Inactividad salir={salirPorInactividad} />{children}</Ctx.Provider>
 }
 
 /** Minutos sin usar el tablero antes de cerrar la sesión (ahorra consultas a la base). */
 export const MINUTOS_INACTIVIDAD = 30
 const AVISO_SEGUNDOS = 60
+/** Último uso, compartido entre pestañas: una pestaña olvidada no cierra la sesión de la que se está usando. */
+export const CLAVE_ACTIVIDAD = 'tablero.ultimaActividad'
 
 /** Cierra la sesión después de un rato sin uso. Un minuto antes avisa, por si estás leyendo.
+ *  Cuenta el uso de todas las pestañas abiertas del tablero en esta computadora.
  *  Con la pestaña oculta deja de renovar el acceso, así no consume nada mientras no la mirás. */
-function Inactividad({ salir }: { salir: () => Promise<void> }) {
+export function Inactividad({ salir }: { salir: () => Promise<void> }) {
   const ultima = useRef(Date.now())
+  const guardada = useRef(0)
   const [restan, setRestan] = useState<number | null>(null)
   useEffect(() => {
-    const marcar = () => { ultima.current = Date.now() }
+    const guardar = (n: number) => { guardada.current = n; try { localStorage.setItem(CLAVE_ACTIVIDAD, String(n)) } catch { /* sin almacenamiento */ } }
+    const marcar = () => { const n = Date.now(); ultima.current = n; if (n - guardada.current > 5000) guardar(n) }
+    guardar(ultima.current)
     const eventos = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const
     let ultimoMovimiento = 0
     const mover = () => { const n = Date.now(); if (n - ultimoMovimiento > 5000) { ultimoMovimiento = n; marcar() } }
@@ -126,9 +136,11 @@ function Inactividad({ salir }: { salir: () => Promise<void> }) {
     }
     document.addEventListener('visibilitychange', visible)
     function revisar() {
+      const otra = Number(localStorage.getItem(CLAVE_ACTIVIDAD) ?? 0)
+      if (otra > ultima.current) ultima.current = otra
       const quieto = (Date.now() - ultima.current) / 1000
       const limite = MINUTOS_INACTIVIDAD * 60
-      if (quieto >= limite) { sessionStorage.setItem(MOTIVO_SALIDA, 'inactividad'); salir(); return }
+      if (quieto >= limite) { clearInterval(i); sessionStorage.setItem(MOTIVO_SALIDA, 'inactividad'); salir(); return }
       setRestan(quieto >= limite - AVISO_SEGUNDOS ? Math.ceil(limite - quieto) : null)
     }
     const i = setInterval(revisar, 1000)
@@ -141,7 +153,7 @@ function Inactividad({ salir }: { salir: () => Promise<void> }) {
   return (
     <div className="aviso-inactividad entra-marcado" role="alertdialog" aria-live="assertive">
       <span>Por falta de uso, tu sesión se cierra en <b>{restan} s</b>.</span>
-      <button className="btn btn-primario btn-chico" onClick={() => { ultima.current = Date.now(); setRestan(null) }}>Sigo acá</button>
+      <button className="btn btn-primario btn-chico" onClick={() => { ultima.current = Date.now(); localStorage.setItem(CLAVE_ACTIVIDAD, String(ultima.current)); setRestan(null) }}>Sigo acá</button>
     </div>
   )
 }

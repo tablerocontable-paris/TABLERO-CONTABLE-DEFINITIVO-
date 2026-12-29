@@ -5,26 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#FFFFFF" />
-    <script>
-      // Tema antes de pintar (evita el destello blanco en modo oscuro).
-      (function () {
-        var t = localStorage.getItem('tablero.tema') || 'sistema';
-        var oscuro = t === 'oscuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro';
-      })();
-    </script>
-    <script>
-      // Red de seguridad: si el navegador guardó una versión vieja de la página y sus archivos ya no existen,
-      // recarga una vez (en vez de quedar en blanco).
-      addEventListener('error', function (e) {
-        var t = e.target;
-        if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK') && !sessionStorage.getItem('tablero.recargaArchivos')) {
-          sessionStorage.setItem('tablero.recargaArchivos', '1');
-          location.reload();
-        }
-      }, true);
-      addEventListener('load', function () { setTimeout(function () { sessionStorage.removeItem('tablero.recargaArchivos'); }, 10000); });
-    </script>
+    <!-- Tema antes de pintar y recarga si faltan archivos: en un archivo aparte, así la política de seguridad no permite ningún script escrito dentro de la página. -->
+    <script src="/arranque.js"></script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icono.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icono.svg" />

@@ -3,12 +3,17 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 
 # La página se revalida siempre: después de cada publicación tiene que pedir los archivos nuevos.
 # Si quedaba guardada, apuntaba a archivos que ya no existen y se veía en blanco.
 /
   Cache-Control: no-cache
 /index.html
+  Cache-Control: no-cache
+/arranque.js
   Cache-Control: no-cache
 
 # Los archivos de /assets llevan su huella en el nombre: no cambian nunca.

@@ -11,7 +11,8 @@ Ninguna clave ni secreto va en este repositorio. Los valores se cargan como vari
 ## Pantalla
 
 - `src/config.ts`: proyecto de Supabase al que se conecta (hoy **prueba**). Solo la clave publicable, que es pública por diseño.
-- Ingreso con código al correo (Supabase Auth). Solo entran los correos dados de alta en `personas`.
+- Ingreso con código al correo (Supabase Auth). Solo entran los correos dados de alta en `personas`. Al pedir el enlace, la respuesta es la misma esté o no dado de alta el correo.
+- `public/_headers`: política de contenido (solo scripts propios, conexión solo con Supabase), HTTPS obligatorio y sin marcos. Por eso la página no lleva scripts escritos adentro: lo que corre antes de la aplicación está en `public/arranque.js`.
 - Cada cambio de una tarea pasa por las funciones de la base (`src/lib/datos.ts`): la pantalla no escribe directo en las tablas.
 - Sistema visual aprobado: blanco y negro, color solo para estados (con ícono) y el ambiente de cada empresa (`src/lib/ambientes.ts`). Movimiento: spring con rebote 440 ms al entrar a una pantalla, 260 ms en piezas chicas; respeta "reducir movimiento" del sistema.
 
@@ -26,6 +27,7 @@ Ninguna clave ni secreto va en este repositorio. Los valores se cargan como vari
 | `apertura_y_cierre_de_mes` | Mes nuevo desde el catálogo, cierre que pasa las tareas sin terminar marcadas con su mes, fechas hábiles y apertura diaria automática |
 | `historial` | Registro imborrable de cada alta, cambio y baja |
 | `ajustes_de_seguridad` | Quien preparó no revisa (aunque sea el jefe), en revisión no se cambia nada, un jefe no toca a otro jefe ni a personas de otra área, y el jefe directo es de la misma área |
+| `seguridad_ingreso_y_limites` | Las cuentas se crean solo con el enlace al correo (nadie puede crear la de otro con una contraseña propia), la contraseña se pone recién con el correo confirmado y un límite de 30 por minuto a lo que cada persona escribe directo (comentarios, notas, pedidos, mejoras) |
 | `vencimientos_oficiales` | Calendario oficial por terminación de CUIT (ARCA, Comisión Arbitral, San Luis), vencimientos de cada empresa que se completan solos y tareas impositivas atadas a su impuesto, con su día de antes como respaldo |
 
 Reglas principales:
