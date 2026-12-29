@@ -3,3 +3,14 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# La página se revalida siempre: después de cada publicación tiene que pedir los archivos nuevos.
+# Si quedaba guardada, apuntaba a archivos que ya no existen y se veía en blanco.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+
+# Los archivos de /assets llevan su huella en el nombre: no cambian nunca.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
