@@ -1,5 +1,9 @@
 /** Utilidades de texto y números que usan varias pantallas. Sin dependencias de React: se prueban solas. */
 
+/** Orden alfabético en castellano. Un solo comparador para todo el tablero: `a.localeCompare(b, 'es')` arma uno en cada
+ *  comparación y, al ordenar miles de tareas, se nota (3 veces más lento). */
+export const ordenEs = new Intl.Collator('es').compare
+
 /** Minúsculas y sin tildes, para buscar: "Conciliación" y "conciliacion" son lo mismo. */
 export function normalizar(s: string): string {
   return s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()

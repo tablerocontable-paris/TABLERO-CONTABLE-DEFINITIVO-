@@ -40,6 +40,29 @@ describe('El avance del checklist y los minutos vienen con las tareas', () => {
     render(<Todas />)
     await waitFor(() => expect(visto).toEqual({ n: 2500, avance: 2500, hechos: 4 }))
   })
+  it('con más de 1000 tareas lee por páginas siguiendo desde el último id, y quedan ordenadas por nombre', async () => {
+    const muchas = Array.from({ length: 2300 }, (_, i) => ({ id: `t${String(i).padStart(4, '0')}`, nombre: `Tarea ${String(2300 - i).padStart(4, '0')}`, periodo_id: 'dic', estado: 'pendiente' }))
+    falso = crearFalso({ tareas_con_mes: muchas, tiempos: [], ausencias: [], traspasos: [] })
+    let nombres: string[] = []
+    function Todas() { const { tareas } = useTareas({ soloMias: false }); nombres = (tareas ?? []).map(t => t.nombre); return null }
+    render(<Todas />)
+    await waitFor(() => expect(nombres.length).toBe(2300))
+    expect(falso.lecturas.tareas_con_mes).toBe(3)
+    expect(nombres.slice(0, 3)).toEqual(['Tarea 0001', 'Tarea 0002', 'Tarea 0003'])
+    expect(new Set(nombres).size).toBe(2300)
+  })
+  it('al volver a la pantalla muestra al instante lo ya leído y no vuelve a pedirlo enseguida', async () => {
+    falso = crearFalso({ tareas_con_mes: [{ id: 'a', nombre: 'A', periodo_id: 'dic', estado: 'pendiente' }], tiempos: [], ausencias: [], traspasos: [] })
+    const vistos: number[] = []
+    function Todas() { const { tareas } = useTareas({ soloMias: false }); vistos.push(tareas?.length ?? -1); return null }
+    const primera = render(<Todas />)
+    await waitFor(() => expect(vistos.at(-1)).toBe(1))
+    primera.unmount(); vistos.length = 0
+    render(<Todas />)
+    expect(vistos[0]).toBe(1)
+    await new Promise(r => setTimeout(r, 20))
+    expect(falso.lecturas.tareas_con_mes).toBe(1)
+  })
   it('los minutos del cronómetro salen de la misma tarea', () => {
     function Min() { const m = useMinutos([{ id: 'a', minutos: '90.5' }, { id: 'b', minutos: 0 }]); return <span>{m.get('a')}|{m.get('b')}</span> }
     const { container } = render(<Min />)

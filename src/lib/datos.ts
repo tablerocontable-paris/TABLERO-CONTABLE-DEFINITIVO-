@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { useSesion } from './sesion'
 import type { Tarea, Tiempo } from './tipos'
-import { hoyISO } from './fechas'
+import { FRESCO_MS, guardarCache, leerCache } from './cache'
+import { leerCubiertos, type Cubiertos } from './cubiertos'
+export { leerCubiertos, type Cubiertos } from './cubiertos'
+import { ordenEs } from './texto'
 
 const CAMPOS_TAREA = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre, mes_trabajo_id, mes_trabajo_nombre, pasos_total, pasos_hechos, minutos'
 
@@ -31,23 +34,6 @@ export async function porLotes<T>(ids: string[], armar: (lote: string[], desde: 
   return { data: res.flatMap(r => r.data), error: res.find(r => r.error)?.error ?? null }
 }
 
-/** A quién cubro hoy: por ausencia (toda su cartera) o por traspaso (toda o una tarea).
- *  Es lo mismo que la base usa para dejarme ver y trabajar esas tareas. */
-export interface Cubiertos { personas: string[]; programaciones: string[] }
-export async function leerCubiertos(yo: string, hoy = hoyISO()): Promise<Cubiertos> {
-  const [{ data: a }, { data: t }] = await Promise.all([
-    supabase.from('ausencias').select('persona_id').eq('reemplazo_id', yo).lte('desde', hoy).gte('hasta', hoy),
-    supabase.from('traspasos').select('de_id, programacion_id, hasta').eq('a_id', yo).lte('desde', hoy),
-  ])
-  const personas = new Set<string>((a ?? []).map((x: { persona_id: string }) => x.persona_id))
-  const programaciones = new Set<string>()
-  for (const x of (t ?? []) as { de_id: string; programacion_id: string | null; hasta: string | null }[]) {
-    if (x.hasta && x.hasta < hoy) continue
-    if (x.programacion_id) programaciones.add(x.programacion_id); else personas.add(x.de_id)
-  }
-  personas.delete(yo)
-  return { personas: [...personas], programaciones: [...programaciones] }
-}
 export function cubre(c: Cubiertos, responsable: string, programacion: string | null): boolean {
   return c.personas.includes(responsable) || (!!programacion && c.programaciones.includes(programacion))
 }
@@ -60,11 +46,16 @@ export function useCubro() {
 }
 
 /** Tareas de los meses abiertos del área. `soloMias` = las que tengo a cargo y las que cubro hoy por una ausencia o un traspaso. */
+interface DatosTareas { tareas: Tarea[]; avance: Map<string, Avance>; cronometro: (Tiempo & { tarea_nombre: string }) | null }
+/** Tareas de los meses abiertos del área. `soloMias` = las que tengo a cargo y las que cubro hoy por una ausencia o un traspaso.
+ *  Al volver a una pantalla se muestra al instante lo último leído y se actualiza por detrás si pasaron más de 30 s. */
 export function useTareas({ soloMias }: { soloMias: boolean }) {
   const { persona, periodos } = useSesion()
-  const [tareas, setTareas] = useState<Tarea[] | null>(null)
-  const [avance, setAvance] = useState<Map<string, Avance>>(new Map())
-  const [cronometro, setCronometro] = useState<(Tiempo & { tarea_nombre: string }) | null>(null)
+  const clave = `tareas|${persona.id}|${periodos.map(p => p.id).join(',')}|${soloMias ? 'mias' : 'todo'}`
+  const inicial = leerCache<DatosTareas>(clave)?.valor
+  const [tareas, setTareas] = useState<Tarea[] | null>(inicial?.tareas ?? null)
+  const [avance, setAvance] = useState<Map<string, Avance>>(inicial?.avance ?? new Map())
+  const [cronometro, setCronometro] = useState<(Tiempo & { tarea_nombre: string }) | null>(inicial?.cronometro ?? null)
   const [error, setError] = useState<unknown>(null)
   const vuelta = useRef(0)
 
@@ -81,10 +72,10 @@ export function useTareas({ soloMias }: { soloMias: boolean }) {
       filtroMias = partes.join(',')
     }
     const [{ data, error }, { data: t }] = await Promise.all([
-      todasLasFilas<Tarea>((desde, hasta) => {
-        let q = supabase.from('tareas_con_mes').select(CAMPOS_TAREA).in('periodo_id', ids).neq('estado', 'anulada')
-        if (filtroMias) q = q.or(filtroMias)
-        return q.order('nombre').order('id').range(desde, hasta)
+      todasLasTareas(q => {
+        let x = q.in('periodo_id', ids).neq('estado', 'anulada')
+        if (filtroMias) x = x.or(filtroMias)
+        return x
       }),
       supabase.from('tiempos').select('id, tarea_id, persona_id, inicio, fin, tareas(nombre)').eq('persona_id', persona.id).is('fin', null).maybeSingle(),
     ])
@@ -94,16 +85,51 @@ export function useTareas({ soloMias }: { soloMias: boolean }) {
     // El avance del checklist viene en la vista: antes eran cientos de consultas de pasos por lotes.
     const mapa = new Map<string, Avance>()
     for (const x of lista) if (x.pasos_total) mapa.set(x.id, { hechos: x.pasos_hechos ?? 0, total: x.pasos_total })
-    setTareas(lista); setAvance(mapa); setError(null)
     const tt = t as unknown as (Tiempo & { tareas: { nombre: string } | null }) | null
-    setCronometro(tt ? { ...tt, tarea_nombre: tt.tareas?.nombre ?? '' } : null)
-  }, [periodos, persona.id, soloMias])
+    const crono = tt ? { ...tt, tarea_nombre: tt.tareas?.nombre ?? '' } : null
+    guardarCache<DatosTareas>(clave, { tareas: lista, avance: mapa, cronometro: crono })
+    setTareas(lista); setAvance(mapa); setError(null); setCronometro(crono)
+  }, [periodos, persona.id, soloMias, clave])
 
-  useEffect(() => { cargar() }, [cargar])
-  // Vuelve a leer cuando la pestaña recupera el foco (otro puede haber cambiado algo).
-  useEffect(() => { const f = () => { if (!document.hidden) cargar() }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [cargar])
+  useEffect(() => {
+    // Al cambiar de "Mías" a "Todo el área" se muestra lo guardado de la otra vista (o "Cargando" si no hay).
+    const g = leerCache<DatosTareas>(clave)
+    if (g) { setTareas(g.valor.tareas); setAvance(g.valor.avance); setCronometro(g.valor.cronometro) } else setTareas(null)
+    if (!g || Date.now() - g.cuando > FRESCO_MS) cargar()
+  }, [cargar, clave])
+  // Vuelve a leer cuando la pestaña recupera el foco (otro puede haber cambiado algo), si lo último tiene más de 30 s.
+  useEffect(() => {
+    const f = () => {
+      if (document.hidden) return
+      const g = leerCache<DatosTareas>(clave)
+      if (!g || Date.now() - g.cuando > FRESCO_MS) cargar()
+    }
+    document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f)
+  }, [cargar, clave])
 
   return { tareas, avance, cronometro, error, recargar: cargar }
+}
+
+/** Lee todas las tareas que cumplen el filtro, en páginas de 1000 ordenadas por id: cada página sigue desde el último id
+ *  de la anterior (en vez de saltear filas con "offset"), así la base no vuelve a recorrer y ordenar todo en cada página.
+ *  Con todo el área (miles de tareas) el "offset" hacía cada página más lenta que la anterior. */
+type ConsultaTareas = ReturnType<ReturnType<typeof supabase.from>['select']>
+export async function todasLasTareas(filtrar: (q: ConsultaTareas) => ConsultaTareas): Promise<{ data: Tarea[]; error: unknown }> {
+  const filas: Tarea[] = []
+  let desde: string | null = null
+  for (;;) {
+    let q = filtrar(supabase.from('tareas_con_mes').select(CAMPOS_TAREA))
+    if (desde) q = q.gt('id', desde)
+    const { data, error } = await q.order('id').limit(PAGINA)
+    if (error) return { data: filas, error }
+    const d = (data ?? []) as unknown as Tarea[]
+    filas.push(...d)
+    if (d.length < PAGINA) break
+    desde = d[d.length - 1]!.id
+  }
+  // Mismo orden que antes (por nombre); el orden de cada pantalla se aplica después.
+  filas.sort((a, b) => ordenEs(a.nombre, b.nombre) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return { data: filas, error: null }
 }
 
 /** Acciones: todas pasan por las funciones de la base, que validan permisos. */
@@ -130,13 +156,21 @@ export interface MiembroArea { persona_id: string; rol: 'empleado' | 'supervisor
 /** Personas del área (vigentes). */
 export function useMiembros() {
   const { areaId } = useSesion()
-  const [m, setM] = useState<MiembroArea[]>([])
+  const clave = `miembros|${areaId}`
+  const [m, setM] = useState<MiembroArea[]>(() => leerCache<MiembroArea[]>(clave)?.valor ?? [])
   useEffect(() => {
     let vigente = true
+    const g = leerCache<MiembroArea[]>(clave)
+    if (g) setM(g.valor)
+    if (g && Date.now() - g.cuando < 5 * 60_000) return
     supabase.from('membresias').select('persona_id, rol, jefe_directo_id, personas!membresias_persona_id_fkey(nombre, correo)').eq('area_id', areaId).is('hasta', null)
-      .then(({ data }) => vigente && setM(((data ?? []) as unknown as MiembroArea[]).sort((a, b) => (a.personas?.nombre ?? '').localeCompare(b.personas?.nombre ?? '', 'es'))))
+      .then(({ data, error }) => {
+        if (!vigente || error) return
+        const lista = ((data ?? []) as unknown as MiembroArea[]).sort((a, b) => ordenEs(a.personas?.nombre ?? '', b.personas?.nombre ?? ''))
+        guardarCache(clave, lista); setM(lista)
+      })
     return () => { vigente = false }
-  }, [areaId])
+  }, [areaId, clave])
   return m
 }
 /** Minutos registrados con el cronómetro por tarea (vienen en la vista de tareas, sin otra consulta). */

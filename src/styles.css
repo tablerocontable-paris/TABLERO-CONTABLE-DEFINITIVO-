@@ -1,4 +1,12 @@
 /* Tablero Grupo París · sistema visual aprobado (blanco y negro; color solo para estados y ambientes por empresa) */
+/* Letra de respaldo con las medidas de Inter: mientras Inter llega (en una red lenta, después de que la página ya
+   se dibujó), el texto se ve con Arial agrandada a la misma medida, así cuando cambia no se corre nada de lugar. */
+@font-face {
+  font-family: 'Inter respaldo';
+  src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Roboto');
+  ascent-override: 90.44%; descent-override: 22.52%; line-gap-override: 0%; size-adjust: 107.12%;
+}
+
 :root {
   --tinta: #111214;
   --grafito: #5B5F66;
@@ -36,7 +44,7 @@
   --dur-medio: 260ms;
   --salida: cubic-bezier(.4, 0, 1, 1);
 
-  font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter Variable', 'Inter respaldo', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px; line-height: 1.45; color: var(--tinta); background: var(--fondo);
   font-feature-settings: 'cv11', 'ss01'; -webkit-font-smoothing: antialiased;
 }
@@ -57,7 +65,8 @@ button { cursor: pointer; }
 @keyframes panel-entra { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
 .entra-marcado { animation: entra var(--dur-marcado) var(--spring-marcado) both; }
 .entra-medio { animation: entra var(--dur-medio) var(--spring-medio) both; }
-.cascada > * { animation: entra var(--dur-marcado) var(--spring-marcado) both; animation-delay: calc(var(--i, 0) * 45ms); }
+/* La cascada escalona solo las primeras 12 filas: en listas largas la fila 200 aparecía 9 segundos después. */
+.cascada > * { animation: entra var(--dur-marcado) var(--spring-marcado) both; animation-delay: calc(min(var(--i, 0), 12) * 45ms); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
 }
@@ -319,6 +328,7 @@ button { cursor: pointer; }
 .kanban-columna .cuenta { font-size: 12px; color: var(--texto-3); }
 .kanban-lista { display: grid; gap: 8px; max-height: calc(100vh - 260px); overflow-y: auto; }
 .kanban-vacio { padding: 12px 4px; }
+.kanban-mas { width: 100%; justify-content: center; gap: 6px; margin-top: 2px; }
 .tarjeta-tarea { position: relative; display: grid; gap: 6px; text-align: left; padding: 12px 12px 10px 15px; border-radius: 10px; border: 1px solid var(--borde);
   background: var(--blanco); transition: transform var(--dur-medio) var(--spring-medio), box-shadow .15s; }
 .tarjeta-tarea:hover { transform: translateY(-2px); box-shadow: var(--sombra-flota); }

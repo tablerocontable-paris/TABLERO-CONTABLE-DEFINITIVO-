@@ -11,6 +11,7 @@ import { ChipEstado, EtiquetaEmpresa, Progreso } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
 import { Marco, type ItemNav } from './Marco'
 import { Ficha } from './Ficha'
+import { ordenEs } from '../lib/texto'
 
 const ABIERTAS = new Set(['pendiente', 'en_curso', 'esperando', 'en_revision'])
 
@@ -103,7 +104,7 @@ export function Hoy({ items, tareaAbierta }: { items: (contadorHoy: number) => I
 
 interface Grupo { id: string; titulo: string; ayuda?: string; tareas: Tarea[] }
 function agrupar(ts: Tarea[], hoy: string): Grupo[] {
-  const orden = (a: Tarea, b: Tarea) => Number(b.urgente) - Number(a.urgente) || (a.vence_el ?? '9').localeCompare(b.vence_el ?? '9') || a.nombre.localeCompare(b.nombre, 'es')
+  const orden = (a: Tarea, b: Tarea) => Number(b.urgente) - Number(a.urgente) || (a.vence_el ?? '9').localeCompare(b.vence_el ?? '9') || ordenEs(a.nombre, b.nombre)
   const g: Record<string, Tarea[]> = { vencidas: [], hoy: [], semana: [], curso: [], esperando: [], revision: [], mes: [], terminadas: [] }
   for (const t of ts) {
     if (t.estado === 'terminada') { g.terminadas!.push(t); continue }

@@ -39,4 +39,25 @@ describe('cómo habla el front con la base', () => {
     expect(textoError({ message: 'JWT expired' })).toMatch(/venció/)
     expect(textoError({ message: 'Esta tarea ya tiene revisor asignado' })).toBe('Esta tarea ya tiene revisor asignado')
   })
+  it('las consultas llevan la clave publicable y, sin sesión, la misma clave como acceso (igual que supabase-js)', async () => {
+    const f = vi.fn().mockResolvedValue(new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }))
+    vi.stubGlobal('fetch', f)
+    await supabase.from('empresas').select('id').eq('activa', true)
+    const [url, init] = f.mock.calls[0]!
+    expect(String(url)).toMatch(/\/rest\/v1\/empresas\?select=id&activa=eq.true$/)
+    const h = new Headers(init.headers)
+    expect(h.get('apikey')).toMatch(/^sb_publishable_/)
+    expect(h.get('Authorization')).toBe(`Bearer ${h.get('apikey')}`)
+  })
+  it('las funciones de la base van por POST a /rest/v1/rpc', async () => {
+    const f = vi.fn().mockResolvedValue(new Response('null', { status: 200, headers: { 'content-type': 'application/json' } }))
+    vi.stubGlobal('fetch', f)
+    await supabase.rpc('iniciar_tarea', { p_tarea: 'x' })
+    const [url, init] = f.mock.calls[0]!
+    expect(String(url)).toMatch(/\/rest\/v1\/rpc\/iniciar_tarea$/)
+    expect(init.method).toBe('POST')
+  })
+  it('la sesión guardada sigue en el mismo lugar que con el paquete completo (nadie tiene que volver a ingresar)', () => {
+    expect((supabase.auth as unknown as { storageKey: string }).storageKey).toMatch(/^sb-[a-z0-9]+-auth-token$/)
+  })
 })

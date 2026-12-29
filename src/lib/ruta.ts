@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { startTransition, useEffect, useState } from 'react'
 
 /** Rutas con # (no necesitan configuración del servidor): #/hoy, #/hoy/t/<id>, #/bajas/b/<id> */
 export interface Ruta { pantalla: string; tarea: string | null; baja: string | null }
@@ -11,7 +11,8 @@ function leer(): Ruta {
 }
 export function useRuta(): Ruta {
   const [r, setR] = useState(leer)
-  useEffect(() => { const f = () => setR(leer()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  // En transición: si la pantalla nueva todavía se está bajando, queda la actual a la vista (sin parpadeo en blanco).
+  useEffect(() => { const f = () => startTransition(() => setR(leer())); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   return r
 }
 export function ir(pantalla: string, tarea?: string | null) {

@@ -10,6 +10,7 @@ import { Avatar, ChipEstado } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
 import { Marco, type ItemNav } from './Marco'
 import { Ficha } from './Ficha'
+import { ordenEs } from '../lib/texto'
 
 interface Miembro { persona_id: string; rol: Rol; jefe_directo_id: string | null; personas: { nombre: string; correo: string } | null }
 const ROL = { jefe: 'Jefe', supervisor: 'Supervisor', empleado: 'Empleado' } as const
@@ -25,7 +26,7 @@ export function Equipo({ items, tareaAbierta }: { items: (n: number) => ItemNav[
 
   useEffect(() => {
     supabase.from('membresias').select('persona_id, rol, jefe_directo_id, personas!membresias_persona_id_fkey(nombre, correo)').eq('area_id', areaId).is('hasta', null)
-      .then(({ data }) => setMiembros(((data ?? []) as unknown as Miembro[]).sort((a, b) => (a.personas?.nombre ?? '').localeCompare(b.personas?.nombre ?? '', 'es'))))
+      .then(({ data }) => setMiembros(((data ?? []) as unknown as Miembro[]).sort((a, b) => ordenEs(a.personas?.nombre ?? '', b.personas?.nombre ?? ''))))
   }, [areaId])
 
   const porPersona = useMemo(() => {
@@ -38,7 +39,7 @@ export function Equipo({ items, tareaAbierta }: { items: (n: number) => ItemNav[
     const ids = new Set(miembros.map(m => m.persona_id))
     const hijos = new Map<string, Miembro[]>()
     for (const m of miembros) if (m.jefe_directo_id && ids.has(m.jefe_directo_id)) { const l = hijos.get(m.jefe_directo_id) ?? []; l.push(m); hijos.set(m.jefe_directo_id, l) }
-    const orden = (a: Miembro, b: Miembro) => (hijos.has(b.persona_id) ? 1 : 0) - (hijos.has(a.persona_id) ? 1 : 0) || (a.personas?.nombre ?? '').localeCompare(b.personas?.nombre ?? '', 'es')
+    const orden = (a: Miembro, b: Miembro) => (hijos.has(b.persona_id) ? 1 : 0) - (hijos.has(a.persona_id) ? 1 : 0) || ordenEs(a.personas?.nombre ?? '', b.personas?.nombre ?? '')
     for (const l of hijos.values()) l.sort(orden)
     const yo = miembros.find(m => m.persona_id === persona.id)
     const raices = rol === 'jefe' ? miembros.filter(m => !m.jefe_directo_id || !ids.has(m.jefe_directo_id)).sort(orden) : yo ? [yo] : []
