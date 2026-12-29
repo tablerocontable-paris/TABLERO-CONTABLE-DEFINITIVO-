@@ -41,6 +41,11 @@ export interface Tarea {
   /** Mes al que pertenece la tarea (si pasó sin terminar, el de origen). Cuando se termina, cuenta para ese mes. */
   mes_trabajo_id: string
   mes_trabajo_nombre: string
+  /** Pasos del checklist y cuántos están hechos (los calcula la base). */
+  pasos_total?: number
+  pasos_hechos?: number
+  /** Minutos registrados con el cronómetro. */
+  minutos?: number | string
 }
 
 export interface Paso {
