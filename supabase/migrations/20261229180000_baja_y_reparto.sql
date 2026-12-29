@@ -1,4 +1,4 @@
--- 0015 · Baja de una persona: aviso y reparto de su trabajo (29/12/2026)
+-- 0016 · Baja de una persona: aviso y reparto de su trabajo (29/12/2026)
 -- Pedido de vale: "si se va una persona, se debe marcar una notificación, que llegue un mail y que
 -- mi jefe tenga el panel de una forma intuitiva con las tareas para poder asignarlas entre el resto".
 -- Pruebas en supabase/tests/04_pruebas_baja_y_reparto.sql.

@@ -24,5 +24,6 @@ for tabla, filas in copia.items():
   where attrelid = 'public.{tabla}'::regclass and attnum > 0 and not attisdropped and attgenerated = '';
   execute format('insert into public.{tabla} (%s) overriding system value select %s from jsonb_populate_recordset(null::public.{tabla}, (select datos from public._copia_original where tabla = %L))', v_cols, v_cols, '{tabla}');
 end $r$;\n""")
-out.write("select setval(pg_get_serial_sequence('public.historial', 'id'), coalesce((select max(id) from public.historial), 1));\n")
+for t in ('historial', 'reasignaciones_baja'):
+    out.write(f"select setval(pg_get_serial_sequence('public.{t}', 'id'), coalesce((select max(id) from public.{t}), 1));\n")
 out.write("commit;\n")
