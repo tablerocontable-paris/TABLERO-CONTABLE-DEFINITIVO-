@@ -1,0 +1,82 @@
+# Monitoreo y mantenimiento del tablero
+
+Cómo se controla el tablero después de publicarlo. Todo en planes gratis y sin cuentas nuevas.
+Si algo se rompe, el paso a paso está en [INCIDENTES.md](INCIDENTES.md).
+
+## Resumen
+
+| Qué | Cómo | Cada cuánto | A quién avisa |
+|---|---|---|---|
+| Registro de errores | La pantalla anota sus fallas en la base | Al momento | Pantalla **Estado del sistema** |
+| Disponibilidad | GitHub Actions prueba página, ingreso y base | Cada 15 minutos | Aviso (issue) en GitHub + correo de GitHub |
+| Salud de la base | Revisión automática dentro de la base | Cada hora | **Bandeja** de los administradores (y correo, cuando haya) |
+| Respaldo | Google Drive, 3 de la mañana | Diario | Si no corre, alerta de salud a las 26 horas |
+| Dependencias | Dependabot abre PR | Lunes (paquetes) y mensual (acciones) | PR en GitHub |
+| Auditoría | Aviso con lo revisado solo y la lista para tildar | Día 1 de cada mes | Aviso (issue) en GitHub + correo |
+
+## Registro de errores
+
+- **Pantalla:** cada error de código, promesa sin atender y pantalla que no se pudo dibujar queda en la base (`registrar_error`), con la pantalla, el navegador y la versión de la página. También las respuestas 5xx de la base y los 404 de funciones o tablas (la página se publicó sin su migración).
+- **Privacidad:** no se guardan correos, tokens ni claves (se reemplazan por `[correo]`, `[token]`, `[clave]`), ni los datos de las consultas: solo la ruta. Solo se registra con sesión.
+- **Topes:** la misma falla se manda una vez cada 10 minutos por página, hasta 30 por página, 20 por minuto por persona y 2.000 distintas por día en total. Se borran a los 30 días.
+- **Dónde verlo:** menú Área → **Estado del sistema** (solo administradores). Fallas de los últimos 7 días agrupadas, con cuántas veces, a cuántas personas y el detalle técnico.
+- **Servidor:** la página es estática (Cloudflare no corre código propio), así que el "servidor" es la base. Las tareas automáticas de la base (abrir y cerrar meses, revisión de salud) quedan con su resultado en la misma pantalla.
+- **Logs de los servicios:** Supabase guarda los registros de la API, el ingreso y la base 1 día en el plan gratis (panel → Logs). Cloudflare guarda los armados de cada publicación (Workers & Pages → el Worker → Deployments). GitHub guarda las corridas de pruebas y monitoreo 90 días (Actions).
+
+## Monitoreo de disponibilidad
+
+- `.github/workflows/monitoreo.yml` corre `scripts/revisar_disponibilidad.sh` cada 15 minutos: la página abre y su archivo principal existe, el ingreso (Auth) responde y la base (REST) responde.
+- Prueba 3 veces seguidas (30 segundos entre intentos) antes de dar por caído.
+- Si no responde, abre el aviso **"Caído: tablero de prueba"** (o de producción). Si ya hay uno abierto, no abre otro. Cuando vuelve, lo comenta con la hora y lo cierra.
+- **Producción** se suma sola cuando se cargan tres variables del repositorio (Settings → Secrets and variables → Actions → Variables): `PRODUCCION_PAGINA`, `PRODUCCION_SUPABASE_URL` y `PRODUCCION_CLAVE_PUBLICABLE` (la publicable, que no es secreta).
+- **Correrlo a mano:** Actions → Monitoreo → Run workflow.
+- **A tener en cuenta:** GitHub puede demorar las corridas programadas varios minutos en horas de mucho uso. Si el repositorio pasa 60 días sin cambios, GitHub apaga las corridas programadas y avisa por correo; se vuelven a encender en Actions → Monitoreo → Enable workflow. Los PR de Dependabot suelen alcanzar para que no pase.
+
+## Alertas
+
+**Dentro del tablero (Bandeja):** cada hora, la base revisa:
+
+| Alerta | Cuándo salta |
+|---|---|
+| Falló una tarea automática | Abrir meses, cerrar meses o la propia revisión fallaron en el último día |
+| Muchas fallas en la pantalla | 30 o más fallas en una hora, o la misma pantalla rota a 2 personas |
+| Página y base desparejas | La página pidió una función o tabla que la base no tiene |
+| Respaldo atrasado | Más de 26 horas sin respaldo de Drive |
+| Mes sin cerrar | El día 2 sigue abierto un mes vencido |
+| Poco espacio | La base pasa 400 MB (el plan gratis tiene 500) |
+
+Cada alerta avisa **una sola vez** en la Bandeja de los administradores mientras siga abierta, y avisa de nuevo cuando se resuelve. Las abiertas y las de los últimos 7 días están en Estado del sistema.
+
+**Correo:**
+- Las caídas y la auditoría mensual llegan como correo de GitHub a las cuentas que siguen el repositorio (la del tablero). Para recibirlas en otra casilla: GitHub → Settings → Notifications → Custom routing, elegir la organización y una dirección verificada.
+- Las alertas de la Bandeja ya quedan marcadas para correo (`pide_correo`). Salen solas cuando se configure el correo propio (SMTP) y se encienda `ajustes_correo.activo`. Hoy está apagado. Para que lleguen a Outlook, sistemas tiene que habilitar el remitente (el filtro del grupo es estricto).
+
+## Actualización de dependencias
+
+- `.github/dependabot.yml`: los lunes revisa los paquetes de la página. Las versiones menores y parches vienen juntas en un PR; cada versión mayor en un PR aparte. Una vez por mes, las acciones de GitHub.
+- Cada PR corre las mismas pruebas que cualquier cambio (`build`, `base-de-datos`, `migraciones`). Sin verde no se puede unir.
+- `.github/workflows/dependencias.yml`: los PR que **solo traen parches** se unen solos cuando las pruebas dan verde, si está encendido "Allow auto-merge" (Settings → General). Solo llegan a prueba; producción cambia recién con el paso a producción de siempre.
+- Menores y mayores los une una persona: si el PR está en verde, abrir prueba después de unirlo y revisar el ingreso y una pantalla con datos. Si una mayor rompe algo, se cierra el PR y se pide la corrección aparte.
+- **Avisos de seguridad:** encender en Settings → Advanced Security → "Dependabot alerts" y "Dependabot security updates". Así llegan PR de seguridad apenas se publica una falla, sin esperar al lunes.
+
+## Auditorías periódicas
+
+| Cada | Qué | Quién |
+|---|---|---|
+| Hora | Revisión de salud de la base | Automático |
+| 15 minutos | Disponibilidad | Automático |
+| Día | Respaldo en Drive, cierre y apertura de meses | Automático |
+| Semana (lunes) | PR de dependencias | Dependabot abre; una persona une |
+| Mes (día 1) | Aviso "Auditoría mensual" con lo revisado solo (paquetes con fallas, atrasados, avisos abiertos) y la lista para tildar: alertas y fallas, revisión de accesos, respaldo en Drive, PR pendientes, avisos de Supabase, espacio y monitoreo | Administrador, ~20 minutos |
+| Trimestre (enero, abril, julio, octubre) | Simulacro de recuperación con una copia de Drive, repaso de INCIDENTES.md, verificación en dos pasos y accesos de las cuentas, feriados y vencimientos del trimestre, migraciones de prueba y producción iguales | Administrador + ayuda técnica |
+| Año | Versión de Node con soporte (`.node-version`), límites de los planes gratis (PUBLICAR.md), dominio y correo propio | Administrador |
+
+La revisión de accesos está en Estado del sistema → **Ver la revisión de accesos**: administradores, jefes y supervisores, quién no ingresa hace 60 días, personas dadas de baja que conservan cuenta, dominios que pueden ingresar y dos controles de la base que tienen que dar 0.
+
+## Producción (cuando se active)
+
+1. Las migraciones incluyen `monitoreo_y_alertas`: al aplicarlas en producción queda programada sola la revisión de salud de cada hora.
+2. Cargar las tres variables `PRODUCCION_*` del monitoreo (arriba).
+3. Cambiar el respaldo de Drive a producción (supabase/RESPALDO.md): su latido es el que controla la alerta de respaldo.
+4. En producción, al menos un administrador activo (es quien recibe las alertas en la Bandeja).
+5. Cuando exista el correo propio, encender `ajustes_correo.activo` para que las alertas también vayan por correo.

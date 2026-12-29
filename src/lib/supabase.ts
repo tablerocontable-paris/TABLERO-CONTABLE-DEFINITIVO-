@@ -1,6 +1,7 @@
 import { AuthClient } from '@supabase/auth-js'
 import { PostgrestClient } from '@supabase/postgrest-js'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../config'
+import { anotarFalla } from './registro'
 
 /** Motivo por el que se cerró la sesión sola (lo muestra el ingreso una vez). */
 export const MOTIVO_SALIDA = 'tablero.motivoSalida'
@@ -17,6 +18,15 @@ function renovar(): Promise<string | null> {
 
 const espera = (ms: number) => new Promise(r => setTimeout(r, ms))
 
+/** Una respuesta 5xx (la base falló) o 404 (la página pide una tabla o función que la base no tiene: se publicó
+ *  la página sin su migración) queda en el registro de fallas. Solo la ruta, sin los datos de la consulta. */
+function anotarRespuesta(url: string, metodo: string, status: number) {
+  let ruta = url
+  try { ruta = new URL(url).pathname.replace(/^\/rest\/v1\//, '') } catch { /* queda la url */ }
+  if (status === 404) anotarFalla('funcion_inexistente', ruta, `${metodo} ${ruta} respondió 404`)
+  else anotarFalla('servidor', `${metodo} ${ruta} respondió ${status}`)
+}
+
 /** Cómo habla la pantalla con la base:
  *  - Lecturas (GET): si se corta la red, reintenta una vez antes de mostrar el error.
  *  - Acceso vencido (401) en datos o funciones: renueva el acceso y repite una vez (con 401 la base no hizo nada,
@@ -32,6 +42,7 @@ export async function fetchTablero(entrada: RequestInfo | URL, init?: RequestIni
     await espera(700)
     r = await fetch(entrada, init)
   }
+  if (esDatos && (r.status >= 500 || r.status === 404) && !url.includes('/rpc/registrar_error')) anotarRespuesta(url, metodo, r.status)
   if (r.status !== 401 || !esDatos) return r
   const token = await renovar()
   if (!token) {

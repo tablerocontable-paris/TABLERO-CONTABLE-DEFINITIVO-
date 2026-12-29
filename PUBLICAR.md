@@ -57,6 +57,7 @@ Supabase (`tablero-paris-produccion`):
 3. Authentication → URL Configuration: Site URL y Redirect URLs = la dirección de producción.
 4. Correo propio (SMTP) y administradores iniciales (pendientes de la etapa de seguridad).
 5. Respaldo nocturno: cambiar las propiedades del script de Drive a producción.
+6. Monitoreo: al menos un administrador activo (recibe las alertas) y las variables `PRODUCCION_*` de GitHub ([MANTENIMIENTO.md](MANTENIMIENTO.md#producción-cuando-se-active)).
 
 Cloudflare:
 

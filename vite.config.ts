@@ -29,7 +29,14 @@ function verificarEntorno(mode: string) {
   }
 }
 
+// Versión que la página anota con cada falla: commit (Cloudflare o GitHub lo dan al armar) y hora del armado.
+function version(): string {
+  const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
+  const commit = (env.WORKERS_CI_COMMIT_SHA ?? env.GITHUB_SHA ?? 'local').slice(0, 7)
+  return `${commit} ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`
+}
+
 export default defineConfig(({ mode }) => {
   verificarEntorno(mode)
-  return { plugins: [react()] }
+  return { plugins: [react()], define: { __VERSION_TABLERO__: JSON.stringify(version()) } }
 })

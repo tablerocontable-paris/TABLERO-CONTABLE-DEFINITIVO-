@@ -12,7 +12,7 @@ import { useTema, type Tema } from '../lib/tema'
 import { useAtraparFoco } from '../ui/foco'
 import { supabase } from '../lib/supabase'
 
-export interface ItemNav { id: string; texto: string; icono: NombreIcono; contador?: number; solo?: ('jefe' | 'supervisor' | 'empleado')[]; grupo?: string }
+export interface ItemNav { id: string; texto: string; icono: NombreIcono; contador?: number; solo?: ('jefe' | 'supervisor' | 'empleado')[]; soloAdmin?: boolean; grupo?: string }
 
 const ROL_TEXTO = { jefe: 'Jefe', supervisor: 'Supervisor', empleado: 'Empleado' } as const
 
@@ -31,7 +31,7 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
   }, [])
   const bajasPendientes = useBajasPendientes(rol === 'jefe' || persona.es_admin ? areaId : null)
-  const visibles = items.filter(i => !i.solo || i.solo.includes(rol))
+  const visibles = items.filter(i => (!i.solo || i.solo.includes(rol)) && (!i.soloAdmin || persona.es_admin))
     .map(i => i.grupo === 'Jefe' && rol !== 'jefe' ? { ...i, grupo: 'Mes' } : i)
     .map(i => (i.id === 'bajas' ? { ...i, contador: bajasPendientes } : i))
   const grupos = [...new Set(visibles.map(i => i.grupo ?? ''))]

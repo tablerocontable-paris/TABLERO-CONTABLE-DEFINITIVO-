@@ -26,6 +26,7 @@ const cargas = {
   catalogo: () => import('./pantallas/Catalogo').then(m => ({ default: m.Catalogo })),
   mejoras: () => import('./pantallas/Mejoras').then(m => ({ default: m.Mejoras })),
   bajas: () => import('./pantallas/Bajas').then(m => ({ default: m.Bajas })),
+  estado: () => import('./pantallas/Estado').then(m => ({ default: m.Estado })),
 }
 const Cierre = lazy(cargas.cierre)
 const Anotador = lazy(cargas.anotador)
@@ -41,6 +42,7 @@ const Accesos = lazy(cargas.accesos)
 const Catalogo = lazy(cargas.catalogo)
 const Mejoras = lazy(cargas.mejoras)
 const Bajas = lazy(cargas.bajas)
+const Estado = lazy(cargas.estado)
 
 /** Baja las pantallas que faltan cuando la página ya está quieta (no compite con la primera carga). */
 function PrecargarPantallas() {
@@ -71,6 +73,7 @@ function items(contadorHoy: number): ItemNav[] {
     { id: 'accesos', texto: 'Accesos', icono: 'copiar', grupo: 'Área' },
     { id: 'mejoras', texto: 'Mejoras', icono: 'tilde', grupo: 'Área' },
     { id: 'admin', texto: 'Administración', icono: 'equipo', solo: ['jefe'], grupo: 'Área' },
+    { id: 'estado', texto: 'Estado del sistema', icono: 'historial', soloAdmin: true, grupo: 'Área' },
   ]
 }
 
@@ -88,6 +91,7 @@ function Pantallas() {
     case 'catalogo': return <Catalogo items={items} />
     case 'mejoras': return <Mejoras items={items} />
     case 'admin': return <Administracion items={items} />
+    case 'estado': return <Estado items={items} />
     case 'bajas': return <Bajas items={items} bajaAbierta={ruta.baja} />
     case 'cierre': return <Cierre items={items} />
     case 'anotador': return <Anotador items={items} />
