@@ -10,3 +10,4 @@ for f in migrations/*.sql; do
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
 done
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/01_pruebas_seguridad_y_cierre.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/02_pruebas_auditoria_backend.sql
