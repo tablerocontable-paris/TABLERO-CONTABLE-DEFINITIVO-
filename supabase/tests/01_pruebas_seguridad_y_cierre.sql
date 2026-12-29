@@ -382,7 +382,9 @@ begin
     ts_rev := pg_temp.valor(u_e1, format($q$select public.crear_tarea_suelta(%L, 'Para revisar al cierre')$q$, a_cont))::uuid;
     perform pg_temp.ok((select periodo_id from public.tareas where id = ts_rev) = per_sig, 'una tarea nueva después del cierre va al mes abierto');
     perform pg_temp.valor(u_e1, format('select public.pedir_revision(%L)', ts_rev));
-    perform pg_temp.valor(u_j, format('select public.generar_periodo(%L, %s, %s)', a_cont, y2, m2));
+    -- Desde la pantalla solo se abre el mes actual o el siguiente: este lo abre la base, como la tarea programada.
+    perform pg_temp.como(null);
+    perform public.generar_periodo(a_cont, y2, m2);
     select id into per2 from public.periodos where area_id = a_cont and anio = y2 and mes = m2;
     execute format($f$create or replace function privado.hoy() returns date language sql stable set search_path = '' as $b$select %L::date$b$ $f$, make_date(y3, m3, 1));
     e := pg_temp.error_de(u_j, format('select public.cerrar_periodo(%L)', per2));
