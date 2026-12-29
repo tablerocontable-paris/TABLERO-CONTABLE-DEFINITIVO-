@@ -1,6 +1,10 @@
 # Genera el SQL que restaura la copia (JSON) en una base vacía armada con las migraciones del repo.
-import json, sys
-copia = json.load(open(sys.argv[1]))['copia']
+# Uso: python3 restaurar_copia.py respaldo-tablero-AAAA-MM-DD.json.gz restaurar.sql
+#      psql "$BASE_NUEVA" -v ON_ERROR_STOP=1 -f restaurar.sql   (base armada solo con las migraciones)
+import gzip, json, sys
+abrir = gzip.open if sys.argv[1].endswith('.gz') else open
+with abrir(sys.argv[1], 'rt', encoding='utf-8') as f:
+    copia = json.load(f)['copia']
 out = open(sys.argv[2], 'w')
 tag = '$copia_7f3a$'
 out.write("begin;\nset local session_replication_role = replica;\n")

@@ -203,6 +203,17 @@ begin
                                         'accesos_area', 'avisos_tarea', 'programaciones_tipo')) = 7,
                      '9. índices para el anotador, pedidos, mejoras, accesos, avisos y programaciones');
 
+  -- 10. Copia de respaldo: trae todas las tablas y nadie del tablero la puede pedir ----------
+  perform pg_temp.ok(pg_temp.error_de(u_j, 'select public.copia_de_respaldo()') is not null
+                     and pg_temp.error_de(null, 'select public.copia_de_respaldo()') is not null,
+                     '10. ni un jefe ni alguien sin sesión pueden sacar la copia de respaldo');
+  perform pg_temp.ok((select count(*) from jsonb_object_keys(public.copia_de_respaldo() -> 'copia') k
+                      where k in (select tablename from pg_tables where schemaname = 'public') or k = 'auth.users')
+                     = (select count(*) + 1 from pg_tables where schemaname = 'public'),
+                     '10. la copia trae todas las tablas y los usuarios de ingreso');
+  perform pg_temp.ok(not (public.copia_de_respaldo() -> 'copia' -> 'auth.users' -> 0 ? 'encrypted_password'),
+                     '10. de los usuarios de ingreso guarda solo id y correo');
+
   if exists (select 1 from fallas) then
     raise exception 'PRUEBAS FALLIDAS (%): %', (select count(*) from fallas), (select string_agg(prueba, ' | ' order by fallas.n) from fallas);
   end if;
