@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
+import { useEnvio } from '../lib/envio'
 import { fechaHora } from '../lib/fechas'
 import { Marco, type ItemNav } from './Marco'
 import { Ventana } from '../ui/Ventana'
@@ -71,6 +72,7 @@ function NuevoPedido({ destino, cerrar, listo }: { destino: string; cerrar: () =
   const { persona } = useSesion()
   const [quien, setQuien] = useState(''); const [canal, setCanal] = useState<Canal>('mail'); const [detalle, setDetalle] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [enviando, enviar] = useEnvio()
   async function guardar(e: FormEvent) {
     e.preventDefault()
     if (quien.trim().length < 2 || detalle.trim().length < 3) { setError('Completá quién lo pidió y qué pidió.'); return }
@@ -79,13 +81,13 @@ function NuevoPedido({ destino, cerrar, listo }: { destino: string; cerrar: () =
   }
   return (
     <Ventana titulo="Cargar pedido" cerrar={cerrar}>
-      <form onSubmit={guardar} style={{ display: 'grid', gap: 14 }}>
-        <label className="campo"><span className="campo-etiqueta">Quién lo pidió (persona y área)</span><input autoFocus value={quien} onChange={e => setQuien(e.target.value)} /></label>
+      <form onSubmit={e => { e.preventDefault(); void enviar(() => guardar(e)) }} style={{ display: 'grid', gap: 14 }}>
+        <label className="campo"><span className="campo-etiqueta">Quién lo pidió (persona y área)</span><input autoFocus value={quien} maxLength={120} onChange={e => setQuien(e.target.value)} /></label>
         <label className="campo"><span className="campo-etiqueta">Cómo llegó</span>
           <select value={canal} onChange={e => setCanal(e.target.value as Canal)}>{(Object.keys(CANAL) as Canal[]).map(c => <option key={c} value={c}>{CANAL[c]}</option>)}</select></label>
-        <label className="campo"><span className="campo-etiqueta">Qué pidió</span><textarea rows={3} value={detalle} onChange={e => setDetalle(e.target.value)} /></label>
+        <label className="campo"><span className="campo-etiqueta">Qué pidió</span><textarea rows={3} value={detalle} maxLength={2000} onChange={e => setDetalle(e.target.value)} /></label>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario">Guardar</button></div>
+        <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar'}</button></div>
       </form>
     </Ventana>
   )

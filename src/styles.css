@@ -140,7 +140,6 @@ button { cursor: pointer; }
 .ingreso-caja form { display: grid; gap: 16px; }
 .ingreso-caja h1 { font-size: 24px; font-weight: 650; letter-spacing: -.01em; }
 .input-codigo { font-size: 22px !important; letter-spacing: .35em; text-align: center; height: 52px !important; font-variant-numeric: tabular-nums; }
-.ingreso-pie { text-align: center; }
 .ingreso-lado { background: var(--tinta); color: var(--blanco); display: flex; align-items: flex-end; padding: 56px; position: relative; overflow: hidden; }
 .ingreso-lado::before { content: ''; position: absolute; inset: 0; background:
   linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 48px 48px,
@@ -418,7 +417,7 @@ kbd { font: 11px/1 inherit; padding: 4px 6px; border-radius: 5px; border: 1px so
 .tutorial-globo p { font-size: 13.5px; color: var(--grafito); }
 
 /* Celular ---------------------------------------------------------------------- */
-.pestañas { display: none; }
+.pestanas { display: none; }
 .hoja-mas { position: fixed; left: 0; right: 0; bottom: 0; background: var(--blanco); border-radius: 18px 18px 0 0; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 2px; max-height: 80vh; overflow-y: auto; }
 .hoja-agarre { width: 40px; height: 4px; border-radius: 4px; background: var(--borde); margin: 4px auto 10px; }
 .nav-item.activo-suave { background: var(--hover); color: var(--tinta); }
@@ -432,11 +431,11 @@ kbd { font: 11px/1 inherit; padding: 4px 6px; border-radius: 5px; border: 1px so
   .boton-buscar { width: 36px; padding: 0; justify-content: center; }
   .encabezado .btn-primario { width: 36px; padding: 0; }
   .contenido { padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); gap: 18px; }
-  .pestañas { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--blanco) 94%, transparent);
+  .pestanas { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--blanco) 94%, transparent);
     backdrop-filter: blur(12px); border-top: 1px solid var(--borde); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
-  .pestañas button { position: relative; display: grid; justify-items: center; gap: 2px; border: 0; background: none; color: var(--texto-3); font-size: 11px; font-weight: 550; padding: 4px 0; }
-  .pestañas button.activo { color: var(--tinta); }
-  .pestaña-contador { position: absolute; top: 0; left: 55%; min-width: 16px; height: 16px; border-radius: 8px; background: var(--tinta); color: var(--blanco); font-size: 10px; display: grid; place-items: center; padding: 0 4px; }
+  .pestanas button { position: relative; display: grid; justify-items: center; gap: 2px; border: 0; background: none; color: var(--texto-3); font-size: 11px; font-weight: 550; padding: 4px 0; }
+  .pestanas button.activo { color: var(--tinta); }
+  .pestana-contador { position: absolute; top: 0; left: 55%; min-width: 16px; height: 16px; border-radius: 8px; background: var(--tinta); color: var(--blanco); font-size: 10px; display: grid; place-items: center; padding: 0 4px; }
   .hoy-cabecera h2 { font-size: 21px; }
   .resumen-dia { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .dato { min-width: 0; }
@@ -633,13 +632,8 @@ body { transition: background-color .25s ease; background: var(--fondo); }
 .kanban-columna:hover .columna-acciones, .columna-acciones:focus-within { opacity: 1; }
 .btn-icono-chico { width: 28px; height: 28px; padding: 0; border-radius: 7px; }
 .btn-icono-chico.marcado { color: var(--tinta); background: var(--hover); }
-.girado { transform: rotate(90deg); }
 .menu-orden { left: auto; right: 0; width: 290px; }
 .kanban-columna.plegada { padding: 8px 4px; min-height: 200px; cursor: pointer; }
-.columna-plegada { width: 100%; height: 100%; min-height: 180px; display: flex; flex-direction: column; align-items: center; gap: 10px; border: 0; background: none;
-  color: var(--grafito); padding: 6px 0; border-radius: 8px; }
-.columna-plegada:hover { background: var(--hover); color: var(--tinta); }
-.titulo-vertical { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 13px; font-weight: 650; color: var(--tinta); white-space: nowrap; }
 .kanban-columna.soltar-aca { background: color-mix(in srgb, var(--acento) 9%, var(--columna)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acento) 45%, transparent); }
 .kanban-columna.soltar-aca .kanban-vacio { color: var(--tinta); }
 .tarjeta-tarea { cursor: grab; touch-action: manipulation; user-select: none; }

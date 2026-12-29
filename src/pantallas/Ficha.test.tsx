@@ -83,3 +83,16 @@ describe('Ficha', () => {
     expect(screen.getByText('$ 0,00')).toBeTruthy()
   })
 })
+
+describe('Ficha sin conexión', () => {
+  it('un corte de red no dice "no existe": avisa y deja reintentar', async () => {
+    falso = crearFalso({ tareas_con_mes: [tarea()] })
+    falso.errores = { tareas_con_mes: { message: 'TypeError: Failed to fetch' } }
+    abrir()
+    expect(await screen.findByText('No pudimos abrir la tarea.')).toBeTruthy()
+    expect(screen.queryByText('No encontramos esta tarea.')).toBeNull()
+    falso.errores = {}
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('button', { name: /^Terminar$/ })).toBeTruthy()
+  })
+})

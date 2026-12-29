@@ -3,6 +3,7 @@ import { useSesion } from '../lib/sesion'
 import { useMiembros } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
+import { useEnvio } from '../lib/envio'
 import { fechaHora } from '../lib/fechas'
 import { Marco, type ItemNav } from './Marco'
 
@@ -17,6 +18,7 @@ export function Mejoras({ items }: { items: (n: number) => ItemNav[] }) {
   const miembros = useMiembros()
   const [lista, setLista] = useState<Mejora[]>([])
   const [titulo, setTitulo] = useState(''); const [detalle, setDetalle] = useState('')
+  const [enviando, enviar] = useEnvio()
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('mejoras').select('id, titulo, detalle, estado, propuesta_por, creada_el').eq('area_id', areaId).order('creada_el', { ascending: false })
     if (error) avisar(textoError(error), 'error'); else setLista((data ?? []) as Mejora[])
@@ -34,10 +36,10 @@ export function Mejoras({ items }: { items: (n: number) => ItemNav[] }) {
   const nombre = (id: string) => miembros.find(x => x.persona_id === id)?.personas?.nombre ?? ''
   return (
     <Marco items={items(0)} activo="mejoras" seccion={areaNombre} titulo="Mejoras">
-      <form className="anotador-caja" onSubmit={proponer}>
-        <input className="input" placeholder="¿Qué se podría hacer mejor o más simple?" value={titulo} onChange={e => setTitulo(e.target.value)} />
-        <textarea rows={2} placeholder="Detalle (opcional)" value={detalle} onChange={e => setDetalle(e.target.value)} />
-        <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-primario" disabled={titulo.trim().length < 3}>Proponer</button></div>
+      <form className="anotador-caja" onSubmit={e => { e.preventDefault(); void enviar(() => proponer(e)) }}>
+        <input className="input" placeholder="¿Qué se podría hacer mejor o más simple?" aria-label="Mejora propuesta" maxLength={140} value={titulo} onChange={e => setTitulo(e.target.value)} />
+        <textarea rows={2} maxLength={1000} aria-label="Detalle de la mejora" placeholder="Detalle (opcional)" value={detalle} onChange={e => setDetalle(e.target.value)} />
+        <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-primario" disabled={titulo.trim().length < 3 || enviando}>Proponer</button></div>
       </form>
       <div className="kanban" style={{ gridTemplateColumns: 'repeat(4, minmax(220px, 1fr))' }}>
         {COL.map(c => (
@@ -46,7 +48,7 @@ export function Mejoras({ items }: { items: (n: number) => ItemNav[] }) {
               <div key={m.id} className="tarjeta-tarea" style={{ cursor: 'default' }}>
                 <strong>{m.titulo}</strong>{m.detalle && <span className="texto-2" style={{ fontSize: 13 }}>{m.detalle}</span>}
                 <span className="texto-3">{nombre(m.propuesta_por)} · {fechaHora(m.creada_el)}</span>
-                {rol !== 'empleado' && <select className="input" style={{ height: 30 }} value={m.estado} onChange={e => mover(m, e.target.value as Estado)}>{COL.map(x => <option key={x.e} value={x.e}>{x.t}</option>)}</select>}
+                {rol !== 'empleado' && <select className="input" style={{ height: 30 }} aria-label={`Estado de «${m.titulo}»`} value={m.estado} onChange={e => mover(m, e.target.value as Estado)}>{COL.map(x => <option key={x.e} value={x.e}>{x.t}</option>)}</select>}
               </div>))}</div>
           </section>
         ))}

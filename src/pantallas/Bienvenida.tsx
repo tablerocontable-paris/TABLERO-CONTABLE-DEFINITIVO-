@@ -16,9 +16,12 @@ export function Bienvenida({ persona, rol, areaId, areaNombre, empresas, listo, 
   const [noMeToca, setNoMeToca] = useState<Set<string>>(new Set())
   const [minutos, setMinutos] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null); const [enviando, setEnviando] = useState(false)
+  const [cargadas, setCargadas] = useState(false)
   useEffect(() => {
     supabase.from('programaciones').select('id, tarea_tipo_id, empresa_id, referencia, peso, minutos_estandar, tareas_tipo(nombre)').eq('responsable_id', persona.id).eq('activa', true)
-      .then(({ data }) => {
+      .then(({ data, error: e }) => {
+        if (e) { setError(`No pudimos leer tus tareas: ${textoError(e)}. Probá de nuevo en un momento.`); return }
+        setCargadas(true)
         const lista = ((data ?? []) as unknown as Prog[]).sort((a, b) => (a.tareas_tipo?.nombre ?? '').localeCompare(b.tareas_tipo?.nombre ?? '', 'es')
           || (a.empresa_id ?? '').localeCompare(b.empresa_id ?? '') || (a.referencia ?? '').localeCompare(b.referencia ?? ''))
         setProgs(lista)
@@ -80,7 +83,9 @@ export function Bienvenida({ persona, rol, areaId, areaNombre, empresas, listo, 
           <p className="texto-2">Estas son las tareas que figuran a tu nombre. Destildá las que no te tocan y, en cada una, anotá cuánto te lleva y cuánto pesa (1 liviana, 2 media, 3 pesada, 5 muy pesada).
             {rol === 'empleado' ? ' Tu jefe recibe tu propuesta y la confirma.' : ' Como jefe o supervisor, se guarda directo.'}</p>
           <div className="lista-bienvenida">
-            {progs.length === 0 && <div className="vacio">Todavía no tenés tareas asignadas. Tu jefe te las asigna.</div>}
+            {!cargadas && !error && <div className="vacio" aria-busy="true">Cargando…</div>}
+            {cargadas && progs.length === 0 && <div className="vacio">Todavía no tenés tareas asignadas. Tu jefe te las asigna.</div>}
+            {!cargadas && error && <div className="vacio" role="alert">{error}</div>}
             {progs.map(p => {
               const e = p.empresa_id ? empresas.get(p.empresa_id) : undefined; const toca = !noMeToca.has(p.id)
               return (
@@ -94,7 +99,7 @@ export function Bienvenida({ persona, rol, areaId, areaNombre, empresas, listo, 
               )
             })}
           </div>
-          <div className="fila-botones" style={{ justifyContent: 'space-between' }}><button className="btn btn-silencioso" onClick={() => repaso ? listo() : setPaso(0)}>{repaso ? 'Cancelar' : 'Volver'}</button><button className="btn btn-primario" onClick={() => setPaso(2)}>Seguir</button></div>
+          <div className="fila-botones" style={{ justifyContent: 'space-between' }}><button className="btn btn-silencioso" onClick={() => repaso ? listo() : setPaso(0)}>{repaso ? 'Cancelar' : 'Volver'}</button><button className="btn btn-primario" disabled={!cargadas} onClick={() => setPaso(2)}>Seguir</button></div>
         </>)}
         {paso === 2 && (<>
           <h1>{repaso ? 'Listo' : 'Listo para arrancar'}</h1>

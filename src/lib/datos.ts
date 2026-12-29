@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { useSesion } from './sesion'
 import type { Paso, Tarea, Tiempo } from './tipos'
@@ -7,6 +7,29 @@ import { hoyISO } from './fechas'
 const CAMPOS_TAREA = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre, mes_trabajo_id, mes_trabajo_nombre'
 
 export interface Avance { hechos: number; total: number }
+
+/** La API devuelve como mucho 1000 filas por consulta (y corta sin avisar). Con todo el sector cargado,
+ *  el jefe ve más de 1000 tareas y muchos más pasos: se leen en páginas hasta traer todo. */
+export const PAGINA = 1000
+type Resp = PromiseLike<{ data: unknown[] | null; error: unknown }>
+export async function todasLasFilas<T>(armar: (desde: number, hasta: number) => Resp): Promise<{ data: T[]; error: unknown }> {
+  const filas: T[] = []
+  for (let desde = 0; ; desde += PAGINA) {
+    const { data, error } = await armar(desde, desde + PAGINA - 1)
+    if (error) return { data: filas, error }
+    const d = (data ?? []) as T[]
+    filas.push(...d)
+    if (d.length < PAGINA) return { data: filas, error: null }
+  }
+}
+/** Consultas por lista de ids: una dirección con miles de ids es demasiado larga para la API. Se parte en lotes. */
+export const LOTE_IDS = 150
+export async function porLotes<T>(ids: string[], armar: (lote: string[], desde: number, hasta: number) => Resp): Promise<{ data: T[]; error: unknown }> {
+  const lotes: string[][] = []
+  for (let i = 0; i < ids.length; i += LOTE_IDS) lotes.push(ids.slice(i, i + LOTE_IDS))
+  const res = await Promise.all(lotes.map(l => todasLasFilas<T>((d, h) => armar(l, d, h))))
+  return { data: res.flatMap(r => r.data), error: res.find(r => r.error)?.error ?? null }
+}
 
 /** A quién cubro hoy: por ausencia (toda su cartera) o por traspaso (toda o una tarea).
  *  Es lo mismo que la base usa para dejarme ver y trabajar esas tareas. */
@@ -43,27 +66,37 @@ export function useTareas({ soloMias }: { soloMias: boolean }) {
   const [avance, setAvance] = useState<Map<string, Avance>>(new Map())
   const [cronometro, setCronometro] = useState<(Tiempo & { tarea_nombre: string }) | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const vuelta = useRef(0)
 
   const cargar = useCallback(async () => {
+    // Si llega una respuesta vieja (por ejemplo, al pasar de "Mías" a "Todo el área"), no pisa a la nueva.
+    const esta = ++vuelta.current
     const ids = periodos.map(p => p.id)
     if (ids.length === 0) { setTareas([]); return }
-    let q = supabase.from('tareas_con_mes').select(CAMPOS_TAREA).in('periodo_id', ids).neq('estado', 'anulada')
+    let filtroMias: string | null = null
     if (soloMias) {
       const c = await leerCubiertos(persona.id).catch(() => ({ personas: [], programaciones: [] } as Cubiertos))
       const partes = [`responsable_id.in.(${[persona.id, ...c.personas].join(',')})`]
       if (c.programaciones.length) partes.push(`programacion_id.in.(${c.programaciones.join(',')})`)
-      q = q.or(partes.join(','))
+      filtroMias = partes.join(',')
     }
     const [{ data, error }, { data: t }] = await Promise.all([
-      q.order('nombre'),
+      todasLasFilas<Tarea>((desde, hasta) => {
+        let q = supabase.from('tareas_con_mes').select(CAMPOS_TAREA).in('periodo_id', ids).neq('estado', 'anulada')
+        if (filtroMias) q = q.or(filtroMias)
+        return q.order('nombre').order('id').range(desde, hasta)
+      }),
       supabase.from('tiempos').select('id, tarea_id, persona_id, inicio, fin, tareas(nombre)').eq('persona_id', persona.id).is('fin', null).maybeSingle(),
     ])
+    if (esta !== vuelta.current) return
     if (error) { setError(error); return }
-    const lista = (data ?? []) as Tarea[]
+    const lista = data
     const mapa = new Map<string, Avance>()
     if (lista.length) {
-      const { data: pasos } = await supabase.from('tareas_pasos').select('tarea_id, hecho').in('tarea_id', lista.map(x => x.id))
-      for (const p of (pasos ?? []) as Pick<Paso, 'tarea_id' | 'hecho'>[]) {
+      const { data: pasos } = await porLotes<Pick<Paso, 'tarea_id' | 'hecho'>>(lista.map(x => x.id),
+        (lote, desde, hasta) => supabase.from('tareas_pasos').select('tarea_id, hecho').in('tarea_id', lote).order('id').range(desde, hasta))
+      if (esta !== vuelta.current) return
+      for (const p of pasos) {
         const a = mapa.get(p.tarea_id) ?? { hechos: 0, total: 0 }
         a.total++; if (p.hecho) a.hechos++; mapa.set(p.tarea_id, a)
       }
@@ -106,8 +139,10 @@ export function useMiembros() {
   const { areaId } = useSesion()
   const [m, setM] = useState<MiembroArea[]>([])
   useEffect(() => {
+    let vigente = true
     supabase.from('membresias').select('persona_id, rol, jefe_directo_id, personas!membresias_persona_id_fkey(nombre, correo)').eq('area_id', areaId).is('hasta', null)
-      .then(({ data }) => setM(((data ?? []) as unknown as MiembroArea[]).sort((a, b) => (a.personas?.nombre ?? '').localeCompare(b.personas?.nombre ?? '', 'es'))))
+      .then(({ data }) => vigente && setM(((data ?? []) as unknown as MiembroArea[]).sort((a, b) => (a.personas?.nombre ?? '').localeCompare(b.personas?.nombre ?? '', 'es'))))
+    return () => { vigente = false }
   }, [areaId])
   return m
 }
@@ -117,14 +152,18 @@ export function useMinutos(ids: string[]) {
   const clave = ids.join(',')
   useEffect(() => {
     if (!ids.length) { setMin(new Map()); return }
-    supabase.from('tiempos').select('tarea_id, inicio, fin').in('tarea_id', ids).then(({ data }) => {
+    let vigente = true
+    porLotes<{ tarea_id: string; inicio: string; fin: string | null }>(ids,
+      (lote, desde, hasta) => supabase.from('tiempos').select('tarea_id, inicio, fin').in('tarea_id', lote).order('id').range(desde, hasta)).then(({ data }) => {
+      if (!vigente) return
       const m = new Map<string, number>()
-      for (const t of (data ?? []) as { tarea_id: string; inicio: string; fin: string | null }[]) {
+      for (const t of data) {
         const ms = (t.fin ? new Date(t.fin).getTime() : Date.now()) - new Date(t.inicio).getTime()
         m.set(t.tarea_id, (m.get(t.tarea_id) ?? 0) + ms / 60000)
       }
       setMin(m)
     })
+    return () => { vigente = false }
   }, [clave]) // eslint-disable-line react-hooks/exhaustive-deps
   return min
 }

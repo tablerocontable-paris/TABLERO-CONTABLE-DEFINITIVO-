@@ -26,9 +26,6 @@ export function cuandoVence(iso: string, hoy = hoyISO()): string {
   if (d <= 6) return `Vence el ${DIAS[aFecha(iso).getUTCDay()]}`
   return `Vence el ${fechaCorta(iso)}`
 }
-export function horaCorta(ts: string): string {
-  return new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit' }).format(new Date(ts))
-}
 export function fechaHora(ts: string): string {
   return new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(ts))
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
+import { useEnvio } from '../lib/envio'
 import type { Rol } from '../lib/tipos'
 import { Marco, type ItemNav } from './Marco'
 import { Avatar } from '../ui/piezas'
@@ -104,7 +105,7 @@ function VentanaAlta({ filas, dominios, esAdmin, cerrar, listo }: { filas: Fila[
   return (
     <Ventana titulo="Dar de alta" cerrar={cerrar}>
       <form onSubmit={guardar} style={{ display: 'grid', gap: 14 }}>
-        <label className="campo"><span className="campo-etiqueta">Nombre y apellido</span><input autoFocus value={nombre} onChange={e => setNombre(e.target.value)} /></label>
+        <label className="campo"><span className="campo-etiqueta">Nombre y apellido</span><input autoFocus value={nombre} maxLength={120} onChange={e => setNombre(e.target.value)} /></label>
         <label className="campo"><span className="campo-etiqueta">Correo de la empresa</span><input type="email" value={correo} onChange={e => setCorreo(e.target.value)} /></label>
         <SelectorRol valor={rol} cambiar={setRol} esAdmin={esAdmin} />
         <SelectorJefe filas={filas} valor={jefe} cambiar={setJefe} />
@@ -120,16 +121,15 @@ function VentanaCambio({ fila, filas, esAdmin, cerrar, listo }: { fila: Fila; fi
   const { areaId } = useSesion()
   const { avisar } = useAvisos()
   const [rol, setRol] = useState<Rol>(fila.rol); const [jefe, setJefe] = useState(fila.jefe_directo_id ?? '')
-  const [baja, setBaja] = useState(false); const [error, setError] = useState<string | null>(null); const [enviando, setEnviando] = useState(false)
+  const [baja, setBaja] = useState(false); const [error, setError] = useState<string | null>(null)
+  const [enviando, enviar] = useEnvio()
   async function guardar() {
     const { error } = await supabase.rpc('cambiar_membresia', { p_persona: fila.persona_id, p_area: areaId, p_rol: rol, p_jefe_directo: jefe || null })
     if (error) { setError(textoError(error)); return }
     avisar('Cambios guardados'); listo()
   }
   async function darDeBaja() {
-    setEnviando(true)
     const { data, error } = await supabase.rpc('dar_de_baja', { p_persona: fila.persona_id, p_area: areaId })
-    setEnviando(false)
     if (error) { setError(textoError(error)); return }
     avisar(`Baja lista: ${fila.personas?.nombre} ya no entra al área`); avisarCambioBajas(); listo()
     if (data) irBaja(data as string)
@@ -142,12 +142,12 @@ function VentanaCambio({ fila, filas, esAdmin, cerrar, listo }: { fila: Fila; fi
         {error && <p className="error" role="alert">{error}</p>}
         <div className="fila-botones" style={{ justifyContent: 'space-between' }}>
           <button className="btn btn-peligro btn-chico" onClick={() => setBaja(true)}>Dar de baja</button>
-          <span className="fila-botones"><button className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario" onClick={guardar}>Guardar</button></span>
+          <span className="fila-botones"><button className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario" disabled={enviando} onClick={() => enviar(guardar)}>Guardar</button></span>
         </div>
       </>) : (<>
         <p>{fila.personas?.nombre} deja de entrar al área desde hoy. Después te llevo a un panel con todo lo que tenía a cargo (tareas del mes, tareas mensuales, revisiones y personas a cargo) para repartirlo entre el equipo. Se avisa en la Bandeja a su jefe directo y a los jefes del área. El historial no se borra.</p>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="fila-botones"><button className="btn btn-silencioso" onClick={() => setBaja(false)}>Volver</button><button className="btn btn-primario" onClick={darDeBaja} disabled={enviando}>Dar de baja y repartir</button></div>
+        <div className="fila-botones"><button className="btn btn-silencioso" onClick={() => setBaja(false)}>Volver</button><button className="btn btn-primario" disabled={enviando} onClick={() => enviar(darDeBaja)}>Dar de baja y repartir</button></div>
       </>)}
     </Ventana>
   )

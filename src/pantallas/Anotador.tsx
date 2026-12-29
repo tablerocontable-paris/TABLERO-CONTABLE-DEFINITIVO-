@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Form
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
+import { useEnvio } from '../lib/envio'
 import { ir } from '../lib/ruta'
 import { fechaHora } from '../lib/fechas'
 import { Marco, type ItemNav } from './Marco'
@@ -18,6 +19,7 @@ export function Anotador({ items }: { items: (n: number) => ItemNav[] }) {
   const [texto, setTexto] = useState('')
   const [pasando, setPasando] = useState<Nota | null>(null)
   const ref = useRef<HTMLTextAreaElement>(null)
+  const [enviando, enviar] = useEnvio()
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('anotador').select('id, texto, tarea_id, creado_el').eq('persona_id', persona.id).order('creado_el', { ascending: false })
@@ -46,12 +48,12 @@ export function Anotador({ items }: { items: (n: number) => ItemNav[] }) {
   const pasadas = (notas ?? []).filter(n => n.tarea_id)
   return (
     <Marco items={items(0)} activo="anotador" seccion={areaNombre} titulo="Anotador">
-      <form className="anotador-caja entra-marcado" onSubmit={anotar}>
-        <textarea ref={ref} autoFocus rows={3} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Anotá lo que te pidieron, aunque sea al pasar."
-          onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) anotar() }} />
+      <form className="anotador-caja entra-marcado" onSubmit={e => { e.preventDefault(); void enviar(() => anotar()) }}>
+        <textarea ref={ref} autoFocus rows={3} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Anotá lo que te pidieron, aunque sea al pasar." maxLength={2000} aria-label="Nota"
+          onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void enviar(() => anotar()) } }} />
         <div className="fila-botones" style={{ justifyContent: 'space-between' }}>
           <span className="texto-3">Ctrl + Enter para guardar. Solo lo ves vos.</span>
-          <button className="btn btn-primario" disabled={!texto.trim()}>Anotar</button>
+          <button className="btn btn-primario" disabled={!texto.trim() || enviando}>Anotar</button>
         </div>
       </form>
       <section className="seccion">

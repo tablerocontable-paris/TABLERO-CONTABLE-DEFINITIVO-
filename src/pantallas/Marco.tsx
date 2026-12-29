@@ -72,10 +72,10 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
         </header>
         <main className={`contenido ${aPantalla ? 'a-pantalla' : ''}`}>{children}</main>
       </div>
-      <nav className="pestañas" aria-label="Menú del celular">
+      <nav className="pestanas" aria-label="Menú del celular">
         {pestañas.map(i => (
           <button key={i.id} className={i.id === activo ? 'activo' : ''} onClick={() => ir(i.id)}><Icono n={i.icono} /><span>{i.id === 'anotador' ? 'Anotar' : i.texto}</span>
-            {!!i.contador && <span className="pestaña-contador">{i.contador}</span>}</button>
+            {!!i.contador && <span className="pestana-contador">{i.contador}</span>}</button>
         ))}
         <button className={mas ? 'activo' : ''} onClick={() => setMas(true)}><Icono n="menu" /><span>Más</span></button>
       </nav>
