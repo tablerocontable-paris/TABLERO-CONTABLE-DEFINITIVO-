@@ -10,7 +10,8 @@ export function clienteFalso(f: Falso) {
     let filas = [...(f.tablas[tabla] ?? [])]
     let uno = false
     const q = {
-      select: () => q, order: () => q, limit: () => q, range: () => q, neq: () => q, filter: () => q, ilike: () => q,
+      select: () => q, order: () => q, limit: () => q,
+      range: (desde: number, hasta: number) => { filas = filas.slice(desde, hasta + 1); return q }, neq: () => q, filter: () => q, ilike: () => q,
       or: (s: string) => { f.llamadas.push({ fn: `or:${tabla}`, args: s }); return q },
       eq: (c: string, v: unknown) => { filas = filas.filter(x => x[c] === v); return q },
       is: (c: string, v: unknown) => { filas = filas.filter(x => (x[c] ?? null) === v); return q },

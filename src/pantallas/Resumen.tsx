@@ -14,7 +14,7 @@ export function Resumen({ items }: { items: (n: number) => ItemNav[] }) {
   // Del mes = las que pertenecen a este mes. Las que vienen sin terminar de un mes anterior cuentan para su mes.
   const delMes = (tareas ?? []).filter(t => t.mes_trabajo_id === p?.id && t.estado !== 'anulada')
   const anteriores = (tareas ?? []).filter(t => t.mes_trabajo_id !== p?.id && !['terminada', 'anulada'].includes(t.estado))
-  const minutos = useMinutos(delMes.map(t => t.id))
+  const minutos = useMinutos(delMes)
   const porEmpresa = useMemo(() => empresas.map(e => {
     const ts = delMes.filter(t => t.empresa_id === e.id)
     return { e, total: ts.length, hechas: ts.filter(t => t.estado === 'terminada').length, curso: ts.filter(t => t.estado === 'en_curso').length,

@@ -1,7 +1,7 @@
 -- 0016 · Baja de una persona: aviso y reparto de su trabajo (29/12/2026)
 -- Pedido de vale: "si se va una persona, se debe marcar una notificación, que llegue un mail y que
 -- mi jefe tenga el panel de una forma intuitiva con las tareas para poder asignarlas entre el resto".
--- Pruebas en supabase/tests/04_pruebas_baja_y_reparto.sql.
+-- Pruebas en supabase/tests/05_pruebas_baja_y_reparto.sql.
 --  1. Dar de baja deja registrada la baja (tabla bajas) y avisa en la Bandeja al jefe directo de la
 --     persona y a los jefes del área, con lo que quedó para repartir.
 --  2. Lo que tenía a cargo en el área (tareas abiertas de los meses abiertos, tareas mensuales,

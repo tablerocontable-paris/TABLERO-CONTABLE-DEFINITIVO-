@@ -12,4 +12,5 @@ done
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/01_pruebas_seguridad_y_cierre.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/02_pruebas_auditoria_backend.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/03_pruebas_base_de_datos.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/04_pruebas_baja_y_reparto.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/04_pruebas_validaciones_api.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/05_pruebas_baja_y_reparto.sql
