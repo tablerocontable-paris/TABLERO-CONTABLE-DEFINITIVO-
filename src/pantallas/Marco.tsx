@@ -10,6 +10,7 @@ import { NuevaTarea } from './NuevaTarea'
 import { ENTORNO } from '../config'
 import { useTema, type Tema } from '../lib/tema'
 import { useAtraparFoco } from '../ui/foco'
+import { supabase } from '../lib/supabase'
 
 export interface ItemNav { id: string; texto: string; icono: NombreIcono; contador?: number; solo?: ('jefe' | 'supervisor' | 'empleado')[]; grupo?: string }
 
@@ -29,8 +30,10 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
     const f = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setBuscando(true) } }
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
   }, [])
+  const bajasPendientes = useBajasPendientes(rol === 'jefe' || persona.es_admin ? areaId : null)
   const visibles = items.filter(i => !i.solo || i.solo.includes(rol))
     .map(i => i.grupo === 'Jefe' && rol !== 'jefe' ? { ...i, grupo: 'Mes' } : i)
+    .map(i => (i.id === 'bajas' ? { ...i, contador: bajasPendientes } : i))
   const grupos = [...new Set(visibles.map(i => i.grupo ?? ''))]
   const pestañas = ['hoy', rol === 'jefe' ? 'resumen' : 'tablero', 'anotador', 'bandeja'].map(id => visibles.find(i => i.id === id)).filter(Boolean) as ItemNav[]
 
@@ -160,6 +163,28 @@ function ElegirTema() {
       {op.map(o => <button key={o.t} role="radio" aria-checked={tema === o.t} className={tema === o.t ? 'activo' : ''} onClick={() => setTema(o.t)} title={o.texto}><Icono n={o.icono} t={15} /><span>{o.texto}</span></button>)}
     </div>
   )
+}
+
+/** Bajas con tareas sin repartir (solo jefe). Se guarda un minuto y se vuelve a leer cuando cambia algo de una baja. */
+let memoBajas: { area: string; n: number; cuando: number } | null = null
+export function avisarCambioBajas() { memoBajas = null; dispatchEvent(new Event('tablero:bajas')) }
+function useBajasPendientes(areaId: string | null) {
+  const [n, setN] = useState(() => (memoBajas && memoBajas.area === areaId ? memoBajas.n : 0))
+  useEffect(() => {
+    if (!areaId) { setN(0); return }
+    let vivo = true
+    const leer = () => {
+      if (memoBajas && memoBajas.area === areaId && Date.now() - memoBajas.cuando < 60000) { setN(memoBajas.n); return }
+      supabase.rpc('bajas_del_area', { p_area: areaId }).then(({ data, error }) => {
+        if (error || !vivo) return
+        const cuenta = ((data ?? []) as { pendientes: number }[]).filter(b => b.pendientes > 0).length
+        memoBajas = { area: areaId, n: cuenta, cuando: Date.now() }; setN(cuenta)
+      })
+    }
+    leer(); addEventListener('tablero:bajas', leer)
+    return () => { vivo = false; removeEventListener('tablero:bajas', leer) }
+  }, [areaId])
+  return n
 }
 
 function useCerrarAfuera<T extends HTMLElement>(activo: boolean, cerrar: () => void) {

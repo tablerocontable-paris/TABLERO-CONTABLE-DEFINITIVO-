@@ -7,6 +7,8 @@ import { Marco, type ItemNav } from './Marco'
 import { Avatar } from '../ui/piezas'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
+import { irBaja } from '../lib/ruta'
+import { avisarCambioBajas } from './Marco'
 
 interface Fila { persona_id: string; rol: Rol; jefe_directo_id: string | null; desde: string; personas: { nombre: string; correo: string; activa: boolean; auth_user_id: string | null } | null }
 const ROLES: { id: Rol; texto: string; ayuda: string }[] = [
@@ -118,16 +120,19 @@ function VentanaCambio({ fila, filas, esAdmin, cerrar, listo }: { fila: Fila; fi
   const { areaId } = useSesion()
   const { avisar } = useAvisos()
   const [rol, setRol] = useState<Rol>(fila.rol); const [jefe, setJefe] = useState(fila.jefe_directo_id ?? '')
-  const [baja, setBaja] = useState(false); const [error, setError] = useState<string | null>(null)
+  const [baja, setBaja] = useState(false); const [error, setError] = useState<string | null>(null); const [enviando, setEnviando] = useState(false)
   async function guardar() {
     const { error } = await supabase.rpc('cambiar_membresia', { p_persona: fila.persona_id, p_area: areaId, p_rol: rol, p_jefe_directo: jefe || null })
     if (error) { setError(textoError(error)); return }
     avisar('Cambios guardados'); listo()
   }
   async function darDeBaja() {
-    const { error } = await supabase.rpc('dar_de_baja', { p_persona: fila.persona_id, p_area: areaId })
+    setEnviando(true)
+    const { data, error } = await supabase.rpc('dar_de_baja', { p_persona: fila.persona_id, p_area: areaId })
+    setEnviando(false)
     if (error) { setError(textoError(error)); return }
-    avisar(`Baja lista: ${fila.personas?.nombre} ya no entra al área`); listo()
+    avisar(`Baja lista: ${fila.personas?.nombre} ya no entra al área`); avisarCambioBajas(); listo()
+    if (data) irBaja(data as string)
   }
   return (
     <Ventana titulo={fila.personas?.nombre ?? 'Persona'} cerrar={cerrar}>
@@ -140,9 +145,9 @@ function VentanaCambio({ fila, filas, esAdmin, cerrar, listo }: { fila: Fila; fi
           <span className="fila-botones"><button className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario" onClick={guardar}>Guardar</button></span>
         </div>
       </>) : (<>
-        <p>{fila.personas?.nombre} deja de entrar al área desde hoy. Sus tareas quedan donde están: reasignalas o traspasá su cartera antes. El historial no se borra.</p>
+        <p>{fila.personas?.nombre} deja de entrar al área desde hoy. Después te llevo a un panel con todo lo que tenía a cargo (tareas del mes, tareas mensuales, revisiones y personas a cargo) para repartirlo entre el equipo. Se avisa en la Bandeja a su jefe directo y a los jefes del área. El historial no se borra.</p>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="fila-botones"><button className="btn btn-silencioso" onClick={() => setBaja(false)}>Volver</button><button className="btn btn-primario" onClick={darDeBaja}>Dar de baja</button></div>
+        <div className="fila-botones"><button className="btn btn-silencioso" onClick={() => setBaja(false)}>Volver</button><button className="btn btn-primario" onClick={darDeBaja} disabled={enviando}>Dar de baja y repartir</button></div>
       </>)}
     </Ventana>
   )

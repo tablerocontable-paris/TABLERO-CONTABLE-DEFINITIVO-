@@ -17,6 +17,7 @@ import { Ausencias } from './pantallas/Ausencias'
 import { Accesos } from './pantallas/Accesos'
 import { Catalogo } from './pantallas/Catalogo'
 import { Mejoras } from './pantallas/Mejoras'
+import { Bajas } from './pantallas/Bajas'
 import type { ItemNav } from './pantallas/Marco'
 import { Resguardo } from './ui/Resguardo'
 
@@ -32,6 +33,7 @@ function items(contadorHoy: number): ItemNav[] {
     { id: 'ausencias', texto: 'Ausencias y traspasos', icono: 'historial', grupo: 'Equipo' },
     { id: 'resumen', texto: 'Resumen', icono: 'tablero', solo: ['jefe'], grupo: 'Jefe' },
     { id: 'carga', texto: 'Carga de trabajo', icono: 'historial', solo: ['jefe'], grupo: 'Jefe' },
+    { id: 'bajas', texto: 'Bajas', icono: 'persona', solo: ['jefe'], grupo: 'Jefe' },
     { id: 'cierre', texto: 'Cierre', icono: 'cierre', grupo: 'Jefe' },
     { id: 'catalogo', texto: 'Catálogo e instructivos', icono: 'ayuda', grupo: 'Área' },
     { id: 'accesos', texto: 'Accesos', icono: 'copiar', grupo: 'Área' },
@@ -54,6 +56,7 @@ function Pantallas() {
     case 'catalogo': return <Catalogo items={items} />
     case 'mejoras': return <Mejoras items={items} />
     case 'admin': return <Administracion items={items} />
+    case 'bajas': return <Bajas items={items} bajaAbierta={ruta.baja} />
     case 'cierre': return <Cierre items={items} />
     case 'anotador': return <Anotador items={items} />
     case 'tablero': return <Tablero items={items} tareaAbierta={ruta.tarea} />
