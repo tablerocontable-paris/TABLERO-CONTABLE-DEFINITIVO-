@@ -3,6 +3,7 @@ import { useSesion } from '../lib/sesion'
 import { useMiembros } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
+import { useEnvio } from '../lib/envio'
 import { diasEntre, fechaConAnio, fechaCorta, hoyISO } from '../lib/fechas'
 import { errorRango } from '../lib/texto'
 import { Marco, type ItemNav } from './Marco'
@@ -72,6 +73,7 @@ function VentanaCarga({ tipo, miembros, cerrar, listo }: { tipo: 'ausencia' | 't
   const { persona } = useSesion()
   const [de, setDe] = useState(''); const [a, setA] = useState(''); const [desde, setDesde] = useState(hoyISO()); const [hasta, setHasta] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [enviando, enviar] = useEnvio()
   async function guardar(e: FormEvent) {
     e.preventDefault()
     if (!de || !a || de === a) { setError('Elegí dos personas distintas.'); return }
@@ -87,7 +89,7 @@ function VentanaCarga({ tipo, miembros, cerrar, listo }: { tipo: 'ausencia' | 't
     <label className="campo"><span className="campo-etiqueta">{et}</span><select value={v} onChange={e => f(e.target.value)}><option value="">Elegí</option>{miembros.map(m => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></label>)
   return (
     <Ventana titulo={tipo === 'ausencia' ? 'Cargar ausencia' : 'Traspasar cartera'} cerrar={cerrar}>
-      <form onSubmit={guardar} style={{ display: 'grid', gap: 14 }}>
+      <form onSubmit={e => { e.preventDefault(); void enviar(() => guardar(e)) }} style={{ display: 'grid', gap: 14 }}>
         {sel(de, setDe, tipo === 'ausencia' ? 'Quién falta' : 'De')}
         {sel(a, setA, tipo === 'ausencia' ? 'Quién lo reemplaza' : 'A')}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -96,7 +98,7 @@ function VentanaCarga({ tipo, miembros, cerrar, listo }: { tipo: 'ausencia' | 't
         </div>
         {tipo === 'ausencia' && <p className="texto-3">No se guarda el motivo.</p>}
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario">Guardar</button></div>
+        <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar'}</button></div>
       </form>
     </Ventana>
   )

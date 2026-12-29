@@ -1,8 +1,51 @@
 import { createClient } from '@supabase/supabase-js'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../config'
 
+/** Motivo por el que se cerró la sesión sola (lo muestra el ingreso una vez). */
+export const MOTIVO_SALIDA = 'tablero.motivoSalida'
+
+let renovando: Promise<string | null> | null = null
+/** Renueva el acceso una sola vez aunque fallen varias consultas juntas. Devuelve el token nuevo o null. */
+function renovar(): Promise<string | null> {
+  renovando ??= supabase.auth.refreshSession()
+    .then(({ data }) => data.session?.access_token ?? null)
+    .catch(() => null)
+    .finally(() => { renovando = null })
+  return renovando
+}
+
+const espera = (ms: number) => new Promise(r => setTimeout(r, ms))
+
+/** Cómo habla la pantalla con la base:
+ *  - Lecturas (GET): si se corta la red, reintenta una vez antes de mostrar el error.
+ *  - Acceso vencido (401) en datos o funciones: renueva el acceso y repite una vez (con 401 la base no hizo nada,
+ *    así que repetir no duplica). Si no se puede renovar, cierra la sesión y el ingreso explica por qué.
+ *  - Una función (POST) que se corta por la red no se repite: pudo haber llegado y no hay que hacerla dos veces. */
+export async function fetchTablero(entrada: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : entrada.url
+  const metodo = (init?.method ?? (entrada instanceof Request ? entrada.method : 'GET')).toUpperCase()
+  const esDatos = url.includes('/rest/v1/')
+  let r: Response
+  try { r = await fetch(entrada, init) } catch (e) {
+    if (!esDatos || (metodo !== 'GET' && metodo !== 'HEAD')) throw e
+    await espera(700)
+    r = await fetch(entrada, init)
+  }
+  if (r.status !== 401 || !esDatos) return r
+  const token = await renovar()
+  if (!token) {
+    sessionStorage.setItem(MOTIVO_SALIDA, 'vencida')
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+    return r
+  }
+  const headers = new Headers(init?.headers ?? (entrada instanceof Request ? entrada.headers : undefined))
+  headers.set('Authorization', `Bearer ${token}`)
+  return fetch(entrada, { ...init, headers })
+}
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+  global: { fetch: fetchTablero },
 })
 
 /** Convierte el error de la base en un texto para mostrar. Las funciones de la base ya hablan en castellano. */
@@ -10,7 +53,8 @@ export function textoError(e: unknown): string {
   if (!e) return 'Algo salió mal.'
   if (typeof e === 'string') return e
   const m = (e as { message?: string }).message
-  if (m && /Failed to fetch|NetworkError/i.test(m)) return 'No hay conexión. Probá de nuevo en un momento.'
-  if (m && /JWT expired/i.test(m)) return 'Tu sesión venció. Volvé a ingresar.'
+  if (m && /Failed to fetch|NetworkError|Load failed/i.test(m)) return 'No hay conexión. Probá de nuevo en un momento.'
+  if (m && /JWT expired|PGRST30[13]/i.test(m)) return 'Tu sesión venció. Volvé a ingresar.'
+  if (m && /^permission denied|row-level security/i.test(m)) return 'No tenés permiso para hacer esto.'
   return m || 'Algo salió mal.'
 }

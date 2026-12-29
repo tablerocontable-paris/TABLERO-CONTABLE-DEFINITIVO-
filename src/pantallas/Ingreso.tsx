@@ -1,12 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { supabase } from '../lib/supabase'
+import { MOTIVO_SALIDA, supabase } from '../lib/supabase'
 import { Logo } from '../ui/Logo'
 import { ENTORNO } from '../config'
 import { CampoClave } from '../ui/piezas'
 
 export const MARCA_PEDIR_CLAVE = 'tablero.pedirClave'
-/** Motivo por el que se cerró la sesión sola (se muestra una vez en el ingreso). */
-export const MOTIVO_SALIDA = 'tablero.motivoSalida'
+export { MOTIVO_SALIDA }
 
 function errorIngreso(m: string): string {
   if (/Invalid login credentials/i.test(m)) return 'El correo o la contraseña no coinciden. Si es tu primera vez o no la recordás, pedí un enlace.'
@@ -88,6 +87,7 @@ export function Ingreso() {
             <form onSubmit={entrar} noValidate>
               <h1>Ingresá al tablero</h1>
               {motivo === 'inactividad' && <p className="aviso-linea">Cerramos tu sesión porque pasaron 30 minutos sin usar el tablero. Volvé a entrar.</p>}
+              {motivo === 'vencida' && <p className="aviso-linea">Tu sesión venció y no se pudo renovar. Volvé a entrar: lo que ya guardaste está a salvo.</p>}
               <label className="campo"><span className="campo-etiqueta">Correo</span>
                 <input type="email" autoComplete="username" inputMode="email" value={correo} autoFocus={!correo}
                   onChange={e => setCorreo(e.target.value)} placeholder="nombre@parisautos.com.ar" /></label>

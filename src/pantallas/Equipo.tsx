@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useSesion } from '../lib/sesion'
 import { useTareas } from '../lib/datos'
 import { supabase } from '../lib/supabase'
@@ -53,7 +53,9 @@ export function Equipo({ items, tareaAbierta }: { items: (n: number) => ItemNav[
   const rama = (id: string): string[] => (hijos.get(id) ?? []).flatMap(h => [h.persona_id, ...rama(h.persona_id)])
   let indice = 0
 
-  function Nodo({ mb, nivel }: { mb: Miembro; nivel: number }) {
+  // Se arma con una función (no un componente adentro de otro): así React no vuelve a crear cada fila
+  // en cada cambio, y el foco y las animaciones no se pierden al abrir a una persona.
+  function nodo(mb: Miembro, nivel: number) {
     const { ts, ab, venc, puntos } = cuentas(mb.persona_id)
     const esta = abierto === mb.persona_id
     const aCargo = hijos.get(mb.persona_id) ?? []
@@ -61,7 +63,7 @@ export function Equipo({ items, tareaAbierta }: { items: (n: number) => ItemNav[
     const vencEquipo = equipo.reduce((s, c) => s + c.venc, 0)
     const i = indice++
     return (
-      <>
+      <Fragment key={mb.persona_id}>
         <div style={{ '--i': i, '--nivel': nivel } as CSSProperties} className={`nodo-equipo ${nivel > 0 ? 'con-guia' : ''}`}>
           <button className="fila fila-equipo" onClick={() => setAbierto(esta ? null : mb.persona_id)} aria-expanded={esta}>
             <span className="persona"><Avatar nombre={mb.personas?.nombre ?? '?'} />
@@ -78,7 +80,7 @@ export function Equipo({ items, tareaAbierta }: { items: (n: number) => ItemNav[
           </button>
           {esta && (
             <div className="equipo-detalle entra-medio">
-              {ab.length === 0 ? <span className="texto-3">No tiene tareas abiertas.</span> : ab.sort((a, b) => (a.vence_el ?? '9').localeCompare(b.vence_el ?? '9')).map(t => {
+              {ab.length === 0 ? <span className="texto-3">No tiene tareas abiertas.</span> : [...ab].sort((a, b) => (a.vence_el ?? '9').localeCompare(b.vence_el ?? '9')).map(t => {
                 const e = t.empresa_id ? empresaPorId.get(t.empresa_id) : undefined
                 return (
                   <button key={t.id} className="equipo-tarea" onClick={() => ir('equipo', t.id)}>
@@ -92,8 +94,8 @@ export function Equipo({ items, tareaAbierta }: { items: (n: number) => ItemNav[
             </div>
           )}
         </div>
-        {nivel < 4 && aCargo.map(h => <Nodo key={h.persona_id} mb={h} nivel={nivel + 1} />)}
-      </>
+        {nivel < 4 && aCargo.map(h => nodo(h, nivel + 1))}
+      </Fragment>
     )
   }
 
@@ -104,7 +106,7 @@ export function Equipo({ items, tareaAbierta }: { items: (n: number) => ItemNav[
           <div className="fila fila-equipo encabezado-tabla" aria-hidden="true">
             <span>Persona</span><span>Pendientes</span><span>En curso</span><span>Esperando</span><span>Vencidas</span><span>Terminadas</span><span>Carga</span><span />
           </div>
-          {raices.map(mb => <Nodo key={mb.persona_id} mb={mb} nivel={0} />)}
+          {raices.map(mb => nodo(mb, 0))}
           {rol !== 'jefe' && raices.length > 0 && !hijos.has(raices[0]!.persona_id) && <div className="vacio">Todavía no tenés personas a cargo. Las asigna tu jefe en Administración.</div>}
         </div>
       )}

@@ -1,7 +1,7 @@
 /** Supabase simulado para las pruebas de pantalla: cada tabla devuelve las filas que le cargues,
  *  filtradas por los eq/in/lte/gte más comunes. Las funciones (rpc) quedan anotadas en `llamadas`. */
 type Fila = Record<string, unknown>
-export interface Falso { tablas: Record<string, Fila[]>; llamadas: { fn: string; args: unknown }[] }
+export interface Falso { tablas: Record<string, Fila[]>; llamadas: { fn: string; args: unknown }[]; errores?: Record<string, unknown> }
 export function crearFalso(tablas: Record<string, Fila[]> = {}): Falso { return { tablas, llamadas: [] } }
 
 export function clienteFalso(f: Falso) {
@@ -9,7 +9,7 @@ export function clienteFalso(f: Falso) {
     let filas = [...(f.tablas[tabla] ?? [])]
     let uno = false
     const q = {
-      select: () => q, order: () => q, limit: () => q, neq: () => q, filter: () => q, ilike: () => q,
+      select: () => q, order: () => q, limit: () => q, range: () => q, neq: () => q, filter: () => q, ilike: () => q,
       or: (s: string) => { f.llamadas.push({ fn: `or:${tabla}`, args: s }); return q },
       eq: (c: string, v: unknown) => { filas = filas.filter(x => x[c] === v); return q },
       is: (c: string, v: unknown) => { filas = filas.filter(x => (x[c] ?? null) === v); return q },
@@ -19,7 +19,7 @@ export function clienteFalso(f: Falso) {
       maybeSingle: () => { uno = true; return q },
       single: () => { uno = true; return q },
       insert: () => q, update: () => q, delete: () => q, upsert: () => q,
-      then: (ok: (r: { data: unknown; error: null }) => unknown) => Promise.resolve({ data: uno ? filas[0] ?? null : filas, error: null }).then(ok),
+      then: (ok: (r: { data: unknown; error: unknown }) => unknown) => Promise.resolve(f.errores?.[tabla] ? { data: null, error: f.errores[tabla] } : { data: uno ? filas[0] ?? null : filas, error: null }).then(ok),
     }
     return q
   }

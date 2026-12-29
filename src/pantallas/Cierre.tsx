@@ -25,7 +25,8 @@ export function Cierre({ items }: { items: (n: number) => ItemNav[] }) {
 
   const cargar = useCallback(async () => {
     if (!periodo) return
-    const { data } = await supabase.from('cierres_empresa').select('empresa_id, fecha_estimada, fecha_real').eq('periodo_id', periodo.id)
+    const { data, error } = await supabase.from('cierres_empresa').select('empresa_id, fecha_estimada, fecha_real').eq('periodo_id', periodo.id)
+    if (error) { avisar(`No se pudieron leer las fechas de cierre: ${textoError(error)}`, 'error'); return }
     setCierres(new Map(((data ?? []) as CierreEmpresa[]).map(c => [c.empresa_id, c])))
   }, [periodo?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { cargar() }, [cargar])
