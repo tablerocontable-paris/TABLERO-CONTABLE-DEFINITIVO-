@@ -1,0 +1,89 @@
+name: Auditoría mensual
+
+# El día 1 de cada mes (9 de la mañana de Argentina) abre un aviso (issue) "Auditoría mensual: <mes>" con lo que
+# se revisa solo (paquetes con fallas de seguridad, paquetes atrasados, avisos abiertos) y la lista de lo que
+# revisa una persona. Cada tres meses suma la revisión trimestral. Se tilda en el mismo aviso y se cierra.
+# El calendario completo está en MANTENIMIENTO.md.
+on:
+  schedule:
+    - cron: '0 12 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  auditoria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Revisión automática
+        run: |
+          {
+            echo "### Paquetes con fallas de seguridad"
+            if npm audit --omit=dev --audit-level=low > /tmp/audit.txt 2>&1; then
+              echo "Ninguna en los paquetes que usa la página."
+            else
+              echo "**Hay fallas en paquetes que usa la página:**"; echo '```'; tail -n 30 /tmp/audit.txt; echo '```'
+            fi
+            npm audit --json > /tmp/audit-todo.json 2>/dev/null || true
+            echo "Herramientas de armado y pruebas: $(jq -r '.metadata.vulnerabilities | "\(.critical) críticas, \(.high) altas, \(.moderate) moderadas, \(.low) bajas"' /tmp/audit-todo.json)."
+            echo
+            echo "### Paquetes atrasados"
+            npm outdated --json > /tmp/atrasados.json 2>/dev/null || true
+            n=$(jq 'length' /tmp/atrasados.json)
+            if [ "$n" = 0 ]; then echo "Ninguno."; else
+              echo "$n paquetes tienen una versión más nueva (Dependabot abre los PR los lunes):"
+              jq -r 'to_entries[] | "- \(.key): \(.value.current) → \(.value.latest)"' /tmp/atrasados.json
+            fi
+            echo
+            echo "### Avisos y PR abiertos"
+            echo "- Avisos de caída abiertos: $(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'Caído in:title' --json number --jq length)"
+            echo "- PR abiertos: $(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number --jq length) (de Dependabot: $(gh pr list --repo "$GITHUB_REPOSITORY" --state open --author 'app/dependabot' --json number --jq length))"
+            echo "- Node de la página: $(cat .node-version) (fin de soporte: ver https://nodejs.org/en/about/previous-releases)"
+          } > /tmp/automatico.md
+          cat /tmp/automatico.md >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Abrir el aviso del mes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          meses=(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
+          m=$(TZ=America/Argentina/Buenos_Aires date +%-m); a=$(TZ=America/Argentina/Buenos_Aires date +%Y)
+          titulo="Auditoría mensual: ${meses[$((m-1))]} $a"
+          if gh issue list --repo "$GITHUB_REPOSITORY" --state all --search "\"$titulo\" in:title" --json title --jq ".[].title" | grep -qx "$titulo"; then
+            echo "Ya existe el aviso de este mes."; exit 0
+          fi
+          {
+            echo "Revisión de cada mes del tablero. Se tilda acá mismo y se cierra el aviso. Guía: [MANTENIMIENTO.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/MANTENIMIENTO.md#auditorías-periódicas)."
+            echo
+            echo "## Lo que se revisó solo"
+            cat /tmp/automatico.md
+            echo
+            echo "## Para revisar (administrador, unos 20 minutos)"
+            echo "- [ ] **Estado del sistema** (menú Área): sin alertas abiertas; mirar las fallas de la pantalla de los últimos 7 días."
+            echo "- [ ] **Revisión de accesos** (misma pantalla): administradores, jefes y supervisores son los que tienen que ser; dar de baja a quien ya no está; nadie dado de baja con cuenta; tablas sin seguridad y funciones sin sesión en 0."
+            echo "- [ ] **Respaldo**: en Drive, carpeta «Respaldos tablero (privado)», hay un archivo por día de los últimos 30."
+            echo "- [ ] **PR de Dependabot**: unir los que estén en verde; los que estén en rojo, pedir que se arreglen."
+            echo "- [ ] **Supabase** (Advisors > Security y Performance): sin avisos rojos nuevos."
+            echo "- [ ] **Espacio**: la base por debajo de 400 MB (Estado del sistema)."
+            echo "- [ ] **Monitoreo**: en Actions > Monitoreo las corridas están en verde y no quedó un aviso de caída abierto sin explicación."
+            if [ $((m % 3)) = 1 ]; then
+              echo
+              echo "## Revisión trimestral (este mes toca)"
+              echo "- [ ] **Recuperación**: restaurar una copia de Drive en una base de práctica y verificarla (supabase/RESPALDO.md). Anotar cuánto tardó."
+              echo "- [ ] **Plan ante incidentes**: leer INCIDENTES.md y corregir nombres, teléfonos o pasos que cambiaron."
+              echo "- [ ] **Cuentas del tablero** (GitHub, Cloudflare, Supabase, Google): verificación en dos pasos activa y quién más tiene acceso."
+              echo "- [ ] **Feriados y vencimientos**: cargados los del trimestre que viene."
+              echo "- [ ] **Paso a producción**: las migraciones de prueba y producción coinciden (PUBLICAR.md)."
+            fi
+          } > /tmp/aviso.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$titulo" --body-file /tmp/aviso.md

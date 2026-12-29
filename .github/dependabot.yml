@@ -1,0 +1,28 @@
+# Actualización de dependencias (Dependabot, gratis y sin cuentas nuevas).
+# Los lunes revisa los paquetes de la página y abre PR: las menores y parches juntas en uno, cada mayor por separado.
+# Cada PR pasa por las mismas pruebas que cualquier cambio (build, base-de-datos, migraciones) antes de poder unirse.
+# Una vez por mes revisa las acciones de GitHub. Cómo se atienden: MANTENIMIENTO.md.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Argentina/Buenos_Aires
+    open-pull-requests-limit: 5
+    groups:
+      menores-y-parches:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: Dependencias
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      acciones:
+        patterns: ['*']
+    commit-message:
+      prefix: Acciones
