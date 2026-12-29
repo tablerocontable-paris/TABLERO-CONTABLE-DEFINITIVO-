@@ -15,8 +15,19 @@
 
 Las copias con datos **nunca** van a este repositorio: es público.
 
-## Pendiente antes de producción: respaldo nocturno
+## Respaldo nocturno en Google Drive
 
-Falta elegir **dónde** se guarda la copia de cada noche. Tiene que ser un lugar privado; el repositorio público no sirve, ni siquiera con la copia cifrada.
+- **Dónde:** carpeta privada «Respaldos tablero (privado)» del Drive de la cuenta del tablero, sin compartir. Elegido por vale el 29/12/2026.
+- **Cómo:** `respaldo/google_drive_respaldo.gs` (Google Apps Script, en esa misma cuenta) llama todas las noches a las 03:00 de Argentina a la función `copia_de_respaldo()` de la base, guarda la copia comprimida (`respaldo-tablero-AAAA-MM-DD.json.gz`) y manda a la papelera las de más de 30 días. La copia va directo de Supabase a Drive: nunca pasa por GitHub.
+- **Quién puede sacar la copia:** solo la clave secreta del proyecto, que se guarda en las propiedades del Apps Script. Ningún usuario del tablero puede llamar a la función (prueba 10 de `tests/03_pruebas_base_de_datos.sql`).
+- **Tamaño hoy (prueba):** 1,2 MB sin comprimir, ~100 KB comprimida.
+- **Usuarios de ingreso:** solo id y correo, nunca contraseñas. En un proyecto nuevo cada persona entra con «Olvidé mi contraseña» y la base la vuelve a vincular por su correo.
+- **Probado (29/12/2026):** la salida de `copia_de_respaldo()` de prueba, comprimida igual que en Drive, se restauró en una base nueva: 36 tablas idénticas y ninguna referencia rota.
 
-Para restaurar en producción hacen falta también los usuarios de ingreso (`auth.users` y `auth.identities`), que la copia nocturna tiene que incluir.
+### Restaurar una copia de Drive
+
+1. Bajar el archivo `respaldo-tablero-AAAA-MM-DD.json.gz` de la carpeta.
+2. Armar una base vacía con `supabase/migrations` (o un proyecto nuevo de Supabase).
+3. `python3 supabase/respaldo/restaurar_copia.py respaldo-tablero-AAAA-MM-DD.json.gz restaurar.sql`
+4. `psql "$BASE_NUEVA" -v ON_ERROR_STOP=1 -f restaurar.sql`
+5. `psql "$BASE_NUEVA" -f supabase/respaldo/verificar_restauracion.sql` y después borrar `public._copia_original`.
