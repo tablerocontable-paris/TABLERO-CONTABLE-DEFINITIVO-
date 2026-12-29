@@ -15,7 +15,6 @@ const AMBIENTES: Record<string, Ambiente> = {
   '#12855A': { color: '#12855A', tinte: ld('#E6F5EE', '#0E2C21'), oscuro: ld('#0A3F2B', '#63D6A6'), sobre: '#FFFFFF' }, // Doral
   '#E8641C': { color: '#E8641C', tinte: ld('#FFF0E6', '#3D2113'), oscuro: ld('#8A3509', '#FFA672'), sobre: '#111214' }, // Fideicomiso
 }
-export const NEUTRO: Ambiente = { color: 'var(--tinta)', tinte: 'var(--hover)', oscuro: 'var(--tinta)', sobre: 'var(--blanco)' }
 const SIN_EMPRESA: Ambiente = { color: ld('#C9CBCF', '#4A4E55'), tinte: 'var(--hover)', oscuro: 'var(--grafito)', sobre: 'var(--blanco)' }
 export function ambiente(color: string | null | undefined): Ambiente {
   return (color && AMBIENTES[color.toUpperCase()]) || SIN_EMPRESA

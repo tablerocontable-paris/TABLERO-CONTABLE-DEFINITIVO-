@@ -3,6 +3,7 @@ import { useSesion } from '../lib/sesion'
 import { useMiembros } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
+import { useEnvio } from '../lib/envio'
 import { fechaHora } from '../lib/fechas'
 import { Marco, type ItemNav } from './Marco'
 import { Ventana } from '../ui/Ventana'
@@ -16,6 +17,7 @@ interface Acceso { id: string; sitio: string; direccion: string | null; usuario:
 export function Accesos({ items }: { items: (n: number) => ItemNav[] }) {
   const { areaNombre, rol, persona, empresaPorId } = useSesion()
   const { avisar } = useAvisos()
+  const [marcando, enviarMarca] = useEnvio()
   const miembros = useMiembros()
   const [lista, setLista] = useState<Acceso[] | null>(null)
   const [nuevo, setNuevo] = useState(false)
@@ -48,7 +50,7 @@ export function Accesos({ items }: { items: (n: number) => ItemNav[] }) {
               <div className="fila-botones">
                 {a.usuario && <button className="btn btn-silencioso btn-chico" onClick={async () => { if (await copiar(a.usuario!)) avisar('Usuario copiado'); else avisar('No se pudo copiar: copialo a mano.', 'error') }}><Icono n="copiar" t={14} />Usuario</button>}
                 {a.direccion && <a className="btn btn-silencioso btn-chico" href={a.direccion} target="_blank" rel="noopener noreferrer">Abrir sitio</a>}
-                {soyTitular && <button className="btn btn-secundario btn-chico" onClick={() => cambieClave(a)}>Cambié la clave</button>}
+                {soyTitular && <button className="btn btn-secundario btn-chico" disabled={marcando} onClick={() => enviarMarca(() => cambieClave(a))}>Cambié la clave</button>}
               </div>
             </div>
           )
@@ -63,6 +65,7 @@ function NuevoAcceso({ miembros, cerrar, listo }: { miembros: { id: string; nomb
   const { areaId, empresas } = useSesion()
   const [sitio, setSitio] = useState(''); const [dir, setDir] = useState(''); const [usuario, setUsuario] = useState(''); const [emp, setEmp] = useState('')
   const [tit, setTit] = useState<string[]>([]); const [error, setError] = useState<string | null>(null)
+  const [enviando, enviar] = useEnvio()
   async function guardar(e: FormEvent) {
     e.preventDefault()
     if (!sitio.trim()) { setError('Poné el nombre del sitio.'); return }
@@ -77,15 +80,15 @@ function NuevoAcceso({ miembros, cerrar, listo }: { miembros: { id: string; nomb
   }
   return (
     <Ventana titulo="Agregar acceso" cerrar={cerrar}>
-      <form onSubmit={guardar} style={{ display: 'grid', gap: 12 }}>
-        <label className="campo"><span className="campo-etiqueta">Sitio</span><input autoFocus value={sitio} onChange={e => setSitio(e.target.value)} /></label>
-        <label className="campo"><span className="campo-etiqueta">Dirección (opcional)</span><input value={dir} onChange={e => setDir(e.target.value)} placeholder="https://" /></label>
-        <label className="campo"><span className="campo-etiqueta">Usuario (nunca la clave)</span><input value={usuario} onChange={e => setUsuario(e.target.value)} autoComplete="off" /></label>
+      <form onSubmit={e => { e.preventDefault(); void enviar(() => guardar(e)) }} style={{ display: 'grid', gap: 12 }}>
+        <label className="campo"><span className="campo-etiqueta">Sitio</span><input autoFocus value={sitio} maxLength={120} onChange={e => setSitio(e.target.value)} /></label>
+        <label className="campo"><span className="campo-etiqueta">Dirección (opcional)</span><input value={dir} maxLength={500} inputMode="url" onChange={e => setDir(e.target.value)} placeholder="https://" /></label>
+        <label className="campo"><span className="campo-etiqueta">Usuario (nunca la clave)</span><input value={usuario} maxLength={120} onChange={e => setUsuario(e.target.value)} autoComplete="off" /></label>
         <label className="campo"><span className="campo-etiqueta">Empresa</span><select value={emp} onChange={e => setEmp(e.target.value)}><option value="">Todas / ninguna</option>{empresas.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
         <fieldset className="campo" style={{ border: 0, padding: 0 }}><span className="campo-etiqueta">Quién lo tiene</span>
           {miembros.map(m => <label key={m.id} style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={tit.includes(m.id)} onChange={e => setTit(e.target.checked ? [...tit, m.id] : tit.filter(x => x !== m.id))} />{m.nombre}</label>)}</fieldset>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario">Guardar</button></div>
+        <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar'}</button></div>
       </form>
     </Ventana>
   )

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
+import { useEnvio } from '../lib/envio'
 import { Marco, type ItemNav } from './Marco'
 import { Icono } from '../ui/Icono'
 import { SelectorPeso } from '../ui/piezas'
@@ -52,6 +53,7 @@ function Editor({ t, edita, alGuardar }: { t: TT; edita: boolean; alGuardar: () 
   const { avisar } = useAvisos()
   const [instr, setInstr] = useState(t.instructivo ?? ''); const [peso, setPeso] = useState(t.peso); const [min, setMin] = useState(t.minutos_estandar ? String(t.minutos_estandar) : ''); const [ruta, setRuta] = useState(t.ruta_papel ?? '')
   const [cero, setCero] = useState(t.permite_en_cero); const [doble, setDoble] = useState(t.doble_firma)
+  const [enviando, enviar] = useEnvio()
   const [pasos, setPasos] = useState([...t.tareas_tipo_pasos].sort((a, b) => a.orden - b.orden).map(p => p.texto))
   async function guardar() {
     const { error } = await supabase.from('tareas_tipo').update({ instructivo: instr.trim() || null, peso, minutos_estandar: Number(min) > 0 ? Number(min) : null, ruta_papel: ruta.trim() || null, permite_en_cero: cero, doble_firma: doble }).eq('id', t.id)
@@ -77,7 +79,7 @@ function Editor({ t, edita, alGuardar }: { t: TT; edita: boolean; alGuardar: () 
       <Casos t={t} edita={edita} />
       <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={cero} disabled={!edita} onChange={e => setCero(e.target.checked)} />Se puede terminar en cero (sin movimiento, con motivo)</label>
       <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={doble} disabled={!edita} onChange={e => setDoble(e.target.checked)} />Doble firma: alguien la revisa después de prepararla</label>
-      {edita && <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-primario" onClick={guardar}>Guardar definición</button></div>}
+      {edita && <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-primario" disabled={enviando} onClick={() => enviar(guardar)}>{enviando ? 'Guardando…' : 'Guardar definición'}</button></div>}
     </div>
   )
 }

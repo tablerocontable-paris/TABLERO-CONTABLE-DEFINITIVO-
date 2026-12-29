@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
+import { useEnvio } from '../lib/envio'
 import type { Rol } from '../lib/tipos'
 import { Marco, type ItemNav } from './Marco'
 import { Avatar } from '../ui/piezas'
@@ -102,7 +103,7 @@ function VentanaAlta({ filas, dominios, esAdmin, cerrar, listo }: { filas: Fila[
   return (
     <Ventana titulo="Dar de alta" cerrar={cerrar}>
       <form onSubmit={guardar} style={{ display: 'grid', gap: 14 }}>
-        <label className="campo"><span className="campo-etiqueta">Nombre y apellido</span><input autoFocus value={nombre} onChange={e => setNombre(e.target.value)} /></label>
+        <label className="campo"><span className="campo-etiqueta">Nombre y apellido</span><input autoFocus value={nombre} maxLength={120} onChange={e => setNombre(e.target.value)} /></label>
         <label className="campo"><span className="campo-etiqueta">Correo de la empresa</span><input type="email" value={correo} onChange={e => setCorreo(e.target.value)} /></label>
         <SelectorRol valor={rol} cambiar={setRol} esAdmin={esAdmin} />
         <SelectorJefe filas={filas} valor={jefe} cambiar={setJefe} />
@@ -119,6 +120,7 @@ function VentanaCambio({ fila, filas, esAdmin, cerrar, listo }: { fila: Fila; fi
   const { avisar } = useAvisos()
   const [rol, setRol] = useState<Rol>(fila.rol); const [jefe, setJefe] = useState(fila.jefe_directo_id ?? '')
   const [baja, setBaja] = useState(false); const [error, setError] = useState<string | null>(null)
+  const [enviando, enviar] = useEnvio()
   async function guardar() {
     const { error } = await supabase.rpc('cambiar_membresia', { p_persona: fila.persona_id, p_area: areaId, p_rol: rol, p_jefe_directo: jefe || null })
     if (error) { setError(textoError(error)); return }
@@ -137,12 +139,12 @@ function VentanaCambio({ fila, filas, esAdmin, cerrar, listo }: { fila: Fila; fi
         {error && <p className="error" role="alert">{error}</p>}
         <div className="fila-botones" style={{ justifyContent: 'space-between' }}>
           <button className="btn btn-peligro btn-chico" onClick={() => setBaja(true)}>Dar de baja</button>
-          <span className="fila-botones"><button className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario" onClick={guardar}>Guardar</button></span>
+          <span className="fila-botones"><button className="btn btn-silencioso" onClick={cerrar}>Cancelar</button><button className="btn btn-primario" disabled={enviando} onClick={() => enviar(guardar)}>Guardar</button></span>
         </div>
       </>) : (<>
         <p>{fila.personas?.nombre} deja de entrar al área desde hoy. Sus tareas quedan donde están: reasignalas o traspasá su cartera antes. El historial no se borra.</p>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="fila-botones"><button className="btn btn-silencioso" onClick={() => setBaja(false)}>Volver</button><button className="btn btn-primario" onClick={darDeBaja}>Dar de baja</button></div>
+        <div className="fila-botones"><button className="btn btn-silencioso" onClick={() => setBaja(false)}>Volver</button><button className="btn btn-primario" disabled={enviando} onClick={() => enviar(darDeBaja)}>Dar de baja</button></div>
       </>)}
     </Ventana>
   )

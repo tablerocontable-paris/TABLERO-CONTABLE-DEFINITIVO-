@@ -5,6 +5,7 @@ import { acciones, useCubro } from '../lib/datos'
 import { aImporte, copiar } from '../lib/texto'
 import { useAtraparFoco } from '../ui/foco'
 import { useAvisos } from '../lib/avisos'
+import { useEnvio } from '../lib/envio'
 import { ambiente, estadoVisible, mesAnterior, varsAmbiente } from '../lib/ambientes'
 import { cuandoVence, fechaHora, hoyISO } from '../lib/fechas'
 import type { Comentario, Conciliacion, Paso, Tarea } from '../lib/tipos'
@@ -24,6 +25,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   const [instructivo, setInstructivo] = useState<string | null>(null)
   const [conc, setConc] = useState<Conciliacion | null>(null)
   const [noExiste, setNoExiste] = useState(false)
+  const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [ventana, setVentana] = useState<null | 'cero' | 'esperar' | 'devolver' | 'reabrir' | 'revision'>(null)
   const [respaldo, setRespaldo] = useState<Paso | null>(null)
@@ -31,7 +33,9 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('tareas_con_mes').select(CAMPOS).eq('id', id).maybeSingle()
-    if (error || !data) { setNoExiste(true); return }
+    // Un corte de red no es "no existe": se avisa y se puede reintentar.
+    if (error) { setErrorCarga(textoError(error)); return }
+    if (!data) { setNoExiste(true); return }
     const tarea = data as Tarea
     const [p, c, k, i] = await Promise.all([
       supabase.from('tareas_pasos').select('id, tarea_id, orden, texto, es_control, pide_respaldo, hecho, hecho_el, ruta_respaldo').eq('tarea_id', id).order('orden'),
@@ -39,17 +43,22 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
       tarea.tipo === 'conciliacion' ? supabase.from('conciliaciones').select('tarea_id, saldo_libros, saldo_otra_fuente, diferencia, explicacion').eq('tarea_id', id).maybeSingle() : Promise.resolve({ data: null }),
       tarea.tarea_tipo_id ? supabase.from('tareas_tipo').select('instructivo').eq('id', tarea.tarea_tipo_id).maybeSingle() : Promise.resolve({ data: null }),
     ])
+    const fallo = [p, c, k, i].map(r => (r as { error?: unknown }).error).find(Boolean)
+    if (fallo) { setErrorCarga(`No se pudo leer toda la tarea (checklist, comentarios o instructivo): ${textoError(fallo)}`); return }
+    setErrorCarga(null)
     setT(tarea); setPasos((p.data ?? []) as Paso[]); setComentarios((c.data ?? []) as unknown as Comentario[])
     setConc((k.data as Conciliacion | null) ?? null); setInstructivo((i.data as { instructivo: string | null } | null)?.instructivo ?? null)
   }, [id])
 
-  useEffect(() => { setT(null); setNoExiste(false); cargar() }, [cargar])
+  useEffect(() => { setT(null); setNoExiste(false); setErrorCarga(null); cargar() }, [cargar])
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !ventana && !respaldo) cerrar() }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [cerrar, ventana, respaldo])
 
+  const enCurso = useRef(false)
   async function hacer(f: () => PromiseLike<{ error: unknown; data?: unknown }>, ok?: string, alTerminar?: (data: unknown) => void) {
-    setOcupado(true)
-    const { error, data } = await f()
-    setOcupado(false)
+    if (enCurso.current) return false // doble clic: la primera ya está en camino
+    enCurso.current = true; setOcupado(true)
+    const { error, data } = await f().then(r => r, e => ({ error: e, data: undefined }))
+    enCurso.current = false; setOcupado(false)
     if (error) { avisar(textoError(error), 'error'); return false }
     if (ok) avisar(ok)
     alTerminar?.(data)
@@ -57,6 +66,8 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
     return true
   }
 
+  if (errorCarga && !t) return <Panel cerrar={cerrar} saliendo={saliendo}><div className="panel-cuerpo"><div className="vacio" role="alert"><strong>No pudimos abrir la tarea.</strong><span>{errorCarga}</span>
+    <button className="btn btn-secundario btn-chico" onClick={() => { setErrorCarga(null); cargar() }}>Reintentar</button></div></div></Panel>
   if (noExiste) return <Panel cerrar={cerrar} saliendo={saliendo}><div className="panel-cuerpo"><div className="vacio"><strong>No encontramos esta tarea.</strong><span>Puede que no la tengas a cargo o que ya no exista.</span></div></div></Panel>
   if (!t) return <Panel cerrar={cerrar} saliendo={saliendo}><div className="panel-cuerpo" aria-busy="true"><span className="esq" style={{ width: '70%', height: 20 }} /><span className="esq" /><span className="esq" style={{ width: '50%' }} /></div></Panel>
 
@@ -235,7 +246,7 @@ function NuevoComentario({ tareaId, alAgregar }: { tareaId: string; alAgregar: (
   }
   return (
     <form onSubmit={enviar} style={{ display: 'grid', gap: 8 }}>
-      <textarea className="input" rows={2} placeholder="Escribí un comentario. No se puede editar ni borrar después." value={texto} onChange={e => setTexto(e.target.value)} />
+      <textarea className="input" rows={2} maxLength={2000} aria-label="Comentario" placeholder="Escribí un comentario. No se puede editar ni borrar después." value={texto} onChange={e => setTexto(e.target.value)} />
       <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-secundario btn-chico" disabled={enviando || !texto.trim()}>Comentar</button></div>
     </form>
   )
@@ -275,7 +286,7 @@ export function VentanaTexto({ titulo, etiqueta, ayuda, boton, minimo, cerrar, e
   return (
     <Ventana titulo={titulo} cerrar={cerrar}>
       <form onSubmit={e => { e.preventDefault(); if (v.trim().length >= minimo) enviar(v.trim()) }} style={{ display: 'grid', gap: 14 }}>
-        <label className="campo"><span className="campo-etiqueta">{etiqueta}</span><textarea autoFocus rows={3} value={v} onChange={e => setV(e.target.value)} /></label>
+        <label className="campo"><span className="campo-etiqueta">{etiqueta}</span><textarea autoFocus rows={3} maxLength={1000} value={v} onChange={e => setV(e.target.value)} /></label>
         {ayuda && <p className="texto-3">{ayuda}</p>}
         <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button>
           <button className="btn btn-primario" disabled={v.trim().length < minimo}>{boton}</button></div>
@@ -293,10 +304,12 @@ function Hallazgos({ tarea, puedeCargar, puedeCorregir }: { tarea: Tarea; puedeC
   const { avisar } = useAvisos()
   const [lista, setLista] = useState<Hallazgo[]>([])
   const [tipo, setTipo] = useState<TipoHallazgo>('registracion'); const [detalle, setDetalle] = useState(''); const [abierto, setAbierto] = useState(false)
+  const [enviando, enviar] = useEnvio()
   const cargar = useCallback(async () => {
-    const { data } = await supabase.from('hallazgos').select('id, tipo, detalle, cargado_el, corregido').eq('tarea_id', tarea.id).order('cargado_el')
+    const { data, error } = await supabase.from('hallazgos').select('id, tipo, detalle, cargado_el, corregido').eq('tarea_id', tarea.id).order('cargado_el')
+    if (error) { avisar(`No se pudieron leer los hallazgos: ${textoError(error)}`, 'error'); return }
     setLista((data ?? []) as Hallazgo[])
-  }, [tarea.id])
+  }, [tarea.id, avisar])
   useEffect(() => { cargar() }, [cargar])
   if (!lista.length && !puedeCargar) return null
   async function guardar() {
@@ -319,10 +332,10 @@ function Hallazgos({ tarea, puedeCargar, puedeCorregir }: { tarea: Tarea; puedeC
       ))}
       {puedeCargar && (abierto ? (
         <div style={{ display: 'grid', gap: 8 }}>
-          <select className="input" value={tipo} onChange={e => setTipo(e.target.value as TipoHallazgo)}>{(Object.keys(TIPOS_HALLAZGO) as TipoHallazgo[]).map(k => <option key={k} value={k}>{TIPOS_HALLAZGO[k]}</option>)}</select>
-          <textarea className="input" rows={2} placeholder="Qué encontraste (comprobante, cuenta, importe)" value={detalle} onChange={e => setDetalle(e.target.value)} />
+          <select className="input" aria-label="Tipo de hallazgo" value={tipo} onChange={e => setTipo(e.target.value as TipoHallazgo)}>{(Object.keys(TIPOS_HALLAZGO) as TipoHallazgo[]).map(k => <option key={k} value={k}>{TIPOS_HALLAZGO[k]}</option>)}</select>
+          <textarea className="input" rows={2} maxLength={1000} aria-label="Detalle del hallazgo" placeholder="Qué encontraste (comprobante, cuenta, importe)" value={detalle} onChange={e => setDetalle(e.target.value)} />
           <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-silencioso btn-chico" onClick={() => setAbierto(false)}>Cancelar</button>
-            <button className="btn btn-secundario btn-chico" disabled={detalle.trim().length < 3} onClick={guardar}>Cargar hallazgo</button></div>
+            <button className="btn btn-secundario btn-chico" disabled={detalle.trim().length < 3 || enviando} onClick={() => enviar(guardar)}>Cargar hallazgo</button></div>
         </div>
       ) : <button className="btn btn-silencioso btn-chico" style={{ justifySelf: 'start' }} onClick={() => setAbierto(true)}><Icono n="mas" t={14} />Cargar hallazgo</button>)}
     </div>
