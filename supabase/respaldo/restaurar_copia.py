@@ -1,0 +1,24 @@
+# Genera el SQL que restaura la copia (JSON) en una base vacía armada con las migraciones del repo.
+import json, sys
+copia = json.load(open(sys.argv[1]))['copia']
+out = open(sys.argv[2], 'w')
+tag = '$copia_7f3a$'
+out.write("begin;\nset local session_replication_role = replica;\n")
+out.write("create table public._copia_original (tabla text primary key, datos jsonb not null);\n")
+for tabla, filas in copia.items():
+    out.write(f"insert into public._copia_original values ('{tabla}', {tag}{json.dumps(filas)}{tag}::jsonb);\n")
+    if tabla != 'auth.users':
+        # Las migraciones cargan algunos datos de base (dominios, feriados) y su historial: se reemplazan por la copia.
+        out.write(f"delete from public.{tabla};\n")
+    if not filas:
+        continue
+    if tabla == 'auth.users':
+        out.write(f"insert into auth.users (id, email) select id, email from jsonb_to_recordset({tag}{json.dumps(filas)}{tag}::jsonb) as x(id uuid, email text);\n")
+        continue
+    out.write(f"""do $r$ declare v_cols text; begin
+  select string_agg(quote_ident(attname), ', ' order by attnum) into v_cols from pg_attribute
+  where attrelid = 'public.{tabla}'::regclass and attnum > 0 and not attisdropped and attgenerated = '';
+  execute format('insert into public.{tabla} (%s) overriding system value select %s from jsonb_populate_recordset(null::public.{tabla}, (select datos from public._copia_original where tabla = %L))', v_cols, v_cols, '{tabla}');
+end $r$;\n""")
+out.write("select setval(pg_get_serial_sequence('public.historial', 'id'), coalesce((select max(id) from public.historial), 1));\n")
+out.write("commit;\n")
