@@ -5,6 +5,9 @@ import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../lib/avisos'
 import { useEnvio } from '../lib/envio'
 import { diasEntre, fechaConAnio, fechaCorta, hoyISO } from '../lib/fechas'
+import { estadoVisible } from '../lib/ambientes'
+import type { EstadoTarea } from '../lib/tipos'
+import { ChipEstado, EtiquetaEmpresa } from '../ui/piezas'
 import { errorRango } from '../lib/texto'
 import { Marco, type ItemNav } from './Marco'
 import { Ventana } from '../ui/Ventana'
@@ -43,10 +46,10 @@ export function Ausencias({ items }: { items: (n: number) => ItemNav[] }) {
       acciones={gestiona ? <><button className="btn btn-secundario" onClick={() => setVentana('ausencia')}><Icono n="mas" t={16} />Ausencia</button>
         <button className="btn btn-secundario" onClick={() => setVentana('traspaso')}><Icono n="mas" t={16} />Traspaso</button></> : undefined}>
       <section className="seccion">
-        <div className="seccion-titulo"><h2>Ausencias vigentes y próximas</h2><span className="texto-3">· quien reemplaza ve y trabaja las tareas mientras dure</span></div>
+        <div className="seccion-titulo"><h2>Ausencias vigentes y próximas</h2><span className="texto-3">· quien reemplaza ve y trabaja las tareas mientras dure; abrí cada una para ver cuáles toma</span></div>
         <div className="lista">
           {vigentes.length === 0 && <div className="vacio">No hay ausencias vigentes ni próximas.</div>}
-          {vigentes.map(a => <FilaAusencia key={a.id} a={a} hoy={hoy} nombre={nombre} quitar={gestiona ? () => quitar('ausencias', a.id) : undefined} />)}
+          {vigentes.map(a => <FilaAusencia key={a.id} a={a} hoy={hoy} nombre={nombre} quitar={gestiona ? () => quitar('ausencias', a.id) : undefined} contarAlAbrir />)}
         </div>
         {pasadas.length > 0 && (
           <details className="plegable">
@@ -104,15 +107,60 @@ function VentanaCarga({ tipo, miembros, cerrar, listo }: { tipo: 'ausencia' | 't
   )
 }
 
-function FilaAusencia({ a, hoy, nombre, quitar }: { a: Ausencia; hoy: string; nombre: (id: string | null) => string; quitar?: () => void }) {
+interface TareaAusencia { origen: 'tarea' | 'prevista'; tarea_id: string | null; nombre: string; empresa_id: string | null; fecha: string | null; estado: EstadoTarea; peso: number }
+
+/** Una ausencia con las tareas que toma quien reemplaza: las del mes abierto que vencen en esos días (y las atrasadas,
+ *  si ya empezó) y las que el catálogo va a crear en los meses que todavía no se abrieron. */
+function FilaAusencia({ a, hoy, nombre, quitar, contarAlAbrir = false }: { a: Ausencia; hoy: string; nombre: (id: string | null) => string; quitar?: () => void; contarAlAbrir?: boolean }) {
+  const { empresaPorId } = useSesion()
   const dias = diasEntre(a.desde, a.hasta) + 1
   const ahora = a.desde <= hoy && a.hasta >= hoy
+  const [tareas, setTareas] = useState<TareaAusencia[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [abierta, setAbierta] = useState(false)
+  const leer = useCallback(async () => {
+    const { data, error } = await supabase.rpc('tareas_de_ausencia', { p_ausencia: a.id })
+    if (error) setError(textoError(error)); else { setError(null); setTareas((data ?? []) as TareaAusencia[]) }
+  }, [a.id])
+  useEffect(() => { if (contarAlAbrir) void leer() }, [contarAlAbrir, leer])
+  useEffect(() => { if (abierta && tareas === null) void leer() }, [abierta, tareas, leer])
+  const n = tareas?.length ?? 0
+  const previstas = tareas?.filter(t => t.origen === 'prevista').length ?? 0
+  const quien = a.reemplazo_id ? nombre(a.reemplazo_id) : null
+  const cuantas = tareas === null ? '' : n === 0 ? 'no tiene tareas que venzan en esos días' : `${n} ${n === 1 ? 'tarea' : 'tareas'}`
   return (
-    <div className="nota">
+    <div className={`nota fila-ausencia ${abierta ? 'abierta' : ''}`}>
       <div className="nota-texto">
         <p><strong>{nombre(a.persona_id)}</strong> del {fechaConAnio(a.desde)} al {fechaConAnio(a.hasta)}<span className="texto-3"> · {dias} {dias === 1 ? 'día' : 'días'}</span>
           {ahora && <span className="insignia insignia-hoy">Ausente hoy</span>}</p>
-        <span className="texto-3">Lo reemplaza {nombre(a.reemplazo_id)}</span>
+        <span className="texto-3">
+          {quien ? <>Lo reemplaza {quien}{tareas !== null && <> · {n ? 'toma ' : ''}{cuantas}</>}</>
+            : <span className="texto-alerta">Sin reemplazo cargado{tareas !== null && n > 0 ? `: ${cuantas} quedan sin quien las tome` : ''}</span>}
+        </span>
+        <button type="button" className="btn btn-silencioso btn-chico ver-tareas" aria-expanded={abierta} onClick={() => setAbierta(v => !v)}>
+          <Icono n="flecha" t={14} className={`giro-flecha ${abierta ? 'abierto' : ''}`} />{abierta ? 'Ocultar tareas' : 'Ver qué tareas toma'}
+        </button>
+        {abierta && (
+          <div className="tareas-ausencia entra-medio">
+            {error && <p className="error" role="alert">{error}</p>}
+            {!error && tareas === null && <p className="texto-3" aria-busy="true">Buscando las tareas…</p>}
+            {tareas !== null && n === 0 && <p className="texto-3">Ninguna tarea de {nombre(a.persona_id)} vence entre el {fechaCorta(a.desde)} y el {fechaCorta(a.hasta)}.</p>}
+            {n > 0 && (
+              <ul>
+                {tareas!.map((t, i) => (
+                  <li key={t.tarea_id ?? `p${i}`}>
+                    <span className="ta-fecha">{t.fecha ? fechaCorta(t.fecha) : 'Sin fecha'}</span>
+                    <span className="ta-nombre">{t.nombre}</span>
+                    <EtiquetaEmpresa empresa={t.empresa_id ? empresaPorId.get(t.empresa_id) : undefined} />
+                    {t.origen === 'prevista' ? <span className="insignia insignia-prevista" title="El mes todavía no se abrió: es la tarea que va a crear el catálogo">Prevista</span>
+                      : <ChipEstado estado={estadoVisible({ estado: t.estado, vence_el: t.fecha }, hoy)} chico />}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {previstas > 0 && <p className="texto-3">Las previstas son de meses que todavía no se abrieron: salen del catálogo y pueden cambiar si cambia el catálogo o los vencimientos.</p>}
+          </div>
+        )}
       </div>
       {quitar && <button className="btn btn-silencioso btn-chico" onClick={quitar}>Quitar</button>}
     </div>
