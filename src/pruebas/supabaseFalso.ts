@@ -1,8 +1,9 @@
 /** Supabase simulado para las pruebas de pantalla: cada tabla devuelve las filas que le cargues,
- *  filtradas por los eq/in/lte/gte más comunes. Las funciones (rpc) quedan anotadas en `llamadas`. */
+ *  filtradas por los eq/in/lte/gte más comunes. Las funciones (rpc) quedan anotadas en `llamadas` y
+ *  devuelven lo que cargues en `rpcs` (o nada). */
 type Fila = Record<string, unknown>
-export interface Falso { tablas: Record<string, Fila[]>; llamadas: { fn: string; args: unknown }[]; errores?: Record<string, unknown> }
-export function crearFalso(tablas: Record<string, Fila[]> = {}): Falso { return { tablas, llamadas: [] } }
+export interface Falso { tablas: Record<string, Fila[]>; llamadas: { fn: string; args: unknown }[]; rpcs: Record<string, unknown>; errores?: Record<string, unknown> }
+export function crearFalso(tablas: Record<string, Fila[]> = {}, rpcs: Record<string, unknown> = {}): Falso { return { tablas, llamadas: [], rpcs } }
 
 export function clienteFalso(f: Falso) {
   function consulta(tabla: string) {
@@ -26,7 +27,7 @@ export function clienteFalso(f: Falso) {
   }
   return {
     from: consulta,
-    rpc: (fn: string, args: unknown) => { f.llamadas.push({ fn, args }); return Promise.resolve({ data: null, error: null }) },
+    rpc: (fn: string, args: unknown) => { f.llamadas.push({ fn, args }); return Promise.resolve({ data: f.rpcs?.[fn] ?? null, error: null }) },
     auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
   }
 }
