@@ -11,7 +11,15 @@ ref="${1:?Falta la versión de la página (rama, etiqueta o commit)}"
 raiz="$(git rev-parse --show-toplevel)"
 pagina="$(mktemp -d)/pagina"
 git -C "$raiz" worktree add --detach "$pagina" "$ref" > /dev/null
-trap 'docker compose -f "$pagina/e2e/docker-compose.yml" down -v > /dev/null 2>&1 || true; git -C "$raiz" worktree remove --force "$pagina"' EXIT
+# Al terminar se baja el entorno y se suelta la copia. Los contenedores dejan archivos de root que el usuario no puede
+# borrar: eso no cambia el resultado de la prueba (lo limpia GitHub al terminar el trabajo).
+limpiar() {
+  local estado=$?
+  docker compose -f "$pagina/e2e/docker-compose.yml" down -v > /dev/null 2>&1 || true
+  git -C "$raiz" worktree remove --force "$pagina" > /dev/null 2>&1 || git -C "$raiz" worktree prune > /dev/null 2>&1 || true
+  exit "$estado"
+}
+trap limpiar EXIT
 
 # La página y sus pruebas son las de <ref>; la base (migraciones y simulador) es la de hoy.
 rm -rf "$pagina/supabase"
