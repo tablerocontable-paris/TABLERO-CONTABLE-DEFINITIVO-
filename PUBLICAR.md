@@ -32,10 +32,11 @@ Dónde corre el tablero, cómo se publica un cambio y cómo se pasa a producció
 1. Rama propia, creada desde `main` actualizado.
 2. **Migración nueva** (reglas en [VERSIONES.md](VERSIONES.md#migraciones-de-la-base): solo agregar): archivo nuevo `supabase/migrations/AAAAMMDDHHMMSS_nombre.sql`. Se aplica en prueba y el archivo lleva la versión que quedó en prueba (la que muestra la lista de migraciones de Supabase). Una migración ya unida **nunca** se edita ni se renombra: si hay que corregir algo, va otra migración. GitHub lo controla en cada PR (`scripts/verificar_migraciones.sh`).
 3. Pruebas nuevas de base: `supabase/tests/NN_nombre.sql`. Entran solas en GitHub.
-4. Antes de unir: rebase sobre `main` y esperar que GitHub quede todo en verde (`build`, `base-de-datos`, `migraciones`). Si `main` cambió mientras tanto, rebase otra vez y esperar de nuevo.
-5. Unir con squash. Cloudflare arma y publica prueba solo. El armado corre tipos y pruebas de pantalla (`npm run build`): si fallan, **no publica** y queda la versión anterior.
-6. Mirar que el check **Workers Builds** del commit en `main` quede en verde y que la página de prueba abra.
-7. Prueba y repositorio tienen que tener exactamente las mismas migraciones (mismas versiones y nombres). Si una tarea aplicó en prueba una migración que no se unió, se corrige con una migración nueva.
+4. **Documentación del cambio:** una línea en [CAMBIOS.md](CAMBIOS.md) (GitHub la exige); si se agregó o cambió una función o tabla, su `comment on` en la migración y `docs/API.md` regenerado ([INSTALAR.md](INSTALAR.md#5-lo-que-se-regenera-solo-y-github-controla)); si cambia algo de fondo, una decisión nueva en [docs/DECISIONES.md](docs/DECISIONES.md).
+5. Antes de unir: rebase sobre `main` y esperar que GitHub quede todo en verde (`build`, `base-de-datos`, `migraciones`). Si `main` cambió mientras tanto, rebase otra vez y esperar de nuevo.
+6. Unir con squash. Cloudflare arma y publica prueba solo. El armado corre tipos y pruebas de pantalla (`npm run build`): si fallan, **no publica** y queda la versión anterior.
+7. Mirar que el check **Workers Builds** del commit en `main` quede en verde y que la página de prueba abra.
+8. Prueba y repositorio tienen que tener exactamente las mismas migraciones (mismas versiones y nombres). Si una tarea aplicó en prueba una migración que no se unió, se corrige con una migración nueva.
 
 ## Cómo se pasa a producción
 

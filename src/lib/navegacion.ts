@@ -23,6 +23,7 @@ const MENU: readonly ItemNav[] = [
   { id: 'accesos', texto: 'Accesos', icono: 'copiar', grupo: 'Área' },
   { id: 'mejoras', texto: 'Mejoras', icono: 'tilde', grupo: 'Área' },
   { id: 'admin', texto: 'Administración', icono: 'equipo', solo: ['jefe'], tambienAdmin: true, grupo: 'Área' },
+  { id: 'historial', texto: 'Historial de cambios', icono: 'historial', solo: ['jefe'], tambienAdmin: true, grupo: 'Área' },
   { id: 'estado', texto: 'Estado del sistema', icono: 'historial', soloAdmin: true, grupo: 'Área' },
 ]
 

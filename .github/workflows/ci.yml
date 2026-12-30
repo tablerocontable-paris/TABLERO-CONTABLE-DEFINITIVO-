@@ -60,6 +60,13 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:pruebas@localhost:5432/postgres
         run: bash supabase/tests/correr_pruebas.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Documentación de la API al día (docs/API.md) y todo con descripción
+        env:
+          DATABASE_URL: postgres://postgres:pruebas@localhost:5432/postgres
+        run: node scripts/documentar_api.mjs --verificar
 
   migraciones:
     # Una migración que ya está en la rama de destino no se edita; las nuevas van con nombre válido.
@@ -73,6 +80,11 @@ jobs:
         env:
           RAMA_BASE: origin/${{ github.base_ref }}
         run: bash scripts/verificar_migraciones.sh "$RAMA_BASE"
+      - name: Historial de modificaciones (CAMBIOS.md)
+        if: github.actor != 'dependabot[bot]'
+        env:
+          RAMA_BASE: origin/${{ github.base_ref }}
+        run: bash scripts/verificar_cambios.sh "$RAMA_BASE"
 
   compatibilidad:
     # La página que está publicada (la de la rama de destino) contra la base con las migraciones nuevas de este cambio.

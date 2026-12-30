@@ -21,6 +21,11 @@ describe('menú (lateral, celular y buscador)', () => {
       expect(ids(rol)).not.toContain('bajas')
     }
   })
+  it('Historial de cambios: el jefe del área y el administrador; nunca supervisor ni empleado', () => {
+    expect(ids('jefe')).toContain('historial')
+    expect(ids('empleado', true)).toContain('historial')
+    for (const rol of ['supervisor', 'empleado'] as const) expect(ids(rol)).not.toContain('historial')
+  })
   it('Resumen y Carga de trabajo son solo del jefe (ni siquiera de un administrador que no es jefe)', () => {
     expect(ids('jefe')).toEqual(expect.arrayContaining(['resumen', 'carga']))
     for (const [rol, admin] of [['supervisor', false], ['empleado', false], ['empleado', true]] as const) {

@@ -2,7 +2,7 @@
 
 Generado por `node scripts/indice_funciones.mjs` a partir de `supabase/migrations`. No se edita a mano: GitHub verifica que esté al día.
 
-Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (149 objetos; 45 se definieron más de una vez).
+Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (160 objetos; 47 se definieron más de una vez).
 
 ## Funciones
 
@@ -26,6 +26,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.comparto_area` | `20261226191037_quien_ve_que` | 1 |
 | `privado.crear_tarea_de_programacion` | `20261228193432_primera_ronda_correcciones` | 1 |
 | `privado.cubro_hoy` | `20261229171850_auditoria_backend` | 1 |
+| `privado.detalle_de_cambio` | `20261230193859_trazabilidad` | 1 |
 | `privado.es_admin` | `20261226191037_quien_ve_que` | 1 |
 | `privado.es_habil` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
 | `privado.es_jefe_de` | `20261226191037_quien_ve_que` | 1 |
@@ -41,7 +42,9 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.gestiono_persona` | `20261226191037_quien_ve_que` | 1 |
 | `privado.habil_anterior` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
 | `privado.habil_siguiente` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
+| `privado.historial_sin_cobertura` | `20261230193859_trazabilidad` | 1 |
 | `privado.hoy` | `20261226191037_quien_ve_que` | 1 |
+| `privado.huella_historial` | `20261230193859_trazabilidad` | 1 |
 | `privado.importe` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `privado.jefe_del_acceso` | `20261226191037_quien_ve_que` | 1 |
 | `privado.la_cubro_hoy` | `20261226191037_quien_ve_que` | 1 |
@@ -57,6 +60,8 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.minutos_tarea` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.mis_areas` | `20261229171850_auditoria_backend` | 1 |
 | `privado.n_dia_habil` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
+| `privado.nombre_de_fila` | `20261230193859_trazabilidad` | 1 |
+| `privado.nombre_de_tabla` | `20261230193859_trazabilidad` | 1 |
 | `privado.nombre_mes` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
 | `privado.nombre_persona` | `20261228193432_primera_ronda_correcciones` | 1 |
 | `privado.pasar_hallazgos_pendientes` | `20261229173920_revision_base_de_datos` | 1 |
@@ -75,10 +80,11 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.recalcular_por_cierre` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
 | `privado.recalcular_por_feriado` | `20261229171850_auditoria_backend` | 1 |
 | `privado.recalcular_por_vencimiento` | `20261229180633_vencimientos_oficiales` | 2 (antes: apertura_y_cierre_de_mes) |
-| `privado.registrar_historial` | `20261229173920_revision_base_de_datos` | 2 (antes: historial) |
+| `privado.registrar_historial` | `20261230193859_trazabilidad` | 3 (antes: historial, revision_base_de_datos) |
 | `privado.resumen_baja` | `20261229180257_baja_y_reparto` | 1 |
-| `privado.revisar_salud` | `20261229205806_monitoreo_y_alertas` | 1 |
+| `privado.revisar_salud` | `20261230193859_trazabilidad` | 2 (antes: monitoreo_y_alertas) |
 | `privado.rol_en_area` | `20261226191037_quien_ve_que` | 1 |
+| `privado.sellar_historial` | `20261230193859_trazabilidad` | 1 |
 | `privado.sincronizar_vencimientos` | `20261229180633_vencimientos_oficiales` | 1 |
 | `privado.sincronizar_vencimientos_disparador` | `20261229180633_vencimientos_oficiales` | 1 |
 | `privado.solo_agregar` | `20261226191202_reglas_de_trabajo` | 1 |
@@ -90,7 +96,8 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.tareas_relaciones` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `privado.terminacion_cuit` | `20261229180633_vencimientos_oficiales` | 1 |
 | `privado.texto` | `20261229180038_validaciones_y_api` | 1 |
-| `privado.titulo_alerta` | `20261229205806_monitoreo_y_alertas` | 1 |
+| `privado.tipo_de_cambio` | `20261230193859_trazabilidad` | 1 |
+| `privado.titulo_alerta` | `20261230193859_trazabilidad` | 2 (antes: monitoreo_y_alertas) |
 | `privado.turno_por_persona` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `privado.validar_ausencia` | `20261230142722_logica_de_negocio` | 3 (antes: primera_ronda_correcciones, validaciones_y_api) |
 | `privado.validar_cierre_empresa` | `20261229180038_validaciones_y_api` | 1 |
@@ -107,9 +114,12 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.validar_traspaso` | `20261230142722_logica_de_negocio` | 3 (antes: auditoria_backend, validaciones_y_api) |
 | `privado.validar_ubicacion` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.validar_vence` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.valor_legible` | `20261230193859_trazabilidad` | 1 |
+| `privado.verificar_historial` | `20261230193859_trazabilidad` | 1 |
 | `privado.yo` | `20261226191202_reglas_de_trabajo` | 1 |
 | `public.abrir_meses_automatico` | `20261228203655_cierre_de_mes_seguro` | 2 (antes: apertura_y_cierre_de_mes) |
 | `public.anular_tarea` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
+| `public.auditoria_del_historial` | `20261230193859_trazabilidad` | 1 |
 | `public.avance_del_mes` | `20261228203655_cierre_de_mes_seguro` | 1 |
 | `public.bajas_del_area` | `20261229180257_baja_y_reparto` | 1 |
 | `public.calendario` | `20261229210752_calendario_y_avisos` | 1 |
@@ -136,6 +146,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.guardar_checklist` | `20261230161157_roles_y_aislamiento` | 4 (antes: checklist_a_tareas_abiertas, auditoria_backend, validaciones_y_api) |
 | `public.guardar_conciliacion` | `20261230185828_integridad_y_concurrencia` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, validaciones_y_api) |
 | `public.guardar_tarea_tipo` | `20261230185828_integridad_y_concurrencia` | 1 |
+| `public.historial_de_cambios` | `20261230193859_trazabilidad` | 1 |
 | `public.iniciar_cronometro` | `20261230185828_integridad_y_concurrencia` | 3 (antes: reglas_de_trabajo, validaciones_y_api) |
 | `public.iniciar_tarea` | `20261226191202_reglas_de_trabajo` | 1 |
 | `public.marcar_correo_enviado` | `20261229180257_baja_y_reparto` | 1 |

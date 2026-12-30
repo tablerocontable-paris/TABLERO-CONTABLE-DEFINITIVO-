@@ -52,6 +52,7 @@ Si algo se rompe, el paso a paso está en [INCIDENTES.md](INCIDENTES.md).
 | Respaldo atrasado | Más de 26 horas sin respaldo de Drive |
 | Mes sin cerrar | El día 2 sigue abierto un mes vencido |
 | Poco espacio | La base pasa 400 MB (el plan gratis tiene 500) |
+| Historial con un problema | Algo ya sellado del historial cambió o falta, una tabla quedó sin registro o se apagó la protección del historial (ver ARQUITECTURA.md, Trazabilidad) |
 
 Cada alerta avisa **una sola vez** en la Bandeja de los administradores mientras siga abierta, y avisa de nuevo cuando se resuelve. Las abiertas y las de los últimos 7 días están en Estado del sistema.
 
@@ -71,7 +72,7 @@ Cada alerta avisa **una sola vez** en la Bandeja de los administradores mientras
 
 | Cada | Qué | Quién |
 |---|---|---|
-| Hora | Revisión de salud de la base | Automático |
+| Hora | Revisión de salud de la base, con el sello y la verificación del historial | Automático |
 | 3 minutos | Disponibilidad (Better Stack) | Automático |
 | 15 minutos | Disponibilidad de respaldo (GitHub) | Automático |
 | Día | Respaldo en Drive, cierre y apertura de meses | Automático |
@@ -79,6 +80,8 @@ Cada alerta avisa **una sola vez** en la Bandeja de los administradores mientras
 | Mes (día 1) | Aviso "Auditoría mensual" con lo revisado solo (paquetes con fallas, atrasados, avisos abiertos) y la lista para tildar: alertas y fallas, revisión de accesos, respaldo en Drive, PR pendientes, avisos de Supabase, espacio y monitoreo | Administrador, ~20 minutos |
 | Trimestre (enero, abril, julio, octubre) | Simulacro de recuperación con una copia de Drive, simulacro de vuelta a la última versión estable (Actions → Vuelta de la base), repaso de INCIDENTES.md, verificación en dos pasos y accesos de las cuentas, feriados y vencimientos del trimestre, migraciones de prueba y producción iguales | Administrador + ayuda técnica |
 | Año | Versión de Node con soporte (`.node-version`), límites de los planes gratis (PUBLICAR.md), dominio y correo propio | Administrador |
+
+El estado del historial (cuántos registros, último sello y si alguno fue alterado) se ve arriba de todo en **Historial de cambios** (administrador).
 
 La revisión de accesos está en Estado del sistema → **Ver la revisión de accesos**: administradores, jefes y supervisores, quién no ingresa hace 60 días, personas dadas de baja que conservan cuenta, dominios que pueden ingresar y dos controles de la base que tienen que dar 0.
 
