@@ -18,7 +18,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.avisar_cambio_clave` | `20261226191202_reglas_de_trabajo` | 1 |
 | `privado.bloquear_mes_cerrado` | `20261226191202_reglas_de_trabajo` | 1 |
 | `privado.borrar_vencimiento_de_calendario` | `20261229180633_vencimientos_oficiales` | 1 |
-| `privado.calcular_vence` | `20261230143000_logica_de_negocio` | 3 (antes: apertura_y_cierre_de_mes, vencimientos_oficiales) |
+| `privado.calcular_vence` | `20261230142722_logica_de_negocio` | 3 (antes: apertura_y_cierre_de_mes, vencimientos_oficiales) |
 | `privado.cantidad` | `20261229180257_baja_y_reparto` | 1 |
 | `privado.cerrar_periodo_interno` | `20261229171850_auditoria_backend` | 2 (antes: cierre_de_mes_seguro) |
 | `privado.cerrar_tarea` | `20261229171850_auditoria_backend` | 3 (antes: reglas_de_trabajo, primera_ronda_correcciones) |
@@ -89,7 +89,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.terminacion_cuit` | `20261229180633_vencimientos_oficiales` | 1 |
 | `privado.texto` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.titulo_alerta` | `20261229205806_monitoreo_y_alertas` | 1 |
-| `privado.validar_ausencia` | `20261230143000_logica_de_negocio` | 3 (antes: primera_ronda_correcciones, validaciones_y_api) |
+| `privado.validar_ausencia` | `20261230142722_logica_de_negocio` | 3 (antes: primera_ronda_correcciones, validaciones_y_api) |
 | `privado.validar_cierre_empresa` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.validar_correo` | `20261226191202_reglas_de_trabajo` | 1 |
 | `privado.validar_jefe_directo` | `20261229171850_auditoria_backend` | 2 (antes: ajustes_de_seguridad) |
@@ -99,7 +99,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.validar_pedido` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.validar_programacion` | `20261229180038_validaciones_y_api` | 2 (antes: auditoria_backend) |
 | `privado.validar_titular` | `20261229180038_validaciones_y_api` | 1 |
-| `privado.validar_traspaso` | `20261230143000_logica_de_negocio` | 3 (antes: auditoria_backend, validaciones_y_api) |
+| `privado.validar_traspaso` | `20261230142722_logica_de_negocio` | 3 (antes: auditoria_backend, validaciones_y_api) |
 | `privado.validar_ubicacion` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.validar_vence` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.yo` | `20261226191202_reglas_de_trabajo` | 1 |
@@ -135,9 +135,9 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.marcar_urgente` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
 | `public.panel_baja` | `20261229180257_baja_y_reparto` | 1 |
 | `public.pedir_revision` | `20261229171850_auditoria_backend` | 2 (antes: primera_ronda_correcciones) |
-| `public.poner_esperando` | `20261230143000_logica_de_negocio` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, validaciones_y_api) |
+| `public.poner_esperando` | `20261230142722_logica_de_negocio` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, validaciones_y_api) |
 | `public.reabrir_tarea` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, primera_ronda_correcciones) |
-| `public.reasignar_tarea` | `20261230143000_logica_de_negocio` | 4 (antes: reglas_de_trabajo, auditoria_backend, validaciones_y_api) |
+| `public.reasignar_tarea` | `20261230142722_logica_de_negocio` | 4 (antes: reglas_de_trabajo, auditoria_backend, validaciones_y_api) |
 | `public.registrar_error` | `20261229205806_monitoreo_y_alertas` | 1 |
 | `public.repartir_baja` | `20261229180257_baja_y_reparto` | 1 |
 | `public.revisar_tarea` | `20261229180038_validaciones_y_api` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, primera_ronda_correcciones) |
