@@ -50,6 +50,7 @@ Abrir **Estado del sistema** (menú Área) para ver el detalle.
 | Falló una tarea automática | Ver en Estado del sistema cuál y el mensaje. Si es abrir o cerrar meses, hacerlo a mano desde **Cierre** y pasar el mensaje a la ayuda técnica. |
 | La página pide funciones que la base no tiene | Se publicó la página sin su migración. Volver atrás la página (punto 1) hasta que se aplique la migración que falta. |
 | Muchas fallas en la pantalla | Ver en Estado del sistema qué pantalla y desde cuándo. Si empezó con una publicación, volverla atrás (punto 1). |
+| El historial de cambios tiene un problema | Es grave: alguien con acceso total a la base cambió o borró historial (o apagó lo que lo protege), o una tabla nueva quedó sin registro. **No tocar nada.** Anotar el detalle de la alerta y pasarlo a la ayuda técnica. Revisar en Supabase → Settings → Team quién tiene acceso y cambiar las claves (punto 6). La ayuda técnica compara con la copia de Drive de antes de la fecha del sello que falla (en la copia están el historial y sus sellos) para saber qué se tocó. Si dice "tablas sin historial", falta un disparador en una migración nueva: se corrige con otra migración. |
 | La base se está quedando sin espacio | Pasar el aviso a la ayuda técnica: hay que borrar datos viejos o pasar a un plan pago. No borrar nada a mano. |
 
 Cuando se resuelve, la misma Bandeja avisa "Se resolvió la alerta".
@@ -63,7 +64,7 @@ Cuando se resuelve, la misma Bandeja avisa "Se resolvió la alerta".
 ### 5. Hay datos mal o se borró algo
 
 1. **No tocar nada más** de esa tarea hasta entender qué pasó.
-2. La base guarda un **historial** imborrable de quién cambió qué y cuándo. Todavía no tiene pantalla: lo consulta la ayuda técnica (tabla `historial` en Supabase). Si fue un error de una persona, se corrige desde la pantalla como cualquier cambio.
+2. La base guarda un **historial** imborrable de quién cambió qué y cuándo. Lo ve el jefe o el administrador en menú Área → **Historial de cambios**: filtrar por fecha, persona o tipo, y tocar "Ver tarea" para ir a la tarea. Si fue un error de una persona, se corrige desde la pantalla como cualquier cambio (y la corrección también queda en el historial).
 3. Si son muchas tareas o datos que no aparecen: se restaura el respaldo de Drive de la noche anterior. **Ojo:** lo cargado después del respaldo se pierde y hay que volver a cargarlo. Lo hace la ayuda técnica con [supabase/RESPALDO.md](supabase/RESPALDO.md), primero en una base aparte para comparar.
 
 ### 6. Una clave o una cuenta pudo quedar expuesta

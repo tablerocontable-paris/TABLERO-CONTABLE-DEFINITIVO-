@@ -24,6 +24,12 @@ for tabla, filas in copia.items():
   where attrelid = 'public.{tabla}'::regclass and attnum > 0 and not attisdropped and attgenerated = '';
   execute format('insert into public.{tabla} (%s) overriding system value select %s from jsonb_populate_recordset(null::public.{tabla}, (select datos from public._copia_original where tabla = %L))', v_cols, v_cols, '{tabla}');
 end $r$;\n""")
-for t in ('historial', 'reasignaciones_baja'):
-    out.write(f"select setval(pg_get_serial_sequence('public.{t}', 'id'), coalesce((select max(id) from public.{t}), 1));\n")
+# Contadores de las tablas con id automático (historial, sellos del historial, repartos...): siguen después del último restaurado.
+out.write("""do $s$ declare t record; v bigint; begin
+  for t in select c.relname, a.attname from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+           where n.nspname = 'public' and c.relkind = 'r' and a.attidentity <> '' loop
+    execute format('select max(%I) from public.%I', t.attname, t.relname) into v;
+    perform setval(pg_get_serial_sequence(format('public.%I', t.relname), t.attname), coalesce(v, 1), v is not null);
+  end loop;
+end $s$;\n""")
 out.write("commit;\n")

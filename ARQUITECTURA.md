@@ -40,6 +40,7 @@ Regla: **una capa de abajo nunca importa a una de arriba** (lib no conoce ui ni 
 - `migrations/`: en orden y solo hacia adelante. Una migración ya unida no se edita (lo controla GitHub); una corrección va en un archivo nuevo que vuelve a definir la función. Una migración solo agrega: no puede romper la página publicada (reglas y controles en [VERSIONES.md](VERSIONES.md#migraciones-de-la-base)).
 - Por eso una función puede estar definida varias veces. **La versión que vale es la última**, y [supabase/FUNCIONES.md](supabase/FUNCIONES.md) dice en qué archivo está cada una. Al agregar una migración: `node scripts/indice_funciones.mjs` (GitHub avisa si quedó desactualizado).
 - `tests/`: un archivo por tema, corren todos en cada cambio contra una base vacía.
+- **Descripción de cada función y tabla pública:** un `comment on` en la migración que la crea o la cambia. Con eso se arma [docs/API.md](docs/API.md) (`scripts/documentar_api.mjs`); GitHub falla si algo queda sin descripción o si el archivo quedó viejo.
 
 ## Crecer
 
@@ -59,3 +60,13 @@ Lo que tiene que ser único o no superponerse lo frena **la base**, no la pantal
 - **No pisar a otro:** la conciliación y la definición del catálogo mandan lo que tenían al abrir (`p_leida_el`, `p_version`); si otra persona guardó en el medio, la base no pisa y avisa (error con `hint = 'conflicto'`, `esConflicto` en `lib/supabase.ts`).
 - **Pantalla al día:** después de cualquier cambio en la base se vacía lo guardado en memoria (`cambiaDatos` en `lib/supabase.ts`), así otra pantalla no muestra datos viejos. Los choques que frena la base se explican sin texto técnico (`textoError`).
 - **Pruebas:** `supabase/tests/16_pruebas_integridad.sql` y `16_carreras.sh`, que abre dos conexiones de verdad y carga lo mismo a la vez.
+
+## Trazabilidad: quién hizo qué
+
+Revisión del 30/12/2026, punto 6. Detalle de dónde queda cada registro en [DOCUMENTACION.md](DOCUMENTACION.md#trazabilidad-dónde-queda-registrado-cada-cosa).
+
+- **Todo queda en el historial:** cada tabla de `public` tiene el disparador `historial` (`privado.registrar_historial`), que guarda quién, cuándo, la fila y, en un cambio, solo los campos que cambiaron con su antes y su después. Quedan afuera `historial`, `historial_sellos` y `avisos` (la Bandeja). **Una tabla nueva lleva su disparador** en la misma migración: si no, falla `supabase/tests/17_pruebas_trazabilidad.sql` y la revisión de salud abre una alerta.
+- **Imborrable:** `historial` (y los comentarios, firmas, cambios de clave, repartos y sellos) tienen el disparador `solo_agregar`, que rechaza editar, borrar o vaciar, también a la clave secreta. La página solo puede leer.
+- **Sellado:** quien tenga acceso total a la base podría apagar esos disparadores. Para que eso no pase sin que se note, la revisión de salud de cada hora sella lo registrado hace más de una hora: `historial_sellos` guarda la huella SHA-256 de cada tramo encadenada con la anterior (`privado.sellar_historial`). `privado.verificar_historial` la vuelve a calcular (todo a las 4 de la mañana; los últimos dos días, cada hora); si no coincide, falta una fila o se cortó la cadena, salta la alerta "el historial de cambios tiene un problema". La copia nocturna a Drive se lleva los sellos, así una copia vieja sirve para comprobar que nadie reescribió también los sellos.
+- **Consulta:** `historial_de_cambios()` lo devuelve en palabras (qué, de qué tarea o persona, campo: antes → después, nombres en vez de códigos) para la pantalla Historial de cambios: el jefe ve su área y el administrador todo. `auditoria_del_historial()` (administrador) muestra los sellos y la verificación completa.
+

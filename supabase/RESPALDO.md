@@ -24,6 +24,8 @@ Las copias con datos **nunca** van a este repositorio: es público.
 - **Usuarios de ingreso:** solo id y correo, nunca contraseñas. En un proyecto nuevo cada persona entra con «Olvidé mi contraseña» y la base la vuelve a vincular por su correo.
 - **Probado (29/12/2026):** la salida de `copia_de_respaldo()` de prueba, comprimida igual que en Drive, se restauró en una base nueva: 36 tablas idénticas y ninguna referencia rota.
 
+- **Sellos del historial:** la copia incluye `historial_sellos` (las huellas del historial, ver ARQUITECTURA.md → Trazabilidad). Si alguna vez salta la alerta "el historial de cambios tiene un problema", una copia de antes de esa fecha permite comprobar qué se tocó: sus sellos tienen que coincidir con los de la base, y el historial de la copia, con el de la base, fila por fila, hasta el último sello de la copia.
+
 ### Restaurar una copia de Drive
 
 1. Bajar el archivo `respaldo-tablero-AAAA-MM-DD.json.gz` de la carpeta.
