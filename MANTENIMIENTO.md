@@ -8,7 +8,7 @@ Si algo se rompe, el paso a paso está en [INCIDENTES.md](INCIDENTES.md).
 | Qué | Cómo | Cada cuánto | A quién avisa |
 |---|---|---|---|
 | Registro de errores | La pantalla anota sus fallas en la base | Al momento | Pantalla **Estado del sistema** |
-| Disponibilidad | GitHub Actions prueba página, ingreso y base | Cada 15 minutos | Aviso (issue) en GitHub + correo de GitHub |
+| Disponibilidad | GitHub Actions prueba página, ingreso y base | Programado cada 15 minutos (GitHub lo corre con menos frecuencia) | Aviso (issue) en GitHub + correo de GitHub |
 | Salud de la base | Revisión automática dentro de la base | Cada hora | **Bandeja** de los administradores (y correo, cuando haya) |
 | Respaldo | Google Drive, 3 de la mañana | Diario | Si no corre, alerta de salud a las 26 horas |
 | Dependencias | Dependabot abre PR | Lunes (paquetes) y mensual (acciones) | PR en GitHub |
@@ -30,7 +30,7 @@ Si algo se rompe, el paso a paso está en [INCIDENTES.md](INCIDENTES.md).
 - Si no responde, abre el aviso **"Caído: tablero de prueba"** (o de producción). Si ya hay uno abierto, no abre otro. Cuando vuelve, lo comenta con la hora y lo cierra.
 - **Producción** se suma sola cuando se cargan tres variables del repositorio (Settings → Secrets and variables → Actions → Variables): `PRODUCCION_PAGINA`, `PRODUCCION_SUPABASE_URL` y `PRODUCCION_CLAVE_PUBLICABLE` (la publicable, que no es secreta).
 - **Correrlo a mano:** Actions → Monitoreo → Run workflow.
-- **A tener en cuenta:** GitHub puede demorar las corridas programadas varios minutos en horas de mucho uso. Si el repositorio pasa 60 días sin cambios, GitHub apaga las corridas programadas y avisa por correo; se vuelven a encender en Actions → Monitoreo → Enable workflow. Los PR de Dependabot suelen alcanzar para que no pase.
+- **A tener en cuenta:** GitHub no garantiza la hora de las corridas programadas. El primer día (29 al 30/12) corrió 2 veces en 15 horas en vez de cada 15 minutos: sirve como control de respaldo, pero una caída corta puede pasar sin aviso. Para un control exacto cada 5 minutos hace falta un servicio de monitoreo externo con cuenta gratis (decisión pendiente). Si el repositorio pasa 60 días sin cambios, GitHub apaga las corridas programadas y avisa por correo; se vuelven a encender en Actions → Monitoreo → Enable workflow. Los PR de Dependabot suelen alcanzar para que no pase.
 
 ## Alertas
 
