@@ -1,0 +1,91 @@
+# Entorno completo y descartable para las pruebas de punta a punta (E2E).
+# Las mismas piezas que Supabase usa en la nube, en la computadora o en GitHub:
+#   base      Postgres 17 (la misma versión que tablero-paris-prueba)
+#   ingreso   GoTrue, el servicio de ingreso de Supabase (correo con código, contraseña)
+#   datos     PostgREST, la API de datos de Supabase
+#   correo    Mailpit: recibe los correos de ingreso para que la prueba lea el código
+#   pruebas   Playwright con Chromium, Firefox y WebKit; sirve la página y hace de puerta de entrada
+# Nada de esto toca prueba ni producción. Claves y secretos: valores fijos solo para este entorno.
+name: tablero-e2e
+services:
+  base:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: e2e
+    command: ["postgres", "-c", "track_functions=all", "-c", "max_connections=200"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+    ports: ["${E2E_PUERTO_BASE:-55433}:5432"]
+
+  correo:
+    image: axllent/mailpit:v1.27
+
+  ingreso:
+    image: supabase/gotrue:v2.201.0
+    depends_on:
+      base: { condition: service_healthy }
+    restart: on-failure
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      PORT: "9999"
+      API_EXTERNAL_URL: http://localhost:8000/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:e2e@base:5432/postgres
+      GOTRUE_SITE_URL: http://localhost:8000
+      GOTRUE_URI_ALLOW_LIST: http://localhost:8000/**
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_JWT_SECRET: e2e-secreto-solo-para-pruebas-locales-0123456789
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
+      GOTRUE_MAILER_OTP_LENGTH: "6"
+      GOTRUE_SMTP_HOST: correo
+      GOTRUE_SMTP_PORT: "1025"
+      GOTRUE_SMTP_ADMIN_EMAIL: tablero@prueba.invalid
+      GOTRUE_SMTP_SENDER_NAME: Tablero (pruebas)
+      GOTRUE_SMTP_MAX_FREQUENCY: 1ns
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: "100000"
+      GOTRUE_RATE_LIMIT_VERIFY: "100000"
+      GOTRUE_RATE_LIMIT_TOKEN_REFRESH: "100000"
+      GOTRUE_RATE_LIMIT_OTP: "100000"
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://pruebas:8000/__plantillas/codigo.html
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://pruebas:8000/__plantillas/codigo.html
+      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+
+  datos:
+    image: postgrest/postgrest:v12.2.12
+    depends_on:
+      base: { condition: service_healthy }
+    restart: on-failure
+    environment:
+      PGRST_DB_URI: postgres://authenticator:e2e@base:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: e2e-secreto-solo-para-pruebas-locales-0123456789
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_DB_CHANNEL_ENABLED: "true"
+
+  pruebas:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    working_dir: /repo
+    volumes:
+      - ..:/repo
+    environment:
+      CI: ${CI:-}
+      E2E_INGRESO: http://ingreso:9999
+      E2E_DATOS: http://datos:3000
+      E2E_CORREO: http://correo:8025
+      E2E_BASE: postgres://postgres:e2e@base:5432/postgres
+      E2E_JWT_SECRETO: e2e-secreto-solo-para-pruebas-locales-0123456789
+      E2E_ARGS: ${E2E_ARGS:-}
+    ipc: host
+    command: ["bash", "e2e/dentro_del_contenedor.sh"]

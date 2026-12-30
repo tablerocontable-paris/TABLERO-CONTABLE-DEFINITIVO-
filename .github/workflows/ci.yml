@@ -69,3 +69,38 @@ jobs:
         env:
           RAMA_BASE: origin/${{ github.base_ref }}
         run: bash scripts/verificar_migraciones.sh "$RAMA_BASE"
+
+  e2e:
+    # Pruebas de punta a punta en un entorno descartable igual a Supabase (base 17, ingreso, API y correo),
+    # en Chromium, Firefox y WebKit, con PC, notebook, tablet y celular. Ver e2e/README.md.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Levantar el entorno E2E
+        run: bash e2e/levantar.sh
+      - name: Pruebas de punta a punta (${{ matrix.navegador }})
+        env:
+          CI: "true"
+        run: bash e2e/correr.sh --project=flujos-${{ matrix.navegador }} --project=pantallas-${{ matrix.navegador }}-*
+      - name: Informe de Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.navegador }}
+          path: |
+            e2e-informe
+            e2e-resultados
+          retention-days: 7
+      - name: Bajar el entorno
+        if: always()
+        run: docker compose -f e2e/docker-compose.yml down -v

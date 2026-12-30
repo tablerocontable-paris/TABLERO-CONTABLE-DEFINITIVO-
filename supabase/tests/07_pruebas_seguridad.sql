@@ -71,39 +71,42 @@ begin
   select id into t from public.tareas where programacion_id = pr and periodo_id = per;
 
   -- 1. Alta de cuentas: solo con el enlace al correo ------------------------------------------
-  begin
-    insert into auth.users (id, email, encrypted_password) values (u_nuevo, 'seg.nueva@parisautos.com.ar', '$2a$10$clave.del.intruso');
-    e := null;
-  exception when others then e := sqlerrm;
-  end;
-  perform pg_temp.ok(e is not null and (select auth_user_id from public.personas where id = p_nuevo) is null,
-                     '1. nadie crea la cuenta de un empleado con una contraseña propia por la API (' || coalesce(e, 'pasó') || ')');
+  -- Así crea la cuenta el servicio de ingreso de Supabase cuando alguien pide el código por primera vez:
+  -- sin confirmar y con una contraseña al azar (o la de un intruso que usó el alta por la API).
+  insert into auth.users (id, email, encrypted_password, raw_user_meta_data)
+    values (u_nuevo, 'seg.nueva@parisautos.com.ar', '$2a$10$clave.del.intruso', '{"tiene_clave": true, "primer_ingreso_listo": true, "otra": 1}');
+  perform pg_temp.ok((select auth_user_id from public.personas where id = p_nuevo) = u_nuevo,
+                     '1. pedir el código por primera vez crea la cuenta y la vincula a la persona');
+  perform pg_temp.ok((select raw_user_meta_data from auth.users where id = u_nuevo) = '{"otra": 1}'::jsonb,
+                     '1. quien crea la cuenta no puede marcar que ya tiene contraseña ni que hizo el primer ingreso');
   begin
     insert into auth.users (id, email, encrypted_password) values (gen_random_uuid(), 'alguien@gmail.com', '');
     e := null;
   exception when others then e := sqlerrm;
   end;
   perform pg_temp.ok(e is not null, '1. un correo que no está dado de alta sigue sin poder crear cuenta');
-  insert into auth.users (id, email, encrypted_password, raw_user_meta_data)
-    values (u_nuevo, 'seg.nueva@parisautos.com.ar', '', '{"tiene_clave": true, "primer_ingreso_listo": true, "otra": 1}');
-  perform pg_temp.ok((select auth_user_id from public.personas where id = p_nuevo) = u_nuevo,
-                     '1. con el enlace (sin contraseña) la cuenta se crea y se vincula a la persona');
-  perform pg_temp.ok((select raw_user_meta_data from auth.users where id = u_nuevo) = '{"otra": 1}'::jsonb,
-                     '1. quien crea la cuenta no puede marcar que ya tiene contraseña ni que hizo el primer ingreso');
   begin
-    update auth.users set encrypted_password = '$2a$10$clave.del.intruso' where id = u_nuevo;
+    insert into auth.users (id, email, encrypted_password, email_confirmed_at) values (gen_random_uuid(), 'seg.e2@parisautos.com.ar', '$2a$10$x', now());
     e := null;
   exception when others then e := sqlerrm;
   end;
-  perform pg_temp.ok(e is not null and (select coalesce(encrypted_password, '') from auth.users where id = u_nuevo) = '',
-                     '1. sin confirmar el correo no se le pone contraseña a la cuenta (' || coalesce(e, 'pasó') || ')');
+  perform pg_temp.ok(e is not null, '1. no se crea una cuenta ya confirmada con contraseña (' || coalesce(e, 'pasó') || ')');
+  begin
+    update auth.users set encrypted_password = '$2a$10$otra.del.intruso' where id = u_nuevo;
+    e := null;
+  exception when others then e := sqlerrm;
+  end;
+  perform pg_temp.ok(e is not null and (select encrypted_password from auth.users where id = u_nuevo) = '$2a$10$clave.del.intruso',
+                     '1. sin confirmar el correo no se le cambia la contraseña a la cuenta (' || coalesce(e, 'pasó') || ')');
   update auth.users set email_confirmed_at = now() where id = u_nuevo;
+  perform pg_temp.ok((select coalesce(encrypted_password, '') from auth.users where id = u_nuevo) = '',
+                     '1. al entrar con el código se borra la contraseña previa (la del intruso deja de servir)');
   update auth.users set encrypted_password = '$2a$10$clave.propia' where id = u_nuevo;
   perform pg_temp.ok((select encrypted_password from auth.users where id = u_nuevo) = '$2a$10$clave.propia',
                      '1. después de entrar con el enlace, la persona crea su contraseña');
-  update auth.users set encrypted_password = '$2a$10$clave.nueva' where id = u_nuevo;
+  update auth.users set encrypted_password = '$2a$10$clave.nueva', email_confirmed_at = now() where id = u_nuevo;
   perform pg_temp.ok((select encrypted_password from auth.users where id = u_nuevo) = '$2a$10$clave.nueva',
-                     '1. y la puede cambiar cuando se la olvida');
+                     '1. y la puede cambiar cuando se la olvida (volver a entrar no la borra)');
 
   -- 2. Límite de frecuencia -------------------------------------------------------------------
   for i in 1..30 loop

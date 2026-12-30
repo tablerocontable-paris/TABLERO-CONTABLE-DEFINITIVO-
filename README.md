@@ -29,6 +29,7 @@ Ninguna clave ni secreto va en este repositorio. Los valores se cargan como vari
 | `ajustes_de_seguridad` | Quien preparó no revisa (aunque sea el jefe), en revisión no se cambia nada, un jefe no toca a otro jefe ni a personas de otra área, y el jefe directo es de la misma área |
 | `seguridad_ingreso_y_limites` | Las cuentas se crean solo con el enlace al correo (nadie puede crear la de otro con una contraseña propia), la contraseña se pone recién con el correo confirmado y un límite de 30 por minuto a lo que cada persona escribe directo (comentarios, notas, pedidos, mejoras) |
 | `monitoreo_y_alertas` | Registro de fallas de la pantalla (sin correos ni claves), latido del respaldo, revisión de salud cada hora con alertas en la Bandeja de los administradores, estado del sistema y revisión de accesos |
+| `ingreso_primera_vez` | La cuenta que crea Supabase al pedir el código por primera vez (con una contraseña al azar) se acepta; al confirmar el correo se borra cualquier contraseña previa, así la de un intruso deja de servir |
 | `vencimientos_oficiales` | Calendario oficial por terminación de CUIT (ARCA, Comisión Arbitral, San Luis), vencimientos de cada empresa que se completan solos y tareas impositivas atadas a su impuesto, con su día de antes como respaldo |
 | `calendario_y_avisos` | Pantalla Calendario (`calendario`): impuestos, Ganancias, cierres de mes y de ejercicio, ausencias y feriados según el rol; qué tareas toma cada reemplazo (`tareas_de_ausencia`, con las previstas de meses sin abrir) y recordatorios de calendario que cada uno elige (`avisos_calendario`), todos los días a las 8 en la Bandeja y por correo cuando se encienda |
 
@@ -43,6 +44,8 @@ Reglas principales:
 ## Pruebas
 
 En cada cambio, GitHub levanta una base vacía, corre todas las migraciones y todos los archivos `supabase/tests/NN_*.sql` (uno nuevo entra solo). También corre tipos, pruebas de pantalla y armado, y controla que ninguna migración ya unida se haya editado. Las pruebas de base corren dentro de una transacción que se deshace: no dejan datos en ninguna base.
+
+Además corren las pruebas de punta a punta con Playwright en Chromium, Firefox y WebKit, en un entorno igual a Supabase (base, ingreso, API y correo): ver [e2e/README.md](e2e/README.md), donde también están las pruebas de carga.
 
 Para correrlas a mano contra una base vacía y descartable:
 

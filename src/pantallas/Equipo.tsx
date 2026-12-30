@@ -71,12 +71,12 @@ export function Equipo({ items, tareaAbierta }: { items: (n: number) => ItemNav[
               <span><strong>{mb.personas?.nombre}{mb.persona_id === persona.id && <span className="texto-3"> · vos</span>}</strong>
                 <span className="texto-3">{ROL[mb.rol]}{aCargo.length > 0 && ` · equipo de ${equipo.length} · ${equipo.reduce((s, c) => s + c.puntos, 0)} pts`}
                   {vencEquipo > 0 && <span className="tarde"> · {vencEquipo} {vencEquipo === 1 ? 'vencida' : 'vencidas'}</span>}</span></span></span>
-            <span className="num">{ts.filter(t => t.estado === 'pendiente').length}</span>
-            <span className="num">{ts.filter(t => t.estado === 'en_curso').length}</span>
-            <span className="num">{ts.filter(t => t.estado === 'esperando').length}</span>
-            <span className={`num ${venc ? 'tarde' : ''}`}>{venc}</span>
-            <span className="num">{ts.filter(t => t.estado === 'terminada').length}</span>
-            <span className="num" title="Puntos de las tareas abiertas">{puntos} pts</span>
+            <span className="num" data-etiqueta="Pend.">{ts.filter(t => t.estado === 'pendiente').length}</span>
+            <span className="num" data-etiqueta="Curso">{ts.filter(t => t.estado === 'en_curso').length}</span>
+            <span className="num" data-etiqueta="Esper.">{ts.filter(t => t.estado === 'esperando').length}</span>
+            <span className={`num ${venc ? 'tarde' : ''}`} data-etiqueta="Venc.">{venc}</span>
+            <span className="num" data-etiqueta="Term.">{ts.filter(t => t.estado === 'terminada').length}</span>
+            <span className="num" data-etiqueta="Carga" title="Puntos de las tareas abiertas">{puntos} pts</span>
             <Icono n="flecha" t={16} className={`ir giro ${esta ? 'abierto' : ''}`} />
           </button>
           {esta && (

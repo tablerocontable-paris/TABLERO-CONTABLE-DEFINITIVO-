@@ -952,3 +952,29 @@ body.arrastrando-tarjeta, body.arrastrando-tarjeta * { cursor: grabbing !importa
   .cal-tareas { height: 16px; padding: 0 4px; font-size: 10px; width: auto; }
   .aviso-fila { grid-template-columns: 1fr; gap: 6px; }
 }
+
+/* Validación en tablet, notebook y celular (29/12) ------------------------------------------------
+   1. Tarjeta del tablero: en columnas angostas la fecha, el peso y la persona se cortaban a la derecha.
+      Ahora bajan a una segunda línea si no entran. */
+.tt-abajo { flex-wrap: wrap; row-gap: 4px; }
+/* 2. Ficha de una tarea: con varias etiquetas, el botón Cerrar quedaba afuera de la pantalla en el celular. */
+.panel-cabecera { position: relative; }
+.panel-cabecera .arriba { flex-wrap: wrap; padding-right: 44px; }
+.panel-cabecera .arriba > [aria-label="Cerrar"] { position: absolute; top: 14px; right: 16px; }
+/* 3. Mi equipo: en tablet la última columna (Carga) quedaba cortada; en el celular solo se veía una cifra. */
+@media (max-width: 1100px) and (min-width: 761px) {
+  .fila-equipo { grid-template-columns: minmax(170px, 1.4fr) repeat(6, minmax(44px, .5fr)) 16px; gap: 8px; }
+  .fila-equipo.encabezado-tabla { font-size: 10.5px; letter-spacing: .02em; }
+  /* Administración: el botón Cambiar quedaba afuera; Carga de trabajo: la última cifra se cortaba. */
+  .fila-admin { grid-template-columns: minmax(0, 1.6fr) 96px minmax(0, 1fr) 92px auto; gap: 10px; }
+  .fila-admin .persona > span { min-width: 0; }
+  .fila-admin .persona .texto-3 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fila-carga { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 56px 56px 56px 84px; gap: 10px; }
+}
+@media (max-width: 760px) {
+  .fila-equipo { grid-template-columns: repeat(6, minmax(0, 1fr)) 16px; row-gap: 6px; column-gap: 6px; }
+  .fila-equipo .persona { grid-column: 1 / -1; }
+  .fila-equipo .num { display: grid; gap: 1px; font-size: 14px; white-space: nowrap; }
+  .fila-equipo .num::before { content: attr(data-etiqueta); font-size: 10.5px; font-weight: 500; color: var(--texto-3); }
+  .organigrama .nodo-equipo .fila-equipo .num:first-of-type { padding-left: 0; }
+}
