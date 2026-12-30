@@ -114,8 +114,9 @@ function ConfirmarCierre({ mes, sig, pasan, cerrar, confirmar }: { mes: string; 
 interface Avance { empresa_id: string | null; total: number; terminadas_en_el_mes: number; terminadas_despues: number; en_cero: number; sin_terminar: number; anuladas: number }
 
 /** Cómo quedó el último mes cerrado: cada tarea una vez, con lo que se terminó después del cierre
- *  contando para ese mes (por ejemplo, un banco de diciembre conciliado en enero). */
-function ComoQuedo() {
+ *  contando para ese mes (por ejemplo, un banco de diciembre conciliado en enero). Las anuladas no cuentan
+ *  (igual que en Resumen): así "Tareas" = "En el mes" + "Después" + "Sin terminar". */
+export function ComoQuedo() {
   const { areaId, empresaPorId } = useSesion()
   const [mes, setMes] = useState<{ id: string; anio: number; mes: number } | null>(null)
   const [filas, setFilas] = useState<Avance[] | null>(null)
@@ -129,7 +130,7 @@ function ComoQuedo() {
   }, [areaId])
   if (!mes || !filas) return null
   const nombre = nombreMes(mes.anio, mes.mes)
-  const tot = filas.reduce((s, f) => ({ total: s.total + f.total, mes: s.mes + f.terminadas_en_el_mes, despues: s.despues + f.terminadas_despues, faltan: s.faltan + f.sin_terminar }), { total: 0, mes: 0, despues: 0, faltan: 0 })
+  const tot = filas.reduce((s, f) => ({ total: s.total + f.total - f.anuladas, mes: s.mes + f.terminadas_en_el_mes, despues: s.despues + f.terminadas_despues, faltan: s.faltan + f.sin_terminar }), { total: 0, mes: 0, despues: 0, faltan: 0 })
   return (
     <section className="seccion entra-marcado" style={{ animationDelay: '120ms' }}>
       <div className="seccion-titulo"><h2>Cómo quedó {nombre}</h2><span className="texto-3">· lo que se terminó después del cierre cuenta para {MESES[mes.mes - 1]}</span></div>
@@ -141,7 +142,7 @@ function ComoQuedo() {
             <div key={f.empresa_id ?? 'sin'} className="fila fila-avance">
               <span className="franja" style={{ background: ambiente(e?.color).color }} aria-hidden="true" />
               <strong style={{ color: e ? ambiente(e.color).oscuro : undefined }}>{e?.nombre ?? 'Sin empresa'}</strong>
-              <span className="num">{f.total}</span><span className="num">{f.terminadas_en_el_mes}</span>
+              <span className="num">{f.total - f.anuladas}</span><span className="num">{f.terminadas_en_el_mes}</span>
               <span className="num">{f.terminadas_despues}</span><span className={`num ${f.sin_terminar ? 'tarde' : ''}`}>{f.sin_terminar}</span>
             </div>
           )

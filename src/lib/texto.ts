@@ -15,6 +15,14 @@ export function coincide(texto: string, busca: string): boolean {
   return !b || normalizar(texto).includes(b)
 }
 
+/** Misma clave que usa la base (`privado.clave_nombre`) para saber si dos nombres del catálogo son la misma tarea:
+ *  minúsculas, sin tildes en las vocales y con un solo espacio. "Conciliación  bancaria" = "CONCILIACION BANCARIA".
+ *  La ñ se respeta (la base no la cambia). */
+export function claveNombre(s: string): string {
+  return s.trim().replace(/\s+/g, ' ').toLowerCase()
+    .replace(/[áàâ]/g, 'a').replace(/[éèê]/g, 'e').replace(/[íìî]/g, 'i').replace(/[óòô]/g, 'o').replace(/[úùûü]/g, 'u')
+}
+
 const VOCALES: Record<string, string> = { a: '[aáàä]', e: '[eéèë]', i: '[iíìï]', o: '[oóòö]', u: '[uúùü]', n: '[nñ]' }
 /** Expresión regular (para el filtro `imatch` de la base) que encuentra lo buscado con o sin tildes.
  *  Escapa todo lo que no sea letra o número: lo que escribe la persona nunca se interpreta como regla. */

@@ -29,11 +29,25 @@ export const ESTADOS: Record<EstadoVisible, { texto: string; icono: string; clas
   anulada: { texto: 'Anulada', icono: '–', clase: 'anulada' },
 }
 
+/** Mes en curso entre los meses abiertos del área, con la misma regla que la base (`periodo_actual`):
+ *  el mes del calendario de hoy si está abierto; si no, el más reciente. No alcanza con el primero de la lista:
+ *  si el jefe abrió el mes siguiente por adelantado, ese queda primero y no es el mes en curso. */
+type PeriodoMin = { id: string; anio?: number; mes?: number }
+export function periodoEnCurso<P extends PeriodoMin>(periodos: P[], hoy = hoyISO()): P | undefined {
+  const [a, m] = hoy.split('-').map(Number)
+  return periodos.find(p => p.anio === a && p.mes === m) ?? periodos[0]
+}
+
 /** Si la tarea es de un mes anterior al mes en curso (pasó sin terminar, o el mes viejo sigue abierto),
- *  devuelve el nombre de ese mes para marcarla "De diciembre 2026". Si es del mes en curso, null. */
-export function mesAnterior(t: Pick<Tarea, 'mes_trabajo_id' | 'mes_trabajo_nombre'>, periodos: { id: string }[]): string | null {
-  const actual = periodos[0]?.id
-  return actual && t.mes_trabajo_id && t.mes_trabajo_id !== actual ? t.mes_trabajo_nombre : null
+ *  devuelve el nombre de ese mes para marcarla "De diciembre 2026". Si es del mes en curso o de uno posterior, null. */
+export function mesAnterior(t: Pick<Tarea, 'mes_trabajo_id' | 'mes_trabajo_nombre'>, periodos: PeriodoMin[], hoy = hoyISO()): string | null {
+  const actual = periodoEnCurso(periodos, hoy)
+  if (!actual || !t.mes_trabajo_id || t.mes_trabajo_id === actual.id) return null
+  // Un mes abierto posterior (abierto por adelantado) no es "anterior".
+  const suyo = periodos.find(p => p.id === t.mes_trabajo_id)
+  if (suyo && suyo.anio !== undefined && suyo.mes !== undefined && actual.anio !== undefined && actual.mes !== undefined
+      && suyo.anio * 100 + suyo.mes > actual.anio * 100 + actual.mes) return null
+  return t.mes_trabajo_nombre
 }
 
 /** Lo que se ve en la columna de vencimiento: "Hecha", "En cero", "Vence mañana" o "Sin fecha". */

@@ -84,6 +84,45 @@ describe('Ficha', () => {
   })
 })
 
+describe('Ficha: reglas de negocio', () => {
+  it('conciliación con saldos escritos sin guardar: no termina con lo viejo y avisa', async () => {
+    falso = crearFalso({ tareas_con_mes: [tarea({ tipo: 'conciliacion' })],
+      conciliaciones: [{ tarea_id: 't1', saldo_libros: 100, saldo_otra_fuente: 100, diferencia: 0, explicacion: null }] })
+    abrir()
+    fireEvent.change(await screen.findByLabelText('Saldo según libros'), { target: { value: '150,00' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Terminar$/ }))
+    await new Promise(r => setTimeout(r, 20))
+    expect(falso.llamadas.some(l => l.fn === 'terminar_tarea')).toBe(false)
+    // Volviendo al saldo guardado, sí termina.
+    fireEvent.change(screen.getByLabelText('Saldo según libros'), { target: { value: '100,00' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Terminar$/ }))
+    await waitFor(() => expect(falso.llamadas.some(l => l.fn === 'terminar_tarea')).toBe(true))
+  })
+
+  it('conciliación guardada: termina sin pedir nada más', async () => {
+    falso = crearFalso({ tareas_con_mes: [tarea({ tipo: 'conciliacion' })],
+      conciliaciones: [{ tarea_id: 't1', saldo_libros: 100, saldo_otra_fuente: 100, diferencia: 0, explicacion: null }] })
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: /^Terminar$/ }))
+    await waitFor(() => expect(falso.llamadas.some(l => l.fn === 'terminar_tarea')).toBe(true))
+  })
+
+  it('tarea de un mes cerrado: no ofrece acciones y dice que la corrección va como anexa', async () => {
+    falso = crearFalso({ tareas_con_mes: [tarea({ periodo_id: 'nov', mes_trabajo_id: 'nov', mes_nombre: 'noviembre 2026' })] })
+    abrir()
+    expect(await screen.findByText(/El mes de esta tarea está cerrado/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Terminar$/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Empezar/ })).toBeNull()
+  })
+
+  it('terminada de un mes cerrado: no ofrece reabrir', async () => {
+    falso = crearFalso({ tareas_con_mes: [tarea({ periodo_id: 'nov', mes_trabajo_id: 'nov', estado: 'terminada', resultado: 'con_movimiento' })] })
+    abrir()
+    expect(await screen.findByText(/El mes de esta tarea está cerrado/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Reabrir/ })).toBeNull()
+  })
+})
+
 describe('Ficha sin conexión', () => {
   it('un corte de red no dice "no existe": avisa y deja reintentar', async () => {
     falso = crearFalso({ tareas_con_mes: [tarea()] })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aImporte, coincide, errorRango, fechaParaGuardar, normalizar, patronSinTildes } from './texto'
+import { aImporte, claveNombre, coincide, errorRango, fechaParaGuardar, normalizar, patronSinTildes } from './texto'
 import { cubre } from './datos'
 
 describe('búsqueda sin tildes', () => {
@@ -53,4 +53,13 @@ describe('reemplazos', () => {
   const c = { personas: ['ana'], programaciones: ['prog-1'] }
   it('cubre toda la cartera de quien está ausente', () => { expect(cubre(c, 'ana', null)).toBe(true) })
   it('cubre una sola tarea traspasada', () => { expect(cubre(c, 'beto', 'prog-1')).toBe(true); expect(cubre(c, 'beto', 'prog-2')).toBe(false) })
+})
+
+describe('clave del catálogo (igual que privado.clave_nombre)', () => {
+  it('ignora tildes, mayúsculas y espacios repetidos, y respeta la ñ', () => {
+    expect(claveNombre('  Conciliación   BANCARIA ')).toBe('conciliacion bancaria')
+    expect(claveNombre('CONCILIACION BANCARIA')).toBe(claveNombre('conciliación bancaria'))
+    expect(claveNombre('Señas')).toBe('señas')
+    expect(claveNombre('Pingüino')).toBe('pinguino')
+  })
 })

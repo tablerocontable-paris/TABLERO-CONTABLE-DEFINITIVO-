@@ -5,7 +5,7 @@ import { textoError } from '../lib/supabase'
 import { ir } from '../lib/ruta'
 import { useAvisos } from '../ui/avisos'
 import { ambiente, varsAmbiente } from '../lib/ambientes'
-import { estadoVisible, estaAbierta, textoVence } from '../lib/estados'
+import { estadoVisible, estaAbierta, periodoEnCurso, textoVence } from '../lib/estados'
 import { diasEntre, duracion, fechaLarga, hoyISO, mayuscula, nombreMes, saludo } from '../lib/fechas'
 import type { CierreEmpresa, Tarea } from '../lib/tipos'
 import { ChipEstado, EtiquetaEmpresa, FiltroEmpresas, InsigniaMesAnterior, Progreso } from '../ui/piezas'
@@ -23,7 +23,7 @@ export function Hoy({ tareaAbierta }: { tareaAbierta: string | null }) {
   const [filtro, setFiltro] = useState<string | null>(() => sessionStorage.getItem('tablero.filtroEmpresa'))
   const [cierres, setCierres] = useState<CierreEmpresa[]>([])
   const hoy = hoyISO()
-  const periodo = periodos[0]
+  const periodo = periodoEnCurso(periodos, hoy)
   const [plegadas, setPlegadas] = useState<Set<string>>(() => {
     try { const g = localStorage.getItem('tablero.hoy.plegadas'); return new Set(g ? JSON.parse(g) as string[] : ['terminadas']) } catch { return new Set(['terminadas']) }
   })
@@ -94,16 +94,18 @@ export function Hoy({ tareaAbierta }: { tareaAbierta: string | null }) {
 }
 
 interface Grupo { id: string; titulo: string; ayuda?: string; tareas: Tarea[] }
-function agrupar(ts: Tarea[], hoy: string): Grupo[] {
+export function agrupar(ts: Tarea[], hoy: string): Grupo[] {
   const orden = (a: Tarea, b: Tarea) => Number(b.urgente) - Number(a.urgente) || (a.vence_el ?? '9').localeCompare(b.vence_el ?? '9') || ordenEs(a.nombre, b.nombre)
   const g: Record<string, Tarea[]> = { vencidas: [], hoy: [], semana: [], curso: [], esperando: [], revision: [], mes: [], terminadas: [] }
   for (const t of ts) {
     if (t.estado === 'terminada') { g.terminadas!.push(t); continue }
     if (t.estado === 'en_revision') { g.revision!.push(t); continue }
+    // Vencida va siempre al grupo Vencidas, también si está esperando a otro: así coinciden el número de arriba,
+    // el chip de la tarea y el grupo (antes una esperando vencida se contaba como vencida pero aparecía en Esperando).
+    if (estadoVisible(t, hoy) === 'vencida') { g.vencidas!.push(t); continue }
     if (t.estado === 'esperando') { g.esperando!.push(t); continue }
     const d = t.vence_el ? diasEntre(hoy, t.vence_el) : null
-    if (d !== null && d < 0) g.vencidas!.push(t)
-    else if (d === 0) g.hoy!.push(t)
+    if (d === 0) g.hoy!.push(t)
     else if (d !== null && d <= 7) g.semana!.push(t)
     else if (t.estado === 'en_curso') g.curso!.push(t)
     else g.mes!.push(t)

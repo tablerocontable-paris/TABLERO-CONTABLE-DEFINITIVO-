@@ -5,13 +5,16 @@ import { supabase, textoError } from '../lib/supabase'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
 import { SelectorPeso } from '../ui/piezas'
+import { claveNombre } from '../lib/texto'
+import { fechaConAnio } from '../lib/fechas'
+import { periodoEnCurso } from '../lib/estados'
 
 export interface InicialTarea { nombre?: string; detalle?: string; origen?: 'suelta' | 'pedido' | 'anotador' }
 
 /** Tarea nueva: primero pregunta si es de una sola vez o un proceso de todos los meses.
  *  El peso se elige siempre (no viene puesto) y se puede armar el checklist. */
 export function NuevaTarea({ cerrar, alCrear, inicial }: { cerrar: () => void; alCrear: (id: string) => void; inicial?: InicialTarea }) {
-  const { areaId, empresas, rol, persona } = useSesion()
+  const { areaId, empresas, rol, persona, periodos } = useSesion()
   const miembros = useMiembros()
   const [repite, setRepite] = useState<boolean | null>(null)
   const [nombre, setNombre] = useState(inicial?.nombre ?? '')
@@ -33,7 +36,12 @@ export function NuevaTarea({ cerrar, alCrear, inicial }: { cerrar: () => void; a
     supabase.from('tareas_tipo').select('nombre').eq('area_id', areaId).eq('activa', true).order('nombre')
       .then(({ data }) => setCatalogo((data ?? []).map((x: { nombre: string }) => x.nombre)))
   }, [repite, areaId])
-  const existe = repite && catalogo.find(c => c.toLowerCase() === nombre.trim().toLowerCase())
+  // Igual que la base: sin tildes ni mayúsculas, así el aviso coincide con lo que después hace al guardar.
+  const existe = repite && catalogo.find(c => claveNombre(c) === claveNombre(nombre))
+  // La base acepta un vencimiento desde el 1° del mes abierto y hasta un año después.
+  const mes = periodoEnCurso(periodos)
+  const minVence = mes ? `${mes.anio}-${String(mes.mes).padStart(2, '0')}-01` : undefined
+  const maxVence = mes ? `${mes.anio + 1}-${String(mes.mes).padStart(2, '0')}-01` : undefined
 
   async function guardar(e: FormEvent) {
     e.preventDefault()
@@ -41,6 +49,9 @@ export function NuevaTarea({ cerrar, alCrear, inicial }: { cerrar: () => void; a
     if (!peso) { setError('Elegí el peso de la tarea.'); return }
     const d = dia ? Number(dia) : null
     if (repite && d !== null && (d < 1 || d > 31)) { setError('El día del mes va del 1 al 31.'); return }
+    if (!repite && vence && minVence && maxVence && (vence < minVence || vence > maxVence)) {
+      setError(`La fecha de vencimiento tiene que estar entre el ${fechaConAnio(minVence)} y el ${fechaConAnio(maxVence)}.`); return
+    }
     setGuardando(true); setError(null)
     const { data, error } = await supabase.rpc('crear_tarea', {
       p_area: areaId, p_nombre: nombre.trim(), p_peso: peso, p_repite: !!repite, p_pasos: pasos.map(p => p.trim()).filter(Boolean),
@@ -92,7 +103,7 @@ export function NuevaTarea({ cerrar, alCrear, inicial }: { cerrar: () => void; a
             ? <label className="campo"><span className="campo-etiqueta">Vence el día (opcional)</span>
                 <input inputMode="numeric" value={dia} onChange={e => setDia(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="Sin fecha" /></label>
             : <label className="campo"><span className="campo-etiqueta">Vence (opcional)</span>
-                <input type="date" value={vence} onChange={e => setVence(e.target.value)} /></label>}
+                <input type="date" value={vence} min={minVence} max={maxVence} onChange={e => setVence(e.target.value)} /></label>}
         </div>
         {asigna && <label className="campo"><span className="campo-etiqueta">Responsable</span>
           <select value={responsable} onChange={e => setResponsable(e.target.value)}>
