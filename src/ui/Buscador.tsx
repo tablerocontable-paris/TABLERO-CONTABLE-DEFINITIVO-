@@ -11,12 +11,13 @@ import { coincide, patronSinTildes } from '../lib/texto'
 
 interface Resultado { tipo: 'pantalla' | 'tarea'; id: string; texto: string; detalle?: string; color?: string }
 
-/** Buscador universal (Ctrl + K): pantallas y tareas de los meses abiertos. `items` es el menú que esta persona ve. */
+/** Buscador universal (Ctrl + K): pantallas y tareas del área, primero las de los meses abiertos. Las de un mes cerrado
+ *  se abren para leerlas y, si hay que corregir algo, crear la tarea anexa. `items` es el menú que esta persona ve. */
 export function Buscador({ items, cerrar: cerrarYa }: { items: ItemNav[]; cerrar: () => void }) {
   const { saliendo, salir: cerrar } = useSalida(cerrarYa)
-  const { periodos, empresaPorId } = useSesion()
+  const { periodos, empresaPorId, areaId } = useSesion()
   const [q, setQ] = useState(''); const [sel, setSel] = useState(0)
-  const [tareas, setTareas] = useState<{ id: string; nombre: string; empresa_id: string | null; mes_nombre: string }[]>([])
+  const [tareas, setTareas] = useState<{ id: string; nombre: string; empresa_id: string | null; mes_nombre: string; periodo_id: string; estado: string }[]>([])
   const ref = useRef<HTMLInputElement>(null)
   const caja = useRef<HTMLDivElement>(null)
   useAtraparFoco(caja)
@@ -24,16 +25,21 @@ export function Buscador({ items, cerrar: cerrarYa }: { items: ItemNav[]; cerrar
   useEffect(() => {
     if (q.trim().length < 2) { setTareas([]); return }
     const t = setTimeout(() => {
-      supabase.from('tareas_con_mes').select('id, nombre, empresa_id, mes_nombre').in('periodo_id', periodos.map(p => p.id)).filter('nombre', 'imatch', patronSinTildes(q)).limit(12)
-        .then(({ data }) => setTareas((data ?? []) as typeof tareas))
+      supabase.from('tareas_con_mes').select('id, nombre, empresa_id, mes_nombre, periodo_id, estado').eq('area_id', areaId)
+        .filter('nombre', 'imatch', patronSinTildes(q)).order('creada_el', { ascending: false }).limit(24)
+        .then(({ data }) => {
+          const abiertos = new Set(periodos.map(p => p.id))
+          const lista = (data ?? []) as typeof tareas
+          setTareas([...lista.filter(x => abiertos.has(x.periodo_id)), ...lista.filter(x => !abiertos.has(x.periodo_id))].slice(0, 12))
+        })
     }, 150)
     return () => clearTimeout(t)
-  }, [q, periodos])
+  }, [q, periodos, areaId])
   const res: Resultado[] = useMemo(() => {
     const ps = items.filter(i => coincide(i.texto, q)).map(i => ({ tipo: 'pantalla' as const, id: i.id, texto: i.texto }))
-    const ts = tareas.map(t => ({ tipo: 'tarea' as const, id: t.id, texto: t.nombre, detalle: `${t.empresa_id ? empresaPorId.get(t.empresa_id)?.nombre + ' · ' : ''}${t.mes_nombre}`, color: ambiente(t.empresa_id ? empresaPorId.get(t.empresa_id)?.color : null).color }))
+    const ts = tareas.map(t => ({ tipo: 'tarea' as const, id: t.id, texto: t.nombre, detalle: `${t.empresa_id ? empresaPorId.get(t.empresa_id)?.nombre + ' · ' : ''}${t.mes_nombre}${periodos.some(p => p.id === t.periodo_id) ? '' : ' · mes cerrado'}${t.estado === 'anulada' ? ' · anulada' : ''}`, color: ambiente(t.empresa_id ? empresaPorId.get(t.empresa_id)?.color : null).color }))
     return [...ts, ...ps].slice(0, 16)
-  }, [q, tareas, items, empresaPorId])
+  }, [q, tareas, items, empresaPorId, periodos])
   useEffect(() => setSel(0), [q])
   function elegir(r: Resultado | undefined) { if (!r) return; cerrarYa(); r.tipo === 'pantalla' ? ir(r.id) : ir('hoy', r.id) }
   return (

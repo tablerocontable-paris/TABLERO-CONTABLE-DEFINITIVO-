@@ -7,12 +7,17 @@ import { Marco } from './Marco'
 import { Icono } from '../ui/Icono'
 import { SelectorPeso } from '../ui/piezas'
 import { coincide } from '../lib/texto'
+import { useMiembros } from '../lib/datos'
 
 const casos = (t: TT) => { const n = t.programaciones.filter(c => c.activa).length; return n === 0 ? 'sin casos activos' : n === 1 ? '1 caso' : `${n} casos` }
 /** Pesos que propuso un empleado al crear la tarea mensual y todavía no confirmó el jefe o el supervisor. */
 const propuestos = (t: TT) => t.programaciones.filter(c => c.activa && c.peso_propuesto).length
 
-interface Caso { id: string; empresa_id: string | null; referencia: string | null; peso: number | null; minutos_estandar: number | null; activa: boolean; peso_propuesto: number | null }
+interface Caso { id: string; empresa_id: string | null; referencia: string | null; peso: number | null; minutos_estandar: number | null; activa: boolean; peso_propuesto: number | null
+  responsable_id?: string; regla?: Regla; dia?: number | null }
+type Regla = 'dia_fijo' | 'dia_habil' | 'vencimiento' | 'cierre_empresa' | 'sin_fecha'
+/** Cómo vence un caso, en palabras. */
+const textoRegla = (c: Caso) => c.regla === 'dia_fijo' ? `vence el ${c.dia}` : c.regla === 'dia_habil' ? `vence el ${c.dia}° día hábil` : c.regla === 'vencimiento' ? 'vence con el impuesto' : c.regla === 'cierre_empresa' ? 'vence con el cierre de la empresa' : c.regla === 'sin_fecha' ? 'sin fecha' : ''
 interface TT { id: string; nombre: string; tipo: string; instructivo: string | null; peso: number; version: number; minutos_estandar: number | null; doble_firma: boolean; permite_en_cero: boolean; ruta_papel: string | null; tareas_tipo_pasos: { id: string; orden: number; texto: string }[]; programaciones: Caso[] }
 
 /** Catálogo e instructivos: la definición única de cada tarea (nombre, checklist, peso, "¿Cómo se hace?"). La editan jefe y supervisor. */
@@ -24,7 +29,7 @@ export function Catalogo() {
   const [abierto, setAbierto] = useState<string | null>(null)
   const edita = rol !== 'empleado'
   const cargar = useCallback(async () => {
-    const { data, error } = await supabase.from('tareas_tipo').select('id, nombre, tipo, instructivo, peso, version, minutos_estandar, doble_firma, permite_en_cero, ruta_papel, tareas_tipo_pasos(id, orden, texto), programaciones(id, empresa_id, referencia, peso, minutos_estandar, activa, peso_propuesto)').eq('area_id', areaId).eq('activa', true).order('nombre')
+    const { data, error } = await supabase.from('tareas_tipo').select('id, nombre, tipo, instructivo, peso, version, minutos_estandar, doble_firma, permite_en_cero, ruta_papel, tareas_tipo_pasos(id, orden, texto), programaciones(id, empresa_id, referencia, peso, minutos_estandar, activa, peso_propuesto, responsable_id, regla, dia)').eq('area_id', areaId).eq('activa', true).order('nombre')
     if (error) avisar(textoError(error), 'error'); else setLista((data ?? []) as TT[])
   }, [areaId, avisar])
   useEffect(() => { cargar() }, [cargar])
@@ -40,7 +45,7 @@ export function Catalogo() {
         {vis.map(t => (
           <div key={t.id}>
             <button className="fila fila-catalogo" onClick={() => setAbierto(abierto === t.id ? null : t.id)} aria-expanded={abierto === t.id}>
-              <span className="nombre"><strong>{t.nombre}</strong><span className="meta">{casos(t)} · {t.tareas_tipo_pasos.length} pasos{t.minutos_estandar ? ` · ${t.minutos_estandar} min` : ''}{t.tipo === 'conciliacion' ? ' · conciliación' : ''}{t.instructivo ? ' · con instructivo' : ''}{propuestos(t) ? ` · ${propuestos(t) === 1 ? '1 peso para confirmar' : `${propuestos(t)} pesos para confirmar`}` : ''}</span></span>
+              <span className="nombre"><strong>{t.nombre}</strong><span className="meta">{casos(t)} · {t.tareas_tipo_pasos.length === 1 ? '1 paso' : `${t.tareas_tipo_pasos.length} pasos`}{t.minutos_estandar ? ` · ${t.minutos_estandar} min` : ''}{t.tipo === 'conciliacion' ? ' · conciliación' : ''}{t.instructivo ? ' · con instructivo' : ''}{propuestos(t) ? ` · ${propuestos(t) === 1 ? '1 peso para confirmar' : `${propuestos(t)} pesos para confirmar`}` : ''}</span></span>
               <Icono n="flecha" t={16} className={`ir giro ${abierto === t.id ? 'abierto' : ''}`} />
             </button>
             {abierto === t.id && <Editor t={t} edita={edita} alGuardar={cargar} />}
@@ -79,7 +84,7 @@ function Editor({ t, edita, alGuardar }: { t: TT; edita: boolean; alGuardar: () 
         <label className="campo"><span className="campo-etiqueta">Minutos que lleva</span><input inputMode="numeric" value={min} disabled={!edita} onChange={e => setMin(e.target.value.replace(/\D/g, ''))} placeholder="Sin dato" /></label>
         <label className="campo" style={{ gridColumn: '1 / -1' }}><span className="campo-etiqueta">Ruta del papel de trabajo (carpeta de red)</span><input value={ruta} disabled={!edita} onChange={e => setRuta(e.target.value)} placeholder="\\servidor\contable\..." /></label>
       </div>
-      <Casos t={t} edita={edita} />
+      <Casos t={t} edita={edita} alCambiar={alGuardar} />
       <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={cero} disabled={!edita} onChange={e => setCero(e.target.checked)} />Se puede terminar en cero (sin movimiento, con motivo)</label>
       <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={doble} disabled={!edita} onChange={e => setDoble(e.target.checked)} />Doble firma: alguien la revisa después de prepararla</label>
       {edita && <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-primario" disabled={enviando} onClick={() => enviar(guardar)}>{enviando ? 'Guardando…' : 'Guardar definición'}</button></div>}
@@ -87,15 +92,19 @@ function Editor({ t, edita, alGuardar }: { t: TT; edita: boolean; alGuardar: () 
   )
 }
 
-/** Casos de una definición: empresa, banco o marca, con su peso. El peso lo cambian jefe y supervisor; el que propone
- *  un empleado al crear la tarea mensual se ve como "Propone N" hasta que lo confirman o eligen otro. */
-function Casos({ t, edita }: { t: TT; edita: boolean }) {
-  const { empresaPorId } = useSesion()
+/** Casos de una definición: empresa, banco o marca, con quién lo tiene, cuándo vence y su peso. El peso lo cambian jefe y
+ *  supervisor; el que propone un empleado al crear la tarea mensual se ve como "Propone N" hasta que lo confirman o eligen
+ *  otro. A quién le toca, el día y quitar un caso los cambia el jefe (la base solo le deja a él escribir las programaciones). */
+function Casos({ t, edita, alCambiar }: { t: TT; edita: boolean; alCambiar: () => void }) {
+  const { empresaPorId, rol } = useSesion()
   const { avisar } = useAvisos()
+  const miembros = useMiembros()
   const [pesos, setPesos] = useState<Record<string, number | null>>(Object.fromEntries(t.programaciones.map(c => [c.id, c.peso])))
+  const [resueltos, setResueltos] = useState<Set<string>>(new Set())
+  const [editando, setEditando] = useState<string | null>(null)
   const activos = t.programaciones.filter(c => c.activa)
   if (!activos.length) return null
-  const [resueltos, setResueltos] = useState<Set<string>>(new Set())
+  const nombre = (id?: string) => miembros.find(m => m.persona_id === id)?.personas?.nombre
   async function cambiar(c: Caso, n: number) {
     setPesos(p => ({ ...p, [c.id]: n }))
     const { error } = await supabase.rpc('fijar_peso', { p_programacion: c.id, p_peso: n, p_minutos: null })
@@ -108,13 +117,68 @@ function Casos({ t, edita }: { t: TT; edita: boolean }) {
         {activos.map(c => {
           const e = c.empresa_id ? empresaPorId.get(c.empresa_id) : undefined
           return (
-            <div key={c.id} className="caso">
-              <span className="nombre-corto">{e?.nombre ?? 'Sin empresa'}{c.referencia && <span className="texto-3"> · {c.referencia}</span>}{c.minutos_estandar && <span className="texto-3"> · {c.minutos_estandar} min</span>}</span>
-              {c.peso_propuesto && !resueltos.has(c.id) && <span className="texto-3">Propone {c.peso_propuesto}{edita && <> · <button className="btn btn-silencioso btn-chico" onClick={() => cambiar(c, c.peso_propuesto!)}>Confirmar</button></>}</span>}
-              <SelectorPeso chico valor={pesos[c.id] ?? null} deshabilitado={!edita} alCambiar={n => cambiar(c, n)} />
+            <div key={c.id} className="caso-bloque">
+              <div className="caso">
+                <span className="nombre-corto">{e?.nombre ?? 'Sin empresa'}{c.referencia && <span className="texto-3"> · {c.referencia}</span>}
+                  {nombre(c.responsable_id) && <span className="texto-3"> · {nombre(c.responsable_id)}</span>}{c.regla && <span className="texto-3"> · {textoRegla(c)}</span>}
+                  {c.minutos_estandar && <span className="texto-3"> · {c.minutos_estandar} min</span>}</span>
+                {c.peso_propuesto && !resueltos.has(c.id) && <span className="texto-3">Propone {c.peso_propuesto}{edita && <> · <button className="btn btn-silencioso btn-chico" onClick={() => cambiar(c, c.peso_propuesto!)}>Confirmar</button></>}</span>}
+                <SelectorPeso chico valor={pesos[c.id] ?? null} deshabilitado={!edita} alCambiar={n => cambiar(c, n)} />
+                {rol === 'jefe' && <button className="btn btn-silencioso btn-chico" aria-expanded={editando === c.id} onClick={() => setEditando(editando === c.id ? null : c.id)}>Cambiar</button>}
+              </div>
+              {editando === c.id && <EditarCaso c={c} cerrar={() => setEditando(null)} alGuardar={() => { setEditando(null); alCambiar() }} />}
             </div>
           )
         })}
+      </div>
+    </div>
+  )
+}
+
+/** Cambiar un caso (solo jefe): a quién le toca, cómo vence o quitarlo. Vale para los meses que se abran desde ahora;
+ *  la tarea del mes abierto no cambia (para pasarla a otra persona se usa Reasignar en la tarea). */
+function EditarCaso({ c, cerrar, alGuardar }: { c: Caso; cerrar: () => void; alGuardar: () => void }) {
+  const { avisar } = useAvisos()
+  const miembros = useMiembros()
+  const [responsable, setResponsable] = useState(c.responsable_id ?? '')
+  const fija = c.regla === 'vencimiento' || c.regla === 'cierre_empresa'
+  const [regla, setRegla] = useState<Regla>(c.regla ?? 'sin_fecha')
+  const [dia, setDia] = useState(c.dia ? String(c.dia) : '')
+  const [enviando, enviar] = useEnvio()
+  async function guardar() {
+    const d = dia ? Number(dia) : null
+    if (!fija && regla !== 'sin_fecha' && (!d || d < 1 || d > (regla === 'dia_habil' ? 23 : 31))) { avisar(regla === 'dia_habil' ? 'El día hábil va del 1 al 23.' : 'El día del mes va del 1 al 31.', 'error'); return }
+    const cambios = fija ? { responsable_id: responsable } : { responsable_id: responsable, regla, dia: regla === 'sin_fecha' ? null : d }
+    const { error } = await supabase.from('programaciones').update(cambios).eq('id', c.id)
+    if (error) { avisar(textoError(error), 'error'); return }
+    avisar('Caso guardado. Vale para los meses que se abran desde ahora.'); alGuardar()
+  }
+  async function quitar() {
+    if (!confirm('¿Quitar este caso? No se abre más en los meses que vienen. La tarea del mes abierto queda como está.')) return
+    const { error } = await supabase.from('programaciones').update({ activa: false }).eq('id', c.id)
+    if (error) { avisar(textoError(error), 'error'); return }
+    avisar('Caso quitado. Ya no se abre en los meses que vienen.'); alGuardar()
+  }
+  return (
+    <div className="editar-caso">
+      <label className="campo"><span className="campo-etiqueta">Le toca a</span>
+        <select className="input" value={responsable} onChange={e => setResponsable(e.target.value)}>
+          {miembros.map(m => <option key={m.persona_id} value={m.persona_id}>{m.personas?.nombre}</option>)}
+        </select></label>
+      {fija ? <p className="texto-3">{textoRegla(c)}: la fecha sale sola del calendario.</p> : <>
+        <label className="campo"><span className="campo-etiqueta">Vence</span>
+          <select className="input" value={regla} onChange={e => setRegla(e.target.value as Regla)}>
+            <option value="dia_fijo">Un día fijo del mes</option><option value="dia_habil">Un día hábil del mes</option><option value="sin_fecha">Sin fecha</option>
+          </select></label>
+        {regla !== 'sin_fecha' && <label className="campo"><span className="campo-etiqueta">{regla === 'dia_habil' ? 'Día hábil n°' : 'Día'}</span>
+          <input className="input" inputMode="numeric" value={dia} onChange={e => setDia(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>}
+      </>}
+      <p className="texto-3" style={{ gridColumn: '1 / -1' }}>Vale para los meses que se abran desde ahora. La tarea de este mes no cambia: para pasarla a otra persona, usá Reasignar en la tarea.</p>
+      <div className="fila-botones" style={{ gridColumn: '1 / -1' }}>
+        <button className="btn btn-silencioso btn-chico" onClick={() => void enviar(quitar)} disabled={enviando}>Quitar este caso</button>
+        <span style={{ flex: 1 }} />
+        <button className="btn btn-silencioso btn-chico" onClick={cerrar}>Cancelar</button>
+        <button className="btn btn-primario btn-chico" onClick={() => void enviar(guardar)} disabled={enviando || !responsable}>Guardar caso</button>
       </div>
     </div>
   )

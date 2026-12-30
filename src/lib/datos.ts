@@ -150,9 +150,23 @@ export const acciones = {
   reabrir: (id: string, motivo: string, aPendiente = false) => supabase.rpc('reabrir_tarea', { p_tarea: id, p_motivo: motivo, p_a_pendiente: aPendiente }),
   pedirRevision: (id: string, revisor?: string | null) => supabase.rpc('pedir_revision', { p_tarea: id, p_revisor: revisor ?? null }),
   volverAPendiente: (id: string) => supabase.rpc('volver_a_pendiente', { p_tarea: id }),
+  // Gestión (jefe o supervisor de la persona; la base lo vuelve a validar)
+  marcarUrgente: (id: string, urgente: boolean) => supabase.rpc('marcar_urgente', { p_tarea: id, p_urgente: urgente }),
+  reasignar: (id: string, responsable: string) => supabase.rpc('reasignar_tarea', { p_tarea: id, p_responsable: responsable }),
+  anular: (id: string, motivo: string) => supabase.rpc('anular_tarea', { p_tarea: id, p_motivo: motivo }),
+  /** Corrección de una tarea de un mes cerrado: nace en el mes abierto, atada a la original. */
+  crearAnexa: (id: string, detalle: string) => supabase.rpc('crear_tarea_anexa', { p_tarea_original: id, p_nombre: null, p_detalle: detalle }),
   crearSuelta: (p: { area: string; nombre: string; empresa: string | null; vence: string | null; detalle: string | null; responsable?: string | null }) =>
     supabase.rpc('crear_tarea_suelta', { p_area: p.area, p_nombre: p.nombre, p_responsable: p.responsable ?? null, p_vence_el: p.vence,
       p_detalle: p.detalle, p_empresa: p.empresa }),
+}
+
+/** A quién le avisa la base cuando alguien reabre una tarea (reabrir_tarea): a los superiores de quien reabre y, si no
+ *  es suya, a quien la tiene a cargo. El jefe no tiene superior en el área: no se le dice "le avisamos a tu superior". */
+export function avisoAlReabrir(rol: 'empleado' | 'supervisor' | 'jefe', esMia: boolean): { ayuda: string; listo: string } {
+  if (rol !== 'jefe') return { ayuda: 'Le avisamos a tu superior para que esté al tanto, y el motivo queda en los comentarios.', listo: 'Tarea reabierta; le avisamos a tu superior' }
+  if (esMia) return { ayuda: 'El motivo queda en los comentarios.', listo: 'Tarea reabierta' }
+  return { ayuda: 'Le avisamos a quien la tiene a cargo, y el motivo queda en los comentarios.', listo: 'Tarea reabierta; le avisamos a quien la tiene a cargo' }
 }
 
 export interface MiembroArea { persona_id: string; rol: 'empleado' | 'supervisor' | 'jefe'; jefe_directo_id: string | null; personas: { nombre: string; correo: string } | null }

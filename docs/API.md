@@ -21,7 +21,7 @@ Anula una tarea del mes con un motivo obligatorio (jefe o supervisor). No se bor
 - **Recibe:** `p_tarea uuid, p_motivo text`
 - **Devuelve:** `void`
 - **Quién:** con sesión; la función controla el rol
-- **La usa:** ninguna pantalla todavía
+- **La usa:** `lib/datos.ts`
 - **Definida en:** `20261229180038_validaciones_y_api`
 
 ### `auditoria_del_historial`
@@ -141,7 +141,7 @@ Tarea en el mes abierto atada a una de un mes cerrado: así se corrige algo de u
 - **Recibe:** `p_tarea_original uuid, p_nombre text, p_detalle text`
 - **Devuelve:** `uuid`
 - **Quién:** con sesión; la función controla el rol
-- **La usa:** ninguna pantalla todavía
+- **La usa:** `lib/datos.ts`
 - **Definida en:** `20261229180038_validaciones_y_api`
 
 ### `crear_tarea_suelta`
@@ -301,7 +301,7 @@ Marca o desmarca una tarea como urgente (jefe o supervisor).
 - **Recibe:** `p_tarea uuid, p_urgente boolean`
 - **Devuelve:** `void`
 - **Quién:** con sesión; la función controla el rol
-- **La usa:** ninguna pantalla todavía
+- **La usa:** `lib/datos.ts`
 - **Definida en:** `20261229180038_validaciones_y_api`
 
 ### `panel_baja`
@@ -351,7 +351,7 @@ Pasa una tarea a otra persona del área y corta el cronómetro de quien la tení
 - **Recibe:** `p_tarea uuid, p_responsable uuid`
 - **Devuelve:** `void`
 - **Quién:** con sesión; la función controla el rol
-- **La usa:** ninguna pantalla todavía
+- **La usa:** `lib/datos.ts`
 - **Definida en:** `20261230142722_logica_de_negocio`
 
 ### `registrar_error`
@@ -492,7 +492,7 @@ Todas con seguridad por fila. "Desde la página" es lo que permite el rol con se
 | `pedidos` | Pedidos de otras áreas a esta (o cargados a mano), con quién pidió, para cuándo y por dónde llegó. | lee, agrega | `App.tsx`, `lib/navegacion.ts`, `pantallas/Bienvenida.tsx`, `pantallas/Historial.tsx`, `pantallas/Pedidos.tsx` |
 | `periodos` | Meses de trabajo de cada área: abierto o cerrado, quién y cuándo cerró. Un mes cerrado no se reabre. | lee | `lib/sesion.tsx`, `pantallas/Cierre.tsx` |
 | `personas` | Personas que pueden entrar (con su correo real de la empresa), si son administradores y si están activas. | lee | `lib/sesion.tsx`, `pantallas/Administracion.tsx`, `pantallas/Estado.tsx`, `pantallas/Historial.tsx`, `pantallas/Tablero.tsx` |
-| `programaciones` | Tareas mensuales: qué definición del catálogo, de quién, de qué empresa, qué día vence y en qué meses. | lee, agrega, cambia | `pantallas/Bienvenida.tsx` |
+| `programaciones` | Tareas mensuales: qué definición del catálogo, de quién, de qué empresa, qué día vence y en qué meses. | lee, agrega, cambia | `pantallas/Bienvenida.tsx`, `pantallas/Catalogo.tsx` |
 | `reasignaciones_baja` | Quién repartió qué de una baja, a quién y cuándo. Solo admite agregar. | lee | — |
 | `sucursales` | Sucursales (San Luis, Villa Mercedes, Merlo, San Juan). | lee, agrega, cambia | — |
 | `tareas` | Cada tarea de un mes: una fila por vez, nunca se reinicia. Solo cambia con las funciones de la base. | lee | `pantallas/Ausencias.tsx`, `pantallas/Bajas.tsx`, `pantallas/Calendario.tsx`, `pantallas/Historial.tsx`, `pantallas/Mapa.tsx` |

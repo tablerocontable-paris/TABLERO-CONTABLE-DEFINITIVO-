@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react'
 import { useSesion } from '../lib/sesion'
-import { acciones, useTareas, type Avance } from '../lib/datos'
+import { acciones, avisoAlReabrir, useTareas, type Avance } from '../lib/datos'
 import { guardarCache, leerCache } from '../lib/cache'
 import { supabase, textoError } from '../lib/supabase'
 import { ir } from '../lib/ruta'
@@ -134,17 +134,19 @@ export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
   const hayFiltros = JSON.stringify({ ...f, empresa: null }) !== JSON.stringify({ ...FILTROS_VACIOS, empresa: null }) || !!f.empresa
 
   // Mover una tarjeta: cada destino llama a la acción de la base que corresponde.
-  async function ejecutar(t: Tarea, destino: Columna, accion: () => PromiseLike<{ error: unknown; data?: unknown }>, festejo = false) {
+  /** Devuelve si la base aceptó el cambio (así un aviso de "listo" no aparece después de un error). */
+  async function ejecutar(t: Tarea, destino: Columna, accion: () => PromiseLike<{ error: unknown; data?: unknown }>, festejo = false): Promise<boolean> {
     setMovidas(m => new Map(m).set(t.id, destino))
     const { error, data } = await accion()
     if (error) {
       capturar(); setMovidas(m => { const n = new Map(m); n.delete(t.id); return n })
-      avisar(textoError(error), 'error'); return
+      avisar(textoError(error), 'error'); return false
     }
     if (data === 'en_revision' && destino === 'terminada') { capturar(); setMovidas(m => new Map(m).set(t.id, 'en_revision')); avisar('Lleva doble firma: pasó a revisión') }
     else if (festejo) festejar()
     await recargar()
     setMovidas(m => { const n = new Map(m); n.delete(t.id); return n })
+    return true
   }
 
   function soltar(t: Tarea, destino: Columna, rectSoltada: DOMRect) {
@@ -215,8 +217,8 @@ export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
         </div>
       )}
       {pedido?.tipo === 'reabrir' && <VentanaTexto titulo="Reabrir la tarea" etiqueta="Por qué la reabrís" boton="Reabrir" minimo={3}
-        ayuda="Le avisamos a tu superior para que esté al tanto, y el motivo queda en los comentarios."
-        cerrar={() => setPedido(null)} enviar={m => { const p = pedido; setPedido(null); capturar(); ejecutar(p.t, p.destino, () => acciones.reabrir(p.t.id, m, p.destino === 'pendiente')).then(() => avisar('Tarea reabierta; le avisamos a tu superior')) }} />}
+        ayuda={avisoAlReabrir(rol, pedido.t.responsable_id === persona.id).ayuda}
+        cerrar={() => setPedido(null)} enviar={m => { const p = pedido; setPedido(null); capturar(); ejecutar(p.t, p.destino, () => acciones.reabrir(p.t.id, m, p.destino === 'pendiente')).then(ok => { if (ok) avisar(avisoAlReabrir(rol, p.t.responsable_id === persona.id).listo) }) }} />}
       {pedido?.tipo === 'esperar' && <VentanaTexto titulo="Esperando a otro" etiqueta="A quién o qué estás esperando" ayuda="Por ejemplo: el resumen del banco, la respuesta de Tesorería." boton="Guardar" minimo={2}
         cerrar={() => setPedido(null)} enviar={m => { const p = pedido; setPedido(null); capturar(); ejecutar(p.t, p.destino, () => acciones.esperar(p.t.id, m)) }} />}
       {pedido?.tipo === 'revision' && <Ventana titulo="Pedir revisión" cerrar={() => setPedido(null)}>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { esConflicto, supabase, textoError } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
-import { acciones, CAMPOS_TAREA, useCubro } from '../lib/datos'
+import { acciones, avisoAlReabrir, CAMPOS_TAREA, useCubro, useMiembros } from '../lib/datos'
 import { aImporte, copiar } from '../lib/texto'
 import { useAtraparFoco } from '../ui/foco'
 import { useAvisos } from '../ui/avisos'
@@ -26,7 +26,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   const [noExiste, setNoExiste] = useState(false)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
-  const [ventana, setVentana] = useState<null | 'cero' | 'esperar' | 'devolver' | 'reabrir' | 'revision'>(null)
+  const [ventana, setVentana] = useState<null | 'cero' | 'esperar' | 'devolver' | 'reabrir' | 'revision' | 'anular' | 'reasignar' | 'anexa'>(null)
   const [respaldo, setRespaldo] = useState<Paso | null>(null)
   // Saldos de la conciliación escritos y todavía sin guardar: la base termina con lo guardado, no con lo que se ve.
   const [concSinGuardar, setConcSinGuardar] = useState(false)
@@ -83,6 +83,10 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   // Doble firma: al terminarla pasa a revisión (si no tiene revisor, la revisa el superior).
   const conRevision = t.doble_firma
   const puedoRevisar = mesAbierto && t.estado === 'en_revision' && t.responsable_id !== persona.id && (t.revisor_id === persona.id || rol === 'jefe')
+  // Gestión (urgente, reasignar, anular, reabrir una anulada): jefe del área o supervisor de la persona. El supervisor
+  // solo ve las tareas de su equipo, así que con el rol alcanza para mostrar los botones; la base lo vuelve a validar.
+  const puedoGestionar = mesAbierto && (rol === 'jefe' || (rol === 'supervisor' && t.responsable_id !== persona.id))
+  const reabrirTexto = avisoAlReabrir(rol, t.responsable_id === persona.id)
   const hechos = pasos.filter(p => p.hecho).length
   const corriendo = cronometroEn === t.id
 
@@ -168,6 +172,19 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
           </details>
         )}
 
+        {puedoGestionar && abierta && (
+          <div className="bloque">
+            <div className="bloque-titulo"><Icono n="persona" t={16} />Gestión</div>
+            <div className="fila-botones">
+              <button className="btn btn-secundario btn-chico" disabled={ocupado} aria-pressed={t.urgente}
+                onClick={() => hacer(() => acciones.marcarUrgente(t.id, !t.urgente), t.urgente ? 'Ya no es urgente' : 'Marcada como urgente')}>
+                <Icono n="alerta" t={14} />{t.urgente ? 'Quitar urgente' : 'Marcar urgente'}</button>
+              <button className="btn btn-secundario btn-chico" disabled={ocupado} onClick={() => setVentana('reasignar')}><Icono n="persona" t={14} />Reasignar</button>
+              <button className="btn btn-silencioso btn-chico" disabled={ocupado} onClick={() => setVentana('anular')}><Icono n="cerrar" t={14} />Anular</button>
+            </div>
+          </div>
+        )}
+
         <Hallazgos tarea={t} puedeCargar={mesAbierto && (t.revisor_id === persona.id || rol !== 'empleado')} puedeCorregir={abierta && puedoTrabajar} />
 
         <div className="bloque">
@@ -208,7 +225,16 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
           {puedoTrabajar && mesAbierto && <button className="btn btn-secundario" disabled={ocupado} onClick={() => setVentana('reabrir')}><Icono n="reabrir" t={16} />Reabrir</button>}
         </>}
         {t.estado === 'en_revision' && !puedoRevisar && mesAbierto && <span className="texto-2">Esperando la revisión.</span>}
-        {!mesAbierto && <span className="texto-2">El mes de esta tarea está cerrado: una corrección va como tarea anexa en el mes abierto.</span>}
+        {t.estado === 'anulada' && <>
+          <span className="texto-2" style={{ alignSelf: 'center' }}>Anulada: no cuenta para el avance ni para la carga.</span>
+          <span style={{ flex: 1 }} />
+          {puedoGestionar && <button className="btn btn-secundario" disabled={ocupado} onClick={() => setVentana('reabrir')}><Icono n="reabrir" t={16} />Reabrir</button>}
+        </>}
+        {!mesAbierto && <>
+          <span className="texto-2" style={{ alignSelf: 'center' }}>El mes de esta tarea está cerrado: una corrección va como tarea anexa en el mes abierto.</span>
+          <span style={{ flex: 1 }} />
+          {puedoTrabajar && <button className="btn btn-secundario" disabled={ocupado} onClick={() => setVentana('anexa')}><Icono n="mas" t={16} />Crear tarea anexa</button>}
+        </>}
       </div>
 
       {ventana === 'cero' && <VentanaTexto titulo="Terminar en cero" etiqueta="Por qué no hubo movimiento" ayuda="Queda escrito en la tarea y como comentario. Por ejemplo: no se cumplió el objetivo, no hay nada que facturar."
@@ -217,8 +243,16 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
       {ventana === 'esperar' && <VentanaTexto titulo="Esperando a otro" etiqueta="A quién o qué estás esperando" ayuda="Por ejemplo: el resumen del banco, la respuesta de Tesorería." boton="Guardar" minimo={2}
         cerrar={() => setVentana(null)} enviar={async m => { if (await hacer(() => acciones.esperar(t.id, m), 'Marcada como esperando')) setVentana(null) }} />}
       {ventana === 'reabrir' && <VentanaTexto titulo="Reabrir la tarea" etiqueta="Por qué la reabrís" boton="Reabrir" minimo={3}
-        ayuda="Vuelve a En curso. Le avisamos a tu superior para que esté al tanto, y el motivo queda en los comentarios."
-        cerrar={() => setVentana(null)} enviar={async m => { if (await hacer(() => acciones.reabrir(t.id, m), 'Tarea reabierta; le avisamos a tu superior')) setVentana(null) }} />}
+        ayuda={`Vuelve a En curso. ${reabrirTexto.ayuda}`}
+        cerrar={() => setVentana(null)} enviar={async m => { if (await hacer(() => acciones.reabrir(t.id, m), reabrirTexto.listo)) setVentana(null) }} />}
+      {ventana === 'anular' && <VentanaTexto titulo="Anular la tarea" etiqueta="Por qué se anula" boton="Anular" minimo={3}
+        ayuda="No se borra: queda anulada, con el motivo en los comentarios y en el historial. Deja de contar para el avance y la carga. Se puede reabrir mientras el mes esté abierto."
+        cerrar={() => setVentana(null)} enviar={async m => { if (await hacer(() => acciones.anular(t.id, m), 'Tarea anulada')) { setVentana(null); setTimeout(cerrar, 600) } }} />}
+      {ventana === 'anexa' && <VentanaTexto titulo="Crear tarea anexa" etiqueta="Qué hay que corregir" boton="Crear tarea anexa" minimo={3}
+        ayuda={`Se crea en el mes abierto como «Corrección: ${t.nombre}», a cargo de la misma persona y atada a esta tarea. El mes cerrado no se toca.`}
+        cerrar={() => setVentana(null)} enviar={async d => { if (await hacer(() => acciones.crearAnexa(t.id, d), 'Tarea anexa creada en el mes abierto')) setVentana(null) }} />}
+      {ventana === 'reasignar' && <Reasignar t={t} cerrar={() => setVentana(null)} ocupado={ocupado}
+        elegir={async p => { if (await hacer(() => acciones.reasignar(t.id, p), 'Tarea reasignada')) setVentana(null) }} />}
       {ventana === 'revision' && <Ventana titulo="Pedir revisión" cerrar={() => setVentana(null)}>
         <p className="texto-2">La tarea se da por terminada y pasa a En revisión. La revisa tu jefe directo (o el jefe del área), que recibe un aviso y la aprueba o te la devuelve con un comentario.</p>
         <p className="texto-3">Necesita el checklist completo, igual que al terminarla.</p>
@@ -231,6 +265,33 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
       {ventana === 'devolver' && <VentanaTexto titulo="Devolver la tarea" etiqueta="Qué hay que corregir" boton="Devolver" minimo={3}
         cerrar={() => setVentana(null)} enviar={async m => { if (await hacer(() => acciones.revisar(t.id, false, m), 'Tarea devuelta')) setVentana(null) }} />}
     </Panel>
+  )
+}
+
+/** Elegir a quién pasarle la tarea: el jefe, a cualquiera del área; el supervisor, a alguien de su equipo (o a sí mismo). */
+function Reasignar({ t, cerrar, elegir, ocupado }: { t: Tarea; cerrar: () => void; elegir: (persona: string) => void; ocupado: boolean }) {
+  const { persona, rol } = useSesion()
+  const miembros = useMiembros()
+  const [elegida, setElegida] = useState('')
+  const equipo = new Set<string>([persona.id])
+  if (rol !== 'jefe') {
+    let sumo = true
+    while (sumo) { sumo = false; for (const m of miembros) if (m.jefe_directo_id && equipo.has(m.jefe_directo_id) && !equipo.has(m.persona_id)) { equipo.add(m.persona_id); sumo = true } }
+  }
+  const opciones = miembros.filter(m => m.persona_id !== t.responsable_id && (rol === 'jefe' || equipo.has(m.persona_id)))
+  return (
+    <Ventana titulo="Reasignar la tarea" cerrar={cerrar}>
+      <form onSubmit={e => { e.preventDefault(); if (elegida) elegir(elegida) }} style={{ display: 'grid', gap: 14 }}>
+        <label className="campo"><span className="campo-etiqueta">Pasársela a</span>
+          <select className="input" value={elegida} onChange={e => setElegida(e.target.value)} autoFocus>
+            <option value="">Elegí una persona</option>
+            {opciones.map(m => <option key={m.persona_id} value={m.persona_id}>{m.personas?.nombre}</option>)}
+          </select></label>
+        <p className="texto-3">Solo cambia esta tarea de este mes. Si tenía el cronómetro en marcha, se corta. Para que cambie todos los meses, cambiá la tarea mensual en el catálogo.</p>
+        <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button>
+          <button className="btn btn-primario" disabled={!elegida || ocupado}>Reasignar</button></div>
+      </form>
+    </Ventana>
   )
 }
 

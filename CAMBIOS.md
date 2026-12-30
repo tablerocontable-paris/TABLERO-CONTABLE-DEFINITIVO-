@@ -10,6 +10,7 @@ Cada línea es un cambio unido a `main` (con su número de PR en GitHub, donde e
 
 ## 30/12/2026
 
+- Prueba completa de punta a punta (#33): desde la ficha, el jefe o el supervisor marca urgente, reasigna, anula y reabre una tarea anulada; una tarea de un mes cerrado se encuentra con el buscador y se corrige con una tarea anexa; en el catálogo el jefe ve a quién le toca cada caso y cómo vence, y lo cambia o lo quita. Textos corregidos para el jefe (reabrir, Hoy, Resumen, Cierre) y un aviso de "reabierta" que salía aunque la base lo rechazara. Sin migración.
 - Documentación y trazabilidad: índice de toda la documentación, API de la base generada sola, registro de decisiones, este historial, instalación paso a paso; los repartos de una baja quedan en el historial, el historial se sella cada hora para detectar cualquier alteración, y pantalla **Historial de cambios** para el jefe y el administrador. Migración `20261230193859_trazabilidad`.
 - Integridad de datos: nada repetido, nada que se pise y nada a medias con dos personas a la vez (#31). Migración `20261230185828_integridad_y_concurrencia`.
 - Versionado: versiones estables, migraciones compatibles y vuelta a una versión anterior (#30). Migración `20261230164213_version_de_la_base`.

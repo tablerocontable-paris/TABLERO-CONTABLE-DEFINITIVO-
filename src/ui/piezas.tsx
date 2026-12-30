@@ -20,7 +20,7 @@ export function EtiquetaEmpresa({ empresa }: { empresa: Empresa | undefined }) {
   const a = ambiente(empresa.color)
   return (
     <span className="etiqueta-empresa" style={{ color: a.oscuro }}>
-      <span className="punto" style={{ background: a.color }} aria-hidden="true" />{empresa.nombre}
+      <span className="punto" style={{ background: a.color }} aria-hidden="true" /><span className="nombre-empresa" title={empresa.nombre}>{empresa.nombre}</span>
     </span>
   )
 }

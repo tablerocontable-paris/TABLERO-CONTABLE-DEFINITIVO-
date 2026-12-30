@@ -74,7 +74,7 @@ export function Cierre() {
         <section className="seccion entra-marcado" style={{ animationDelay: '80ms' }}>
           <div className="seccion-titulo"><h2>Cerrar el mes en el tablero</h2></div>
           <div className="tarjeta" style={{ padding: 20, display: 'grid', gap: 12 }}>
-            <p><strong>{mayuscula(elMes)}</strong> se cierra solo el 1/{periodo!.mes === 12 ? 1 : periodo!.mes + 1} a la madrugada: se guarda una foto del mes y ya no se puede cambiar nada, ni vos. {mayuscula(sig)} arranca limpio, desde el catálogo.</p>
+            <p><strong>{mayuscula(elMes)}</strong> {terminoElMes ? 'tenía que cerrarse solo' : 'se cierra solo'} el 1/{periodo!.mes === 12 ? 1 : periodo!.mes + 1} a la madrugada: se guarda una foto del mes y ya no se puede cambiar nada, ni vos. {mayuscula(sig)} arranca limpio, desde el catálogo.</p>
             <p className="texto-2">Lo que no se termine al {ultimoDia} ({sinTerminar.length} {sinTerminar.length === 1 ? 'tarea hoy' : 'tareas hoy'}) pasa a {sig} con su checklist, marcado "De {elMes}". Cuando se termina, cuenta para {MESES[periodo!.mes - 1]}. Una corrección de un mes cerrado va como tarea anexa.</p>
             {terminoElMes && esJefe && <>
               <p className="aviso-linea"><Icono n="cierre" t={16} />{mayuscula(elMes)} ya terminó y todavía no se cerró solo. Podés cerrarlo ahora.</p>
