@@ -116,14 +116,14 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.copia_de_respaldo` | `20261229205806_monitoreo_y_alertas` | 2 (antes: copia_de_respaldo) |
 | `public.corregir_hallazgo` | `20261228035430_ajustes_de_seguridad` | 2 (antes: reglas_de_trabajo) |
 | `public.correos_por_enviar` | `20261229210752_calendario_y_avisos` | 2 (antes: baja_y_reparto) |
-| `public.crear_tarea` | `20261229180247_catalogo_sin_tildes` | 4 (antes: primera_ronda_correcciones, auditoria_backend, validaciones_y_api) |
+| `public.crear_tarea` | `20261230152000_peso_propuesto` | 5 (antes: primera_ronda_correcciones, auditoria_backend, validaciones_y_api, catalogo_sin_tildes) |
 | `public.crear_tarea_anexa` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
 | `public.crear_tarea_suelta` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, auditoria_backend) |
 | `public.dar_de_alta` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, ajustes_de_seguridad) |
 | `public.dar_de_baja` | `20261229180257_baja_y_reparto` | 3 (antes: reglas_de_trabajo, ajustes_de_seguridad) |
 | `public.detener_cronometro` | `20261226191202_reglas_de_trabajo` | 1 |
 | `public.estado_sistema` | `20261229205806_monitoreo_y_alertas` | 1 |
-| `public.fijar_peso` | `20261229171850_auditoria_backend` | 2 (antes: primera_ronda_correcciones) |
+| `public.fijar_peso` | `20261230152000_peso_propuesto` | 3 (antes: primera_ronda_correcciones, auditoria_backend) |
 | `public.generar_avisos_calendario` | `20261229210752_calendario_y_avisos` | 1 |
 | `public.generar_periodo` | `20261229180038_validaciones_y_api` | 4 (antes: apertura_y_cierre_de_mes, primera_ronda_correcciones, auditoria_backend) |
 | `public.guardar_checklist` | `20261229180038_validaciones_y_api` | 3 (antes: checklist_a_tareas_abiertas, auditoria_backend) |

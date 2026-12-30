@@ -336,8 +336,11 @@ begin
   perform pg_temp.ok((select peso = 5 and origen = 'suelta' from public.tareas where id = ts), 'la tarea de una vez queda con el peso elegido');
   perform pg_temp.ok((select count(*) from public.tareas_pasos where tarea_id = ts) = 2, 'y con su checklist (sin renglones vacíos)');
   ts := pg_temp.valor(u_e1, format($q$select public.crear_tarea(%L, 'Control mensual', 2::smallint, true, array['Bajar extracto'], null, %L, null, 5::smallint, null, 'Banco A')$q$, a_cont, emp))::uuid;
-  perform pg_temp.ok((select nombre = 'Control mensual · Banco A' and origen = 'programada' and peso = 2 and vence_el is not null
-                      from public.tareas where id = ts), 'la tarea mensual nace en el mes con nombre, peso y vencimiento');
+  -- El peso que elige un empleado en una tarea mensual queda propuesto hasta que lo confirme el superior (decisión de vale, 30/12).
+  perform pg_temp.ok((select nombre = 'Control mensual · Banco A' and origen = 'programada' and peso = 1 and vence_el is not null
+                      from public.tareas where id = ts), 'la tarea mensual nace en el mes con nombre, vencimiento y el peso de la definición');
+  perform pg_temp.ok((select pr.peso is null and pr.peso_propuesto = 2 from public.programaciones pr join public.tareas t on t.programacion_id = pr.id where t.id = ts),
+                     'el peso que eligió el empleado queda propuesto, sin aplicar');
   perform pg_temp.ok((select count(*) from public.tareas_pasos where tarea_id = ts) = 1, 'la tarea mensual trae el checklist de su definición');
   perform pg_temp.ok((select count(*) from public.avisos where persona_id = p_s and tarea_id = ts) = 1, 'el superior se entera de la tarea mensual nueva');
   e := pg_temp.error_de(u_e1, format($q$select public.crear_tarea(%L, 'Control mensual', 2::smallint, true, null, null, %L, null, null, null, 'Banco A')$q$, a_cont, emp));

@@ -112,7 +112,9 @@ export function NuevaTarea({ cerrar, alCrear, inicial }: { cerrar: () => void; a
           </select></label>}
         <div className="campo"><span className="campo-etiqueta">Peso</span>
           <SelectorPeso valor={peso} alCambiar={setPeso} />
-          <span className="texto-3">Cuánto pesa en la carga de trabajo. No viene elegido: elegilo vos.</span>
+          <span className="texto-3">{repite && !asigna
+            ? 'Cuánto pesa en la carga de trabajo. Es tu propuesta: la confirma tu jefe o tu supervisor.'
+            : 'Cuánto pesa en la carga de trabajo. No viene elegido: elegilo vos.'}</span>
         </div>
         <div className="campo"><span className="campo-etiqueta">Checklist (opcional)</span>
           <div className="editor-pasos">

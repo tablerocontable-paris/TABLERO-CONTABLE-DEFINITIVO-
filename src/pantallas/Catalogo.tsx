@@ -9,8 +9,10 @@ import { SelectorPeso } from '../ui/piezas'
 import { coincide } from '../lib/texto'
 
 const casos = (t: TT) => { const n = t.programaciones.filter(c => c.activa).length; return n === 0 ? 'sin casos activos' : n === 1 ? '1 caso' : `${n} casos` }
+/** Pesos que propuso un empleado al crear la tarea mensual y todavía no confirmó el jefe o el supervisor. */
+const propuestos = (t: TT) => t.programaciones.filter(c => c.activa && c.peso_propuesto).length
 
-interface Caso { id: string; empresa_id: string | null; referencia: string | null; peso: number | null; minutos_estandar: number | null; activa: boolean }
+interface Caso { id: string; empresa_id: string | null; referencia: string | null; peso: number | null; minutos_estandar: number | null; activa: boolean; peso_propuesto: number | null }
 interface TT { id: string; nombre: string; tipo: string; instructivo: string | null; peso: number; minutos_estandar: number | null; doble_firma: boolean; permite_en_cero: boolean; ruta_papel: string | null; tareas_tipo_pasos: { id: string; orden: number; texto: string }[]; programaciones: Caso[] }
 
 /** Catálogo e instructivos: la definición única de cada tarea (nombre, checklist, peso, "¿Cómo se hace?"). La editan jefe y supervisor. */
@@ -22,7 +24,7 @@ export function Catalogo() {
   const [abierto, setAbierto] = useState<string | null>(null)
   const edita = rol !== 'empleado'
   const cargar = useCallback(async () => {
-    const { data, error } = await supabase.from('tareas_tipo').select('id, nombre, tipo, instructivo, peso, minutos_estandar, doble_firma, permite_en_cero, ruta_papel, tareas_tipo_pasos(id, orden, texto), programaciones(id, empresa_id, referencia, peso, minutos_estandar, activa)').eq('area_id', areaId).eq('activa', true).order('nombre')
+    const { data, error } = await supabase.from('tareas_tipo').select('id, nombre, tipo, instructivo, peso, minutos_estandar, doble_firma, permite_en_cero, ruta_papel, tareas_tipo_pasos(id, orden, texto), programaciones(id, empresa_id, referencia, peso, minutos_estandar, activa, peso_propuesto)').eq('area_id', areaId).eq('activa', true).order('nombre')
     if (error) avisar(textoError(error), 'error'); else setLista((data ?? []) as TT[])
   }, [areaId, avisar])
   useEffect(() => { cargar() }, [cargar])
@@ -38,7 +40,7 @@ export function Catalogo() {
         {vis.map(t => (
           <div key={t.id}>
             <button className="fila fila-catalogo" onClick={() => setAbierto(abierto === t.id ? null : t.id)} aria-expanded={abierto === t.id}>
-              <span className="nombre"><strong>{t.nombre}</strong><span className="meta">{casos(t)} · {t.tareas_tipo_pasos.length} pasos{t.minutos_estandar ? ` · ${t.minutos_estandar} min` : ''}{t.tipo === 'conciliacion' ? ' · conciliación' : ''}{t.instructivo ? ' · con instructivo' : ''}</span></span>
+              <span className="nombre"><strong>{t.nombre}</strong><span className="meta">{casos(t)} · {t.tareas_tipo_pasos.length} pasos{t.minutos_estandar ? ` · ${t.minutos_estandar} min` : ''}{t.tipo === 'conciliacion' ? ' · conciliación' : ''}{t.instructivo ? ' · con instructivo' : ''}{propuestos(t) ? ` · ${propuestos(t) === 1 ? '1 peso para confirmar' : `${propuestos(t)} pesos para confirmar`}` : ''}</span></span>
               <Icono n="flecha" t={16} className={`ir giro ${abierto === t.id ? 'abierto' : ''}`} />
             </button>
             {abierto === t.id && <Editor t={t} edita={edita} alGuardar={cargar} />}
@@ -84,17 +86,20 @@ function Editor({ t, edita, alGuardar }: { t: TT; edita: boolean; alGuardar: () 
   )
 }
 
-/** Casos de una definición: empresa, banco o marca, con su peso. El peso lo cambian jefe y supervisor. */
+/** Casos de una definición: empresa, banco o marca, con su peso. El peso lo cambian jefe y supervisor; el que propone
+ *  un empleado al crear la tarea mensual se ve como "Propone N" hasta que lo confirman o eligen otro. */
 function Casos({ t, edita }: { t: TT; edita: boolean }) {
   const { empresaPorId } = useSesion()
   const { avisar } = useAvisos()
   const [pesos, setPesos] = useState<Record<string, number | null>>(Object.fromEntries(t.programaciones.map(c => [c.id, c.peso])))
   const activos = t.programaciones.filter(c => c.activa)
   if (!activos.length) return null
+  const [resueltos, setResueltos] = useState<Set<string>>(new Set())
   async function cambiar(c: Caso, n: number) {
     setPesos(p => ({ ...p, [c.id]: n }))
     const { error } = await supabase.rpc('fijar_peso', { p_programacion: c.id, p_peso: n, p_minutos: null })
-    if (error) { avisar(textoError(error), 'error'); setPesos(p => ({ ...p, [c.id]: c.peso })) } else avisar('Peso guardado; se aplica también a la tarea abierta del mes')
+    if (error) { avisar(textoError(error), 'error'); setPesos(p => ({ ...p, [c.id]: c.peso })) }
+    else { setResueltos(r => new Set(r).add(c.id)); avisar('Peso guardado; se aplica también a la tarea abierta del mes') }
   }
   return (
     <div className="campo"><span className="campo-etiqueta">Casos ({activos.length})</span>
@@ -104,6 +109,7 @@ function Casos({ t, edita }: { t: TT; edita: boolean }) {
           return (
             <div key={c.id} className="caso">
               <span className="nombre-corto">{e?.nombre ?? 'Sin empresa'}{c.referencia && <span className="texto-3"> · {c.referencia}</span>}{c.minutos_estandar && <span className="texto-3"> · {c.minutos_estandar} min</span>}</span>
+              {c.peso_propuesto && !resueltos.has(c.id) && <span className="texto-3">Propone {c.peso_propuesto}{edita && <> · <button className="btn btn-silencioso btn-chico" onClick={() => cambiar(c, c.peso_propuesto!)}>Confirmar</button></>}</span>}
               <SelectorPeso chico valor={pesos[c.id] ?? null} deshabilitado={!edita} alCambiar={n => cambiar(c, n)} />
             </div>
           )
