@@ -36,7 +36,7 @@ jobs:
             supabase: ${{ vars.PRODUCCION_SUPABASE_URL }}
             clave: ${{ vars.PRODUCCION_CLAVE_PUBLICABLE }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.pagina != ''
       - name: Revisar que responda
         id: revisar
