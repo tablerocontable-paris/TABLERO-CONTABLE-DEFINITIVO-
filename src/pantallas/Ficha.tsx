@@ -16,7 +16,7 @@ import { Ventana, VentanaTexto, useSalida } from '../ui/Ventana'
 
 export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: string; cerrar: () => void; alCambiar: () => void; cronometroEn: string | null }) {
   const { saliendo, salir: cerrar } = useSalida(cerrarYa, 220)
-  const { persona, rol, empresaPorId } = useSesion()
+  const { persona, rol, empresaPorId, periodos } = useSesion()
   const { avisar, festejar } = useAvisos()
   const [t, setT] = useState<Tarea | null>(null)
   const [pasos, setPasos] = useState<Paso[]>([])
@@ -28,6 +28,8 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   const [ocupado, setOcupado] = useState(false)
   const [ventana, setVentana] = useState<null | 'cero' | 'esperar' | 'devolver' | 'reabrir' | 'revision'>(null)
   const [respaldo, setRespaldo] = useState<Paso | null>(null)
+  // Saldos de la conciliación escritos y todavía sin guardar: la base termina con lo guardado, no con lo que se ve.
+  const [concSinGuardar, setConcSinGuardar] = useState(false)
   const cubro = useCubro()
 
   const cargar = useCallback(async () => {
@@ -73,12 +75,14 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   const emp = t.empresa_id ? empresaPorId.get(t.empresa_id) : undefined
   const amb = emp ? ambiente(emp.color) : null
   const est = estadoVisible(t, hoyISO())
-  const abierta = ['pendiente', 'en_curso', 'esperando'].includes(t.estado)
+  // Una tarea de un mes cerrado (por ejemplo, abierta desde un aviso viejo) no se cambia: la base lo rechaza.
+  const mesAbierto = periodos.some(p => p.id === t.periodo_id)
+  const abierta = mesAbierto && ['pendiente', 'en_curso', 'esperando'].includes(t.estado)
   // Lo trabaja quien la tiene a cargo, quien la cubre hoy (ausencia o traspaso) y jefe o supervisor. La base vuelve a validarlo.
   const puedoTrabajar = t.responsable_id === persona.id || rol === 'jefe' || rol === 'supervisor' || cubro(t.responsable_id, t.programacion_id)
   // Doble firma: al terminarla pasa a revisión (si no tiene revisor, la revisa el superior).
   const conRevision = t.doble_firma
-  const puedoRevisar = t.estado === 'en_revision' && t.responsable_id !== persona.id && (t.revisor_id === persona.id || rol === 'jefe')
+  const puedoRevisar = mesAbierto && t.estado === 'en_revision' && t.responsable_id !== persona.id && (t.revisor_id === persona.id || rol === 'jefe')
   const hechos = pasos.filter(p => p.hecho).length
   const corriendo = cronometroEn === t.id
 
@@ -92,7 +96,15 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
     alCambiar()
   }
 
+  /** Antes de terminar (o pasar a revisión) una conciliación, lo escrito en los saldos tiene que estar guardado. */
+  function saldosGuardados() {
+    if (t!.tipo !== 'conciliacion' || !concSinGuardar) return true
+    avisar('Guardá los saldos de la conciliación antes de terminar: lo que escribiste todavía no se guardó.', 'error')
+    return false
+  }
+
   async function terminar() {
+    if (!saldosGuardados()) return
     const ok = await hacer(() => acciones.terminar(t!.id), undefined, d => { if (d === 'terminada') festejar(); else avisar('Pasó a revisión') })
     if (ok) setTimeout(cerrar, 700)
   }
@@ -143,7 +155,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
           </div>
         )}
 
-        {t.tipo === 'conciliacion' && <BloqueConciliacion t={t} conc={conc} editable={abierta && puedoTrabajar} alGuardar={cargar} />}
+        {t.tipo === 'conciliacion' && <BloqueConciliacion t={t} conc={conc} editable={abierta && puedoTrabajar} alGuardar={cargar} sinGuardar={setConcSinGuardar} />}
 
         {t.ruta_papel && <div className="bloque"><div className="bloque-titulo"><Icono n="carpeta" t={16} />Papel de trabajo</div>
           <div className="fila-botones"><code className="instructivo" style={{ flex: 1 }}>{t.ruta_papel}</code>
@@ -156,7 +168,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
           </details>
         )}
 
-        <Hallazgos tarea={t} puedeCargar={t.revisor_id === persona.id || rol !== 'empleado'} puedeCorregir={abierta && puedoTrabajar} />
+        <Hallazgos tarea={t} puedeCargar={mesAbierto && (t.revisor_id === persona.id || rol !== 'empleado')} puedeCorregir={abierta && puedoTrabajar} />
 
         <div className="bloque">
           <div className="bloque-titulo"><Icono n="comentario" t={16} />Comentarios</div>
@@ -181,8 +193,8 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
             : <button className="btn btn-secundario" disabled={ocupado} onClick={() => hacer(() => acciones.iniciarCronometro(t.id), 'Cronómetro en marcha')}><Icono n="play" t={16} />Cronómetro</button>}
           {t.estado !== 'esperando' && <button className="btn btn-silencioso" disabled={ocupado} onClick={() => setVentana('esperar')}><Icono n="esperando" t={16} />Esperando a otro</button>}
           <span style={{ flex: 1 }} />
-          {t.permite_en_cero && <button className="btn btn-silencioso" disabled={ocupado} onClick={() => setVentana('cero')}>Terminar en cero</button>}
-          {!conRevision && <button className="btn btn-secundario" disabled={ocupado} onClick={() => setVentana('revision')}><Icono n="revision" t={16} />Pedir revisión</button>}
+          {t.permite_en_cero && <button className="btn btn-silencioso" disabled={ocupado} onClick={() => { if (saldosGuardados()) setVentana('cero') }}>Terminar en cero</button>}
+          {!conRevision && <button className="btn btn-secundario" disabled={ocupado} onClick={() => { if (saldosGuardados()) setVentana('revision') }}><Icono n="revision" t={16} />Pedir revisión</button>}
           <button className="btn btn-primario" disabled={ocupado} onClick={terminar}><Icono n="tilde" t={16} />{conRevision ? 'Terminar y pasar a revisión' : 'Terminar'}</button>
         </>)}
         {puedoRevisar && (<>
@@ -193,9 +205,10 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
         {t.estado === 'terminada' && <>
           <span className="texto-2" style={{ alignSelf: 'center' }}>Terminada{t.terminada_el ? ` el ${fechaHora(t.terminada_el)}` : ''}.</span>
           <span style={{ flex: 1 }} />
-          {puedoTrabajar && <button className="btn btn-secundario" disabled={ocupado} onClick={() => setVentana('reabrir')}><Icono n="reabrir" t={16} />Reabrir</button>}
+          {puedoTrabajar && mesAbierto && <button className="btn btn-secundario" disabled={ocupado} onClick={() => setVentana('reabrir')}><Icono n="reabrir" t={16} />Reabrir</button>}
         </>}
-        {t.estado === 'en_revision' && !puedoRevisar && <span className="texto-2">Esperando la revisión.</span>}
+        {t.estado === 'en_revision' && !puedoRevisar && mesAbierto && <span className="texto-2">Esperando la revisión.</span>}
+        {!mesAbierto && <span className="texto-2">El mes de esta tarea está cerrado: una corrección va como tarea anexa en el mes abierto.</span>}
       </div>
 
       {ventana === 'cero' && <VentanaTexto titulo="Terminar en cero" etiqueta="Por qué no hubo movimiento" ayuda="Queda escrito en la tarea y como comentario. Por ejemplo: no se cumplió el objetivo, no hay nada que facturar."
@@ -253,13 +266,17 @@ function NuevoComentario({ tareaId, alAgregar }: { tareaId: string; alAgregar: (
 
 const pesos = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-function BloqueConciliacion({ t, conc, editable, alGuardar }: { t: Tarea; conc: Conciliacion | null; editable: boolean; alGuardar: () => void }) {
+function BloqueConciliacion({ t, conc, editable, alGuardar, sinGuardar }: { t: Tarea; conc: Conciliacion | null; editable: boolean; alGuardar: () => void; sinGuardar: (s: boolean) => void }) {
   const { avisar } = useAvisos()
   const [libros, setLibros] = useState(conc?.saldo_libros != null ? pesos.format(conc.saldo_libros) : '')
   const [otra, setOtra] = useState(conc?.saldo_otra_fuente != null ? pesos.format(conc.saldo_otra_fuente) : '')
   const [expl, setExpl] = useState(conc?.explicacion ?? '')
   const l = aImporte(libros), o = aImporte(otra)
   const dif = l !== null && o !== null && !Number.isNaN(l) && !Number.isNaN(o) ? Math.round((l - o) * 100) / 100 : null
+  // ¿Lo escrito difiere de lo guardado? (la base guarda con 2 decimales)
+  const igual = (a: number | null, b: number | null | undefined) => (a === null ? b == null : b != null && !Number.isNaN(a) && Math.round(a * 100) === Math.round(Number(b) * 100))
+  const sucio = editable && (!igual(l, conc?.saldo_libros) || !igual(o, conc?.saldo_otra_fuente) || (expl.trim() || null) !== (conc?.explicacion ?? null))
+  useEffect(() => { sinGuardar(sucio) }, [sucio, sinGuardar])
   async function guardar() {
     if (Number.isNaN(l) || Number.isNaN(o)) { avisar('Revisá los saldos: usá números, con coma para los centavos (por ejemplo 1.234,56).', 'error'); return }
     const { error } = await acciones.conciliacion(t.id, l, o, expl.trim() || null)

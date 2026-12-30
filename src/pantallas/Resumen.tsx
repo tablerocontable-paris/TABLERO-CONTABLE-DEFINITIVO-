@@ -2,7 +2,7 @@ import { useMemo, type CSSProperties } from 'react'
 import { useSesion } from '../lib/sesion'
 import { horas, useMinutos, useTareas } from '../lib/datos'
 import { ambiente } from '../lib/ambientes'
-import { estadoVisible } from '../lib/estados'
+import { estadoVisible, mesAnterior, periodoEnCurso } from '../lib/estados'
 import { hoyISO } from '../lib/fechas'
 import { ir } from '../lib/ruta'
 import { Marco } from './Marco'
@@ -11,10 +11,10 @@ import { Marco } from './Marco'
 export function Resumen() {
   const { areaNombre, empresas, periodos, rol } = useSesion()
   const { tareas } = useTareas({ soloMias: false })
-  const p = periodos[0]; const hoy = hoyISO()
+  const hoy = hoyISO(); const p = periodoEnCurso(periodos, hoy)
   // Del mes = las que pertenecen a este mes. Las que vienen sin terminar de un mes anterior cuentan para su mes.
   const delMes = (tareas ?? []).filter(t => t.mes_trabajo_id === p?.id && t.estado !== 'anulada')
-  const anteriores = (tareas ?? []).filter(t => t.mes_trabajo_id !== p?.id && !['terminada', 'anulada'].includes(t.estado))
+  const anteriores = (tareas ?? []).filter(t => mesAnterior(t, periodos, hoy) !== null && !['terminada', 'anulada'].includes(t.estado))
   const minutos = useMinutos(delMes)
   const porEmpresa = useMemo(() => empresas.map(e => {
     const ts = delMes.filter(t => t.empresa_id === e.id)

@@ -19,7 +19,7 @@ Regla: **una capa de abajo nunca importa a una de arriba** (lib no conoce ui ni 
 | `lib/supabase.ts` | Cliente liviano (solo ingreso y datos), reintentos, sesión vencida, registro de fallas del servidor |
 | `lib/sesion.tsx` | Quién ingresó, su área, rol, empresas y meses abiertos; cierre por inactividad |
 | `lib/datos.ts` | Lecturas que usan varias pantallas (tareas, personas del área, fechas de cierre, bajas pendientes) y **todas las acciones sobre una tarea** (`acciones`), que pasan por las funciones de la base |
-| `lib/estados.ts` | Estados de una tarea como se muestran: vencida, por vencer, abiertas, texto de vencimiento, mes anterior |
+| `lib/estados.ts` | Estados de una tarea como se muestran: vencida, por vencer, abiertas, texto de vencimiento, mes anterior, y el **mes en curso** (`periodoEnCurso`, la misma regla que `periodo_actual` de la base: nunca `periodos[0]`) |
 | `lib/ambientes.ts` | Color y tinte de cada empresa |
 | `lib/navegacion.ts` | El menú (una sola lista para el lateral, el celular y el buscador) y qué ve cada rol |
 | `lib/fechas.ts`, `lib/texto.ts` | Fechas en hora argentina, nombres de meses, importes, búsqueda sin tildes |

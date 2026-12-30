@@ -1,13 +1,14 @@
 import { useSesion } from '../lib/sesion'
 import { horas, useMiembros, useMinutos, useTareas } from '../lib/datos'
 import { Marco } from './Marco'
+import { periodoEnCurso } from '../lib/estados'
 
 /** Carga de trabajo: puntos y horas por persona en el mes. Solo jefe. Sirve para repartir, no para comparar personas. */
 export function Carga() {
   const { areaNombre, periodos, rol } = useSesion()
   const { tareas } = useTareas({ soloMias: false })
   const miembros = useMiembros()
-  const p = periodos[0]
+  const p = periodoEnCurso(periodos)
   const delMes = (tareas ?? []).filter(t => t.periodo_id === p?.id && t.estado !== 'anulada')
   const minutos = useMinutos(delMes)
   if (rol !== 'jefe') return <Marco activo="carga" seccion={areaNombre} titulo="Carga de trabajo"><div className="lista"><div className="vacio">Esta pantalla es para el jefe del área.</div></div></Marco>

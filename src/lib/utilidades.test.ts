@@ -2,7 +2,7 @@
 // estado que se muestra de una tarea, marca "De <mes>", rutas con # y tema.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cuandoVence, diasEntre, duracion, fechaConAnio, fechaCorta, fechaLarga, hoyISO, saludo } from './fechas'
-import { estadoVisible, mesAnterior } from './estados'
+import { estadoVisible, mesAnterior, periodoEnCurso } from './estados'
 import { ir, irBaja } from './ruta'
 import { temaGuardado } from './tema'
 
@@ -64,6 +64,28 @@ describe('estado que se muestra de una tarea', () => {
     expect(mesAnterior({ mes_trabajo_id: 'dic', mes_trabajo_nombre: 'diciembre 2026' }, periodos)).toBeNull()
     expect(mesAnterior({ mes_trabajo_id: null as unknown as string, mes_trabajo_nombre: null as unknown as string }, periodos)).toBeNull()
     expect(mesAnterior({ mes_trabajo_id: 'nov', mes_trabajo_nombre: 'noviembre 2026' }, [])).toBeNull()
+  })
+})
+
+describe('mes en curso (igual que la base)', () => {
+  const dic = { id: 'dic', anio: 2026, mes: 12 }, ene = { id: 'ene', anio: 2027, mes: 1 }, nov = { id: 'nov', anio: 2026, mes: 11 }
+  it('con enero abierto por adelantado, el mes en curso sigue siendo diciembre', () => {
+    expect(periodoEnCurso([ene, dic], '2026-12-28')?.id).toBe('dic')
+    // y las de diciembre no se marcan "De diciembre" ni las de enero "De enero"
+    expect(mesAnterior({ mes_trabajo_id: 'dic', mes_trabajo_nombre: 'diciembre 2026' }, [ene, dic], '2026-12-28')).toBeNull()
+    expect(mesAnterior({ mes_trabajo_id: 'ene', mes_trabajo_nombre: 'enero 2027' }, [ene, dic], '2026-12-28')).toBeNull()
+  })
+  it('el 1/1 con diciembre todavía abierto: enero en curso y lo de diciembre marcado', () => {
+    expect(periodoEnCurso([ene, dic], '2027-01-01')?.id).toBe('ene')
+    expect(mesAnterior({ mes_trabajo_id: 'dic', mes_trabajo_nombre: 'diciembre 2026' }, [ene, dic], '2027-01-01')).toBe('diciembre 2026')
+  })
+  it('una tarea que viene de un mes ya cerrado (no está en la lista) se marca', () => {
+    expect(mesAnterior({ mes_trabajo_id: 'nov', mes_trabajo_nombre: 'noviembre 2026' }, [dic], '2026-12-10')).toBe('noviembre 2026')
+    void nov
+  })
+  it('sin el mes de hoy abierto, el más reciente (como periodo_actual)', () => {
+    expect(periodoEnCurso([dic, nov], '2027-01-03')?.id).toBe('dic')
+    expect(periodoEnCurso([], '2027-01-03')).toBeUndefined()
   })
 })
 

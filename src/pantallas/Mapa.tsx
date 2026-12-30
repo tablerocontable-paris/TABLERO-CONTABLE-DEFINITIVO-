@@ -3,7 +3,7 @@ import { useSesion } from '../lib/sesion'
 import { useMiembros, useTareas } from '../lib/datos'
 import { ir } from '../lib/ruta'
 import { fechaLarga, hoyISO } from '../lib/fechas'
-import { estadoVisible } from '../lib/estados'
+import { estadoVisible, periodoEnCurso } from '../lib/estados'
 import type { Tarea } from '../lib/tipos'
 import { Marco } from './Marco'
 import { Ficha } from './Ficha'
@@ -17,7 +17,7 @@ export function Mapa({ tareaAbierta }: { tareaAbierta: string | null }) {
   const { disparador, globo } = useGlobo()
   const { tareas, cronometro, recargar } = useTareas({ soloMias: rol === 'empleado' })
   const miembros = useMiembros()
-  const p = periodos[0]
+  const p = periodoEnCurso(periodos)
   const hoy = hoyISO()
   const dias = p ? new Date(Date.UTC(p.anio, p.mes, 0)).getUTCDate() : 30
   const gente = rol === 'empleado' ? miembros.filter(m => m.persona_id === persona.id) : miembros
@@ -35,7 +35,7 @@ export function Mapa({ tareaAbierta }: { tareaAbierta: string | null }) {
   const resumen = (nombre: string, dia: number) => () => {
     const c = celdas.get(`${nombre}|${dia}`); if (!c || !p) return null
     const quien = gente.find(g => g.persona_id === nombre)?.personas?.nombre ?? ''
-    const cuando = dia ? fechaLarga(`${p.anio}-${String(p.mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`) : 'sin fecha de vencimiento'
+    const cuando = dia ? fechaLarga(`${p.anio}-${String(p.mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`) : 'sin fecha o con vencimiento en otro mes'
     const orden = [...c.tareas].sort((a, b) => Number(a.estado === 'terminada') - Number(b.estado === 'terminada') || b.peso - a.peso)
     return (
       <div className="globo-tareas">
@@ -51,7 +51,7 @@ export function Mapa({ tareaAbierta }: { tareaAbierta: string | null }) {
   if (!p) return <Marco activo="mapa" seccion={areaNombre} titulo="Mapa del mes"><div className="vacio">No hay mes abierto.</div></Marco>
   return (
     <Marco activo="mapa" seccion={areaNombre} titulo="Mapa del mes" alCrear={recargar}>
-      <p className="texto-2">Cada cuadro muestra los puntos de las tareas que vencen ese día; pasá el cursor por encima para ver cuáles son. Las tareas sin fecha quedan en la última columna hasta que se carguen los vencimientos.</p>
+      <p className="texto-2">Cada cuadro muestra los puntos de las tareas que vencen ese día; pasá el cursor por encima para ver cuáles son. Las tareas sin fecha, o que vencen en otro mes (por ejemplo, las que vienen sin terminar de un mes anterior), quedan en la última columna.</p>
       <div className="mapa entra-marcado" style={{ '--dias': dias } as CSSProperties}>
         <div className="mapa-fila mapa-cabecera"><span />{Array.from({ length: dias }, (_, i) => {
           const f = new Date(Date.UTC(p.anio, p.mes - 1, i + 1)); const finde = [0, 6].includes(f.getUTCDay())
