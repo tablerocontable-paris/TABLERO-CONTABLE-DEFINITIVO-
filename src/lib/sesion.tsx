@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/auth-js'
 import { MARCA_PEDIR_CLAVE, MOTIVO_SALIDA, supabase, textoError } from './supabase'
+import { areasDisponibles } from './areas'
 import { armarCubiertos, consultasCubiertosPorCuenta } from './cubiertos'
 import { guardarCache, vaciarCache } from './cache'
 import { hoyISO } from './fechas'
@@ -74,7 +75,15 @@ export function ProveedorSesion({ pantallas, children }: { pantallas: PantallasD
       if (!fila) { setEstado({ tipo: 'sin_persona', correo: s.user.email ?? '' }); return }
       if (re.error) throw re.error
       if (rpe.error) throw rpe.error
-      const { membresias, ...p } = fila
+      const { membresias: propias, ...p } = fila
+      // Gerencia y un administrador sin área eligen entre todas las áreas activas (solo en esos casos se lee la lista).
+      let todas: { id: string; nombre: string }[] = []
+      if (p.ve_todas_las_areas || (p.es_admin && propias.length === 0)) {
+        const ra2 = await supabase.from('areas').select('id, nombre').eq('activa', true).order('nombre')
+        if (ra2.error) throw ra2.error
+        todas = (ra2.data ?? []) as typeof todas
+      }
+      const membresias = areasDisponibles(p, propias, todas)
       // A quién cubre hoy: queda leído para la primera pantalla (si falló, la pantalla lo vuelve a pedir).
       if (!ra.error && !rt.error) guardarCache(`cubiertos|${p.id}|${hoy}`, armarCubiertos(p.id, hoy, ra.data, rt.data))
       const guardada = localStorage.getItem('tablero.area')
