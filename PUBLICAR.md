@@ -30,7 +30,7 @@ Dónde corre el tablero, cómo se publica un cambio y cómo se pasa a producció
 ## Cómo se une un cambio (con varias tareas trabajando a la vez)
 
 1. Rama propia, creada desde `main` actualizado.
-2. **Migración nueva:** archivo nuevo `supabase/migrations/AAAAMMDDHHMMSS_nombre.sql`. Se aplica en prueba y el archivo lleva la versión que quedó en prueba (la que muestra la lista de migraciones de Supabase). Una migración ya unida **nunca** se edita ni se renombra: si hay que corregir algo, va otra migración. GitHub lo controla en cada PR (`scripts/verificar_migraciones.sh`).
+2. **Migración nueva** (reglas en [VERSIONES.md](VERSIONES.md#migraciones-de-la-base): solo agregar): archivo nuevo `supabase/migrations/AAAAMMDDHHMMSS_nombre.sql`. Se aplica en prueba y el archivo lleva la versión que quedó en prueba (la que muestra la lista de migraciones de Supabase). Una migración ya unida **nunca** se edita ni se renombra: si hay que corregir algo, va otra migración. GitHub lo controla en cada PR (`scripts/verificar_migraciones.sh`).
 3. Pruebas nuevas de base: `supabase/tests/NN_nombre.sql`. Entran solas en GitHub.
 4. Antes de unir: rebase sobre `main` y esperar que GitHub quede todo en verde (`build`, `base-de-datos`, `migraciones`). Si `main` cambió mientras tanto, rebase otra vez y esperar de nuevo.
 5. Unir con squash. Cloudflare arma y publica prueba solo. El armado corre tipos y pruebas de pantalla (`npm run build`): si fallan, **no publica** y queda la versión anterior.
@@ -39,14 +39,14 @@ Dónde corre el tablero, cómo se publica un cambio y cómo se pasa a producció
 
 ## Cómo se pasa a producción
 
-Cada vez que se quiera llevar a producción lo que ya está probado en prueba:
+Cada vez que se quiera llevar a producción lo que ya está probado en prueba (siempre una **versión estable** marcada, ver [VERSIONES.md](VERSIONES.md#versiones-estables)):
 
 1. **Respaldo** de producción (copia en Drive del día, o una manual con `supabase/respaldo/`).
 2. **Migraciones:** comparar la lista de migraciones de producción con `supabase/migrations`. Aplicar en producción las que faltan, **en orden** y sin cambiar nada. Se aplican antes de publicar la página, porque la página nueva usa las funciones nuevas.
 3. **Página:** PR de `main` a `produccion`, unido con "Create a merge commit" (no squash: así las dos ramas siguen alineadas). Cloudflare publica producción sola.
 4. Entrar a producción y comprobar el ingreso y una pantalla con datos.
 
-**Volver atrás:** en Cloudflare, Worker de producción → Deployments → versión anterior → Rollback (inmediato). La base no vuelve atrás sola: se corrige con una migración nueva o, si hay pérdida de datos, se restaura el respaldo ([RESPALDO.md](supabase/RESPALDO.md)).
+**Volver atrás:** en Cloudflare, Worker de producción → Deployments → versión anterior → Rollback (inmediato). La base no vuelve atrás sola: su lógica se vuelve con una migración nueva armada por el trabajo **Vuelta de la base**, y si hay pérdida de datos se restaura el respaldo ([RESPALDO.md](supabase/RESPALDO.md)). Paso a paso en [VERSIONES.md](VERSIONES.md#volver-a-una-versión-estable).
 
 ## Configuración inicial de producción (una sola vez, cuando se active)
 

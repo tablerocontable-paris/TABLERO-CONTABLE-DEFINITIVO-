@@ -1,0 +1,33 @@
+name: Compatibilidad de una versión
+
+# ¿Puedo volver la página a una versión anterior sin tocar la base? Prueba de punta a punta (Chromium) la página de
+# esa versión contra una base con todas las migraciones de hoy. Correrlo antes de volver atrás en Cloudflare.
+# Actions -> "Compatibilidad de una versión" -> Run workflow -> escribir la versión (por ejemplo v2026.12.30).
+on:
+  workflow_dispatch:
+    inputs:
+      pagina:
+        description: 'Versión de la página a probar (etiqueta, rama o commit)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  compatibilidad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Página de esa versión con la base de hoy
+        env:
+          PAGINA: ${{ inputs.pagina }}
+        run: |
+          [[ "$PAGINA" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::Versión inválida"; exit 1; }
+          bash scripts/probar_compatibilidad.sh "$PAGINA"
+          echo "La página de **$PAGINA** anda con la base de hoy: se puede volver a esa versión en Cloudflare sin tocar la base." >> "$GITHUB_STEP_SUMMARY"

@@ -2,7 +2,7 @@
 
 Generado por `node scripts/indice_funciones.mjs` a partir de `supabase/migrations`. No se edita a mano: GitHub verifica que esté al día.
 
-Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (141 objetos; 45 se definieron más de una vez).
+Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (142 objetos; 45 se definieron más de una vez).
 
 ## Funciones
 
@@ -146,6 +146,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.tareas_de_ausencia` | `20261230161157_roles_y_aislamiento` | 2 (antes: calendario_y_avisos) |
 | `public.terminar_en_cero` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
 | `public.terminar_tarea` | `20261228193432_primera_ronda_correcciones` | 2 (antes: reglas_de_trabajo) |
+| `public.version_base` | `20261230164213_version_de_la_base` | 1 |
 | `public.volver_a_pendiente` | `20261228193432_primera_ronda_correcciones` | 1 |
 
 ## Vistas

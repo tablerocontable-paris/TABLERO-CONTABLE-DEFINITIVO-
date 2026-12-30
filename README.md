@@ -60,7 +60,7 @@ DATABASE_URL=postgres://... bash supabase/tests/correr_pruebas.sh
 
 ## Publicación y entornos
 
-Prueba se publica sola en cada cambio de `main`; producción, solo desde la rama `produccion`. El paso a paso, los entornos y cómo se promueve un cambio están en [PUBLICAR.md](PUBLICAR.md).
+Prueba se publica sola en cada cambio de `main`; producción, solo desde la rama `produccion`. El paso a paso, los entornos y cómo se promueve un cambio están en [PUBLICAR.md](PUBLICAR.md). Versiones estables, reglas de las migraciones y cómo volver a una versión anterior: [VERSIONES.md](VERSIONES.md).
 
 ## Monitoreo y mantenimiento
 

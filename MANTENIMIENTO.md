@@ -77,7 +77,7 @@ Cada alerta avisa **una sola vez** en la Bandeja de los administradores mientras
 | Día | Respaldo en Drive, cierre y apertura de meses | Automático |
 | Semana (lunes) | PR de dependencias | Dependabot abre; una persona une |
 | Mes (día 1) | Aviso "Auditoría mensual" con lo revisado solo (paquetes con fallas, atrasados, avisos abiertos) y la lista para tildar: alertas y fallas, revisión de accesos, respaldo en Drive, PR pendientes, avisos de Supabase, espacio y monitoreo | Administrador, ~20 minutos |
-| Trimestre (enero, abril, julio, octubre) | Simulacro de recuperación con una copia de Drive, repaso de INCIDENTES.md, verificación en dos pasos y accesos de las cuentas, feriados y vencimientos del trimestre, migraciones de prueba y producción iguales | Administrador + ayuda técnica |
+| Trimestre (enero, abril, julio, octubre) | Simulacro de recuperación con una copia de Drive, simulacro de vuelta a la última versión estable (Actions → Vuelta de la base), repaso de INCIDENTES.md, verificación en dos pasos y accesos de las cuentas, feriados y vencimientos del trimestre, migraciones de prueba y producción iguales | Administrador + ayuda técnica |
 | Año | Versión de Node con soporte (`.node-version`), límites de los planes gratis (PUBLICAR.md), dominio y correo propio | Administrador |
 
 La revisión de accesos está en Estado del sistema → **Ver la revisión de accesos**: administradores, jefes y supervisores, quién no ingresa hace 60 días, personas dadas de baja que conservan cuenta, dominios que pueden ingresar y dos controles de la base que tienen que dar 0.

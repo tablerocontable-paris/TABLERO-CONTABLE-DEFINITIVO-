@@ -2,7 +2,8 @@
 # Controla las migraciones de un cambio contra la rama base (por defecto origin/main):
 #  - una migración que ya está en la base no se edita, no se borra ni se renombra;
 #  - las nuevas se llaman AAAAMMDDHHMMSS_nombre_en_minusculas.sql;
-#  - no hay dos migraciones con la misma versión.
+#  - no hay dos migraciones con la misma versión;
+#  - las nuevas no rompen la página publicada (scripts/compatibilidad_migraciones.mjs, ver VERSIONES.md).
 # Uso: bash scripts/verificar_migraciones.sh [rama_base]
 set -euo pipefail
 base="${1:-origin/main}"
@@ -43,6 +44,13 @@ for archivo in $(git diff --name-only --diff-filter=A "$desde" HEAD -- "$dir"); 
     echo "::warning file=$archivo::Su versión ($v) es anterior a la última migración de $base ($ultima_base). Está bien solo si en prueba se aplicó antes que esa; si no, aplicala y renombrá el archivo con la versión que quedó en prueba."
   fi
 done
+
+# Compatibilidad con la página publicada: una migración nueva solo agrega.
+nuevas=$(git diff --name-only --diff-filter=A "$desde" HEAD -- "$dir" | grep -E '\.sql$' || true)
+if [ -n "$nuevas" ]; then
+  # shellcheck disable=SC2086
+  node scripts/compatibilidad_migraciones.mjs $nuevas || error=1
+fi
 
 if [ "$error" -ne 0 ]; then exit 1; fi
 echo "Migraciones en orden."

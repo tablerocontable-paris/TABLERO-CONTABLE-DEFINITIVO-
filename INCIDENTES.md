@@ -26,6 +26,8 @@ Casi siempre es una publicación nueva que salió mal. Se vuelve a la anterior:
 3. Pestaña **Deployments** → en la versión anterior a la última, los tres puntos → **Rollback**. Es inmediato.
 4. Recargar el tablero (Ctrl + F5). Avisar en el aviso de GitHub qué versión se volvió atrás, para corregirla antes de publicar de nuevo.
 
+Si el problema está en la base (una función o una regla) y no en la página, o para volver a una versión estable con nombre: [VERSIONES.md](VERSIONES.md#volver-a-una-versión-estable).
+
 Si no hubo publicaciones nuevas: mirar cloudflarestatus.com por si Cloudflare tiene una caída general. Solo queda esperar.
 
 ### 2. La página abre pero no carga datos, o dice "No hay conexión"

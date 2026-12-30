@@ -28,6 +28,8 @@ jobs:
       - run: npm run build
       - name: Índice de funciones de la base al día
         run: node scripts/indice_funciones.mjs --verificar
+      - name: Pruebas de los scripts (compatibilidad de migraciones)
+        run: node --test scripts/*.test.mjs
       - name: Un armado de producción sin sus variables tiene que fallar
         run: |
           if VITE_ENTORNO=produccion npx vite build --outDir /tmp/dist-produccion > /tmp/salida.txt 2>&1; then
@@ -71,6 +73,32 @@ jobs:
         env:
           RAMA_BASE: origin/${{ github.base_ref }}
         run: bash scripts/verificar_migraciones.sh "$RAMA_BASE"
+
+  compatibilidad:
+    # La página que está publicada (la de la rama de destino) contra la base con las migraciones nuevas de este cambio.
+    # Es lo que pasa en prueba mientras el cambio se prueba y en producción entre aplicar migraciones y publicar.
+    # Solo cuando el cambio trae migraciones. Ver VERSIONES.md.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: ¿Trae migraciones nuevas?
+        id: cambios
+        env:
+          RAMA_BASE: origin/${{ github.base_ref }}
+        run: |
+          if git diff --quiet "$RAMA_BASE"...HEAD -- supabase/migrations; then echo "hay=no" >> "$GITHUB_OUTPUT"; else echo "hay=si" >> "$GITHUB_OUTPUT"; fi
+      - name: Página publicada con la base nueva (Chromium)
+        if: steps.cambios.outputs.hay == 'si'
+        env:
+          RAMA_BASE: origin/${{ github.base_ref }}
+        run: bash scripts/probar_compatibilidad.sh "$RAMA_BASE"
 
   e2e:
     # Pruebas de punta a punta en un entorno descartable igual a Supabase (base 17, ingreso, API y correo),
