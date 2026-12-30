@@ -2,7 +2,7 @@
 
 Generado por `node scripts/indice_funciones.mjs` a partir de `supabase/migrations`. No se edita a mano: GitHub verifica que esté al día.
 
-Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (140 objetos; 43 se definieron más de una vez).
+Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (141 objetos; 45 se definieron más de una vez).
 
 ## Funciones
 
@@ -92,11 +92,12 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.validar_ausencia` | `20261230142722_logica_de_negocio` | 3 (antes: primera_ronda_correcciones, validaciones_y_api) |
 | `privado.validar_cierre_empresa` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.validar_correo` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.validar_dependencia` | `20261230161157_roles_y_aislamiento` | 1 |
 | `privado.validar_jefe_directo` | `20261229171850_auditoria_backend` | 2 (antes: ajustes_de_seguridad) |
 | `privado.validar_largos` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.validar_nombre_catalogo` | `20261229180247_catalogo_sin_tildes` | 1 |
 | `privado.validar_nota` | `20261229180038_validaciones_y_api` | 1 |
-| `privado.validar_pedido` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.validar_pedido` | `20261230161157_roles_y_aislamiento` | 2 (antes: validaciones_y_api) |
 | `privado.validar_programacion` | `20261229180038_validaciones_y_api` | 2 (antes: auditoria_backend) |
 | `privado.validar_titular` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.validar_traspaso` | `20261230142722_logica_de_negocio` | 3 (antes: auditoria_backend, validaciones_y_api) |
@@ -123,10 +124,10 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.dar_de_baja` | `20261229180257_baja_y_reparto` | 3 (antes: reglas_de_trabajo, ajustes_de_seguridad) |
 | `public.detener_cronometro` | `20261226191202_reglas_de_trabajo` | 1 |
 | `public.estado_sistema` | `20261229205806_monitoreo_y_alertas` | 1 |
-| `public.fijar_peso` | `20261230151847_peso_propuesto` | 3 (antes: primera_ronda_correcciones, auditoria_backend) |
+| `public.fijar_peso` | `20261230161157_roles_y_aislamiento` | 4 (antes: primera_ronda_correcciones, auditoria_backend, peso_propuesto) |
 | `public.generar_avisos_calendario` | `20261229210752_calendario_y_avisos` | 1 |
 | `public.generar_periodo` | `20261229180038_validaciones_y_api` | 4 (antes: apertura_y_cierre_de_mes, primera_ronda_correcciones, auditoria_backend) |
-| `public.guardar_checklist` | `20261229180038_validaciones_y_api` | 3 (antes: checklist_a_tareas_abiertas, auditoria_backend) |
+| `public.guardar_checklist` | `20261230161157_roles_y_aislamiento` | 4 (antes: checklist_a_tareas_abiertas, auditoria_backend, validaciones_y_api) |
 | `public.guardar_conciliacion` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, ajustes_de_seguridad) |
 | `public.iniciar_cronometro` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
 | `public.iniciar_tarea` | `20261226191202_reglas_de_trabajo` | 1 |
@@ -142,7 +143,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.repartir_baja` | `20261229180257_baja_y_reparto` | 1 |
 | `public.revisar_tarea` | `20261229180038_validaciones_y_api` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, primera_ronda_correcciones) |
 | `public.revision_de_accesos` | `20261229205806_monitoreo_y_alertas` | 1 |
-| `public.tareas_de_ausencia` | `20261229210752_calendario_y_avisos` | 1 |
+| `public.tareas_de_ausencia` | `20261230161157_roles_y_aislamiento` | 2 (antes: calendario_y_avisos) |
 | `public.terminar_en_cero` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
 | `public.terminar_tarea` | `20261228193432_primera_ronda_correcciones` | 2 (antes: reglas_de_trabajo) |
 | `public.volver_a_pendiente` | `20261228193432_primera_ronda_correcciones` | 1 |

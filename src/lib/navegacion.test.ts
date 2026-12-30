@@ -13,6 +13,21 @@ describe('menú (lateral, celular y buscador)', () => {
     expect(ids('jefe')).not.toContain('estado')
     expect(ids('jefe', true)).toContain('estado')
   })
+  it('Administración y Bajas: el jefe del área y también un administrador; nunca supervisor ni empleado', () => {
+    expect(ids('jefe')).toEqual(expect.arrayContaining(['admin', 'bajas']))
+    expect(ids('empleado', true)).toEqual(expect.arrayContaining(['admin', 'bajas']))
+    for (const rol of ['supervisor', 'empleado'] as const) {
+      expect(ids(rol)).not.toContain('admin')
+      expect(ids(rol)).not.toContain('bajas')
+    }
+  })
+  it('Resumen y Carga de trabajo son solo del jefe (ni siquiera de un administrador que no es jefe)', () => {
+    expect(ids('jefe')).toEqual(expect.arrayContaining(['resumen', 'carga']))
+    for (const [rol, admin] of [['supervisor', false], ['empleado', false], ['empleado', true]] as const) {
+      expect(ids(rol, admin)).not.toContain('resumen')
+      expect(ids(rol, admin)).not.toContain('carga')
+    }
+  })
   it('quien no es jefe ve el grupo "Jefe" como "Mes"', () => {
     expect(menuPara('empleado', false).find(i => i.id === 'cierre')?.grupo).toBe('Mes')
     expect(menuPara('jefe', false).find(i => i.id === 'cierre')?.grupo).toBe('Jefe')

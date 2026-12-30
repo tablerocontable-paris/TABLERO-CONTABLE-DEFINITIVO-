@@ -36,6 +36,7 @@ Ninguna clave ni secreto va en este repositorio. Los valores se cargan como vari
 | `calendario_y_avisos` | Pantalla Calendario (`calendario`): impuestos, Ganancias, cierres de mes y de ejercicio, ausencias y feriados según el rol; qué tareas toma cada reemplazo (`tareas_de_ausencia`, con las previstas de meses sin abrir) y recordatorios de calendario que cada uno elige (`avisos_calendario`), todos los días a las 8 en la Bandeja y por correo cuando se encienda |
 | `logica_de_negocio` | Un día fijo que cae en fin de semana a fin de mes vence el hábil anterior (nunca en el mes siguiente); "Esperando a otro" y pasar la tarea a otra persona cortan el cronómetro; no se cargan dos traspasos de lo mismo con fechas que se pisan; el reemplazo de una ausencia tiene que estar activo |
 | `peso_propuesto` | El peso que elige un empleado al crear una tarea mensual queda como propuesta (`peso_propuesto`) hasta que el jefe o su supervisor lo confirma con `fijar_peso`; mientras tanto la tarea lleva el peso de la definición. Jefe y supervisor lo aplican directo |
+| `roles_y_aislamiento` | Un jefe o supervisor de otra área ya no puede cambiar el checklist del catálogo ni fijar pesos; las tareas de una ausencia las ven solo la persona, su reemplazo y quien la gestiona (también sin reemplazo cargado); solo el jefe o el supervisor del área que recibe carga un pedido a nombre de otro; una tarea del catálogo solo depende de otra de su misma área |
 
 Reglas principales:
 
