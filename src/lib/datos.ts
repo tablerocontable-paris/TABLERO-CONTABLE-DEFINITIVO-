@@ -138,8 +138,10 @@ export const acciones = {
   iniciar: (id: string) => supabase.rpc('iniciar_tarea', { p_tarea: id }),
   marcarPaso: (id: string, hecho: boolean, ruta?: string | null) => supabase.rpc('marcar_paso', { p_paso: id, p_hecho: hecho, p_ruta_respaldo: ruta ?? null }),
   esperar: (id: string, aQuien: string) => supabase.rpc('poner_esperando', { p_tarea: id, p_a_quien: aQuien }),
-  conciliacion: (id: string, libros: number | null, otra: number | null, explicacion: string | null) =>
-    supabase.rpc('guardar_conciliacion', { p_tarea: id, p_saldo_libros: libros, p_saldo_otra_fuente: otra, p_explicacion: explicacion }),
+  /** `leidaEl`: la hora del último guardado que tenía la pantalla ('-infinity' si no había saldos). Si otra persona guardó
+   *  después, la base no pisa y avisa con sus saldos (error con hint 'conflicto'). */
+  conciliacion: (id: string, libros: number | null, otra: number | null, explicacion: string | null, leidaEl: string) =>
+    supabase.rpc('guardar_conciliacion', { p_tarea: id, p_saldo_libros: libros, p_saldo_otra_fuente: otra, p_explicacion: explicacion, p_leida_el: leidaEl }),
   terminar: (id: string) => supabase.rpc('terminar_tarea', { p_tarea: id }),
   terminarEnCero: (id: string, motivo: string) => supabase.rpc('terminar_en_cero', { p_tarea: id, p_motivo: motivo }),
   iniciarCronometro: (id: string) => supabase.rpc('iniciar_cronometro', { p_tarea: id }),

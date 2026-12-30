@@ -7,7 +7,7 @@ import type { Rol } from '../lib/tipos'
 let falso: Falso
 let rol: Rol = 'empleado'
 const YO = 'yo'
-vi.mock('../lib/supabase', () => ({ supabase: new Proxy({}, { get: (_t, k) => (clienteFalso(falso) as Record<string, unknown>)[k as string] }), textoError: (e: unknown) => String(e) }))
+vi.mock('../lib/supabase', () => ({ supabase: new Proxy({}, { get: (_t, k) => (clienteFalso(falso) as Record<string, unknown>)[k as string] }), textoError: (e: unknown) => String(e), esConflicto: (e: unknown) => (e as { hint?: string } | null)?.hint === 'conflicto' }))
 vi.mock('../lib/sesion', () => ({
   useSesion: () => ({ persona: { id: YO, nombre: 'Yo Prueba', correo: 'yo@x', es_admin: false, ve_todas_las_areas: false }, rol, areaId: 'area',
     empresaPorId: new Map(), empresas: [], periodos: [{ id: 'dic', area_id: 'area', anio: 2026, mes: 12, estado: 'abierto' }] }),
@@ -97,6 +97,27 @@ describe('Ficha: reglas de negocio', () => {
     fireEvent.change(screen.getByLabelText('Saldo según libros'), { target: { value: '100,00' } })
     fireEvent.click(screen.getByRole('button', { name: /^Terminar$/ }))
     await waitFor(() => expect(falso.llamadas.some(l => l.fn === 'terminar_tarea')).toBe(true))
+  })
+
+  it('conciliación: guarda con la hora del último guardado que ve (si otro guardó después, la base avisa y no pisa)', async () => {
+    falso = crearFalso({ tareas_con_mes: [tarea({ tipo: 'conciliacion' })],
+      conciliaciones: [{ tarea_id: 't1', saldo_libros: 100, saldo_otra_fuente: 100, diferencia: 0, explicacion: null, actualizada_el: '2026-12-30T15:00:00.123456+00:00' }] })
+    abrir()
+    fireEvent.change(await screen.findByLabelText('Saldo según libros'), { target: { value: '150,00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar saldos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar saldos' }))
+    await waitFor(() => expect(falso.llamadas.find(l => l.fn === 'guardar_conciliacion')?.args)
+      .toMatchObject({ p_tarea: 't1', p_saldo_libros: 150, p_leida_el: '2026-12-30T15:00:00.123456+00:00' }))
+    expect(falso.llamadas.filter(l => l.fn === 'guardar_conciliacion')).toHaveLength(1) // doble clic: una sola vez
+  })
+
+  it('conciliación sin saldos todavía: avisa a la base que no había nada guardado', async () => {
+    falso = crearFalso({ tareas_con_mes: [tarea({ tipo: 'conciliacion' })], conciliaciones: [] })
+    abrir()
+    fireEvent.change(await screen.findByLabelText('Saldo según libros'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText('Saldo según la otra fuente'), { target: { value: '10' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar saldos' }))
+    await waitFor(() => expect(falso.llamadas.find(l => l.fn === 'guardar_conciliacion')?.args).toMatchObject({ p_leida_el: '-infinity' }))
   })
 
   it('conciliación guardada: termina sin pedir nada más', async () => {

@@ -43,10 +43,12 @@ export function Bienvenida({ persona, rol, areaId, areaNombre, empresas, listo, 
     const tiempos = progs.filter(p => !noMeToca.has(p.id) && (est[p.id] || pesos[p.id]))
       .map(p => `- ${nombre(p)}: ${[est[p.id] ? `${est[p.id]} min` : '', pesos[p.id] ? `peso ${pesos[p.id]}` : ''].filter(Boolean).join(', ')}`)
     // Jefe y supervisor guardan peso y minutos directo; el empleado se los propone al jefe como pedido.
+    // Todos juntos: si uno falla no queda ninguno a medias.
     if (rol !== 'empleado') {
-      for (const p of progs) {
-        if (noMeToca.has(p.id) || (!est[p.id] && !pesos[p.id])) continue
-        const { error } = await supabase.rpc('fijar_peso', { p_programacion: p.id, p_peso: pesos[p.id] ?? null, p_minutos: est[p.id] ?? null })
+      const cambios = progs.filter(p => !noMeToca.has(p.id) && (est[p.id] || pesos[p.id]))
+        .map(p => ({ programacion: p.id, peso: pesos[p.id] ?? null, minutos: est[p.id] ?? null }))
+      if (cambios.length) {
+        const { error } = await supabase.rpc('fijar_pesos', { p_cambios: cambios })
         if (error) { setEnviando(false); setError(textoError(error)); return }
       }
     }

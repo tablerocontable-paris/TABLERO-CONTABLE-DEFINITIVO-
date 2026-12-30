@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { supabase, textoError } from '../lib/supabase'
+import { esConflicto, supabase, textoError } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
 import { acciones, CAMPOS_TAREA, useCubro } from '../lib/datos'
 import { aImporte, copiar } from '../lib/texto'
@@ -41,7 +41,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
     const [p, c, k, i] = await Promise.all([
       supabase.from('tareas_pasos').select('id, tarea_id, orden, texto, es_control, pide_respaldo, hecho, hecho_el, ruta_respaldo').eq('tarea_id', id).order('orden'),
       supabase.from('comentarios').select('id, tarea_id, autor_id, texto, creado_el, personas(nombre)').eq('tarea_id', id).order('creado_el'),
-      tarea.tipo === 'conciliacion' ? supabase.from('conciliaciones').select('tarea_id, saldo_libros, saldo_otra_fuente, diferencia, explicacion').eq('tarea_id', id).maybeSingle() : Promise.resolve({ data: null }),
+      tarea.tipo === 'conciliacion' ? supabase.from('conciliaciones').select('tarea_id, saldo_libros, saldo_otra_fuente, diferencia, explicacion, actualizada_el').eq('tarea_id', id).maybeSingle() : Promise.resolve({ data: null }),
       tarea.tarea_tipo_id ? supabase.from('tareas_tipo').select('instructivo').eq('id', tarea.tarea_tipo_id).maybeSingle() : Promise.resolve({ data: null }),
     ])
     const fallo = [p, c, k, i].map(r => (r as { error?: unknown }).error).find(Boolean)
@@ -277,10 +277,16 @@ function BloqueConciliacion({ t, conc, editable, alGuardar, sinGuardar }: { t: T
   const igual = (a: number | null, b: number | null | undefined) => (a === null ? b == null : b != null && !Number.isNaN(a) && Math.round(a * 100) === Math.round(Number(b) * 100))
   const sucio = editable && (!igual(l, conc?.saldo_libros) || !igual(o, conc?.saldo_otra_fuente) || (expl.trim() || null) !== (conc?.explicacion ?? null))
   useEffect(() => { sinGuardar(sucio) }, [sucio, sinGuardar])
+  const [enviando, enviar] = useEnvio()
   async function guardar() {
     if (Number.isNaN(l) || Number.isNaN(o)) { avisar('Revisá los saldos: usá números, con coma para los centavos (por ejemplo 1.234,56).', 'error'); return }
-    const { error } = await acciones.conciliacion(t.id, l, o, expl.trim() || null)
-    if (error) avisar(textoError(error), 'error'); else { avisar('Conciliación guardada'); alGuardar() }
+    // Se manda la hora del último guardado que se ve: si otra persona guardó después, la base no pisa y avisa.
+    const { error } = await acciones.conciliacion(t.id, l, o, expl.trim() || null, conc?.actualizada_el ?? '-infinity')
+    if (error) {
+      avisar(textoError(error), 'error')
+      // Lo escrito queda en pantalla; se lee lo último guardado, así un segundo "Guardar saldos" deja los propios.
+      if (esConflicto(error)) alGuardar()
+    } else { avisar('Conciliación guardada'); alGuardar() }
   }
   return (
     <div className="bloque">
@@ -292,7 +298,7 @@ function BloqueConciliacion({ t, conc, editable, alGuardar, sinGuardar }: { t: T
         {dif !== null && dif !== 0 && <label className="campo" style={{ gridColumn: '1 / -1' }}><span className="campo-etiqueta">Explicación de la diferencia</span>
           <textarea value={expl} disabled={!editable} onChange={e => setExpl(e.target.value)} rows={2} placeholder="La tarea no termina con diferencia sin explicar." /></label>}
       </div>
-      {editable && <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-secundario btn-chico" onClick={guardar}>Guardar saldos</button></div>}
+      {editable && <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-secundario btn-chico" disabled={enviando} onClick={() => void enviar(guardar)}>Guardar saldos</button></div>}
     </div>
   )
 }

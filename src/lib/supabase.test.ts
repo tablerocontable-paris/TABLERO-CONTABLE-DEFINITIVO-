@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchTablero, supabase, textoError, MOTIVO_SALIDA } from './supabase'
+import { cambiaDatos, esConflicto, fetchTablero, supabase, textoError, MOTIVO_SALIDA } from './supabase'
+import { guardarCache, leerCache } from './cache'
 
 const URL_DATOS = 'https://x.supabase.co/rest/v1/tareas_con_mes?select=id'
 const resp = (status: number) => new Response('{}', { status })
@@ -33,6 +34,30 @@ describe('cómo habla el front con la base', () => {
     const salir = vi.spyOn(supabase.auth, 'signOut').mockResolvedValue({ error: null })
     const r = await fetchTablero(URL_DATOS)
     expect(r.status).toBe(401); expect(salir).toHaveBeenCalled(); expect(sessionStorage.getItem(MOTIVO_SALIDA)).toBe('vencida')
+  })
+  it('después de cambiar algo en la base se olvida lo guardado en memoria (otra pantalla no muestra lo viejo)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(resp(200)))
+    guardarCache('tareas|x', 1)
+    await fetchTablero('https://x.supabase.co/rest/v1/rpc/estado_sistema', { method: 'POST', body: '{}' })
+    expect(leerCache('tareas|x')).toBeTruthy() // una función que solo lee no lo borra
+    await fetchTablero(URL_DATOS, { method: 'GET' })
+    expect(leerCache('tareas|x')).toBeTruthy()
+    await fetchTablero('https://x.supabase.co/rest/v1/rpc/terminar_tarea', { method: 'POST', body: '{}' })
+    expect(leerCache('tareas|x')).toBeUndefined()
+    guardarCache('tareas|x', 1)
+    await fetchTablero('https://x.supabase.co/rest/v1/comentarios', { method: 'POST', body: '{}' })
+    expect(leerCache('tareas|x')).toBeUndefined()
+    expect(cambiaDatos('https://x.supabase.co/rest/v1/rpc/calendario', 'POST')).toBe(false)
+    expect(cambiaDatos('https://x.supabase.co/rest/v1/rpc/guardar_conciliacion', 'POST')).toBe(true)
+  })
+  it('los choques entre dos personas a la vez se explican sin texto técnico', () => {
+    expect(textoError({ message: 'duplicate key value violates unique constraint "membresias_una_vigente"' })).toMatch(/otra persona lo haya cargado recién/)
+    expect(textoError({ message: 'conflicting key value violates exclusion constraint "ausencias_sin_superponer"' })).toMatch(/Se superpone/)
+    expect(textoError({ message: 'deadlock detected' })).toMatch(/Probá de nuevo/)
+    // Los avisos claros de la base (aunque usen el mismo código) quedan como están.
+    expect(textoError({ code: '23P01', message: 'Esa persona ya está en el área desde el 01/12/2026 (empleado): no puede tener dos roles a la vez.' })).toMatch(/^Esa persona/)
+    expect(esConflicto({ message: 'Otra persona guardó…', hint: 'conflicto' })).toBe(true)
+    expect(esConflicto({ message: 'otra cosa' })).toBe(false)
   })
   it('los mensajes técnicos se traducen', () => {
     expect(textoError({ message: 'TypeError: Failed to fetch' })).toMatch(/conexión/)
