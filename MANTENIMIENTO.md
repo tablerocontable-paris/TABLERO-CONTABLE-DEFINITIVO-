@@ -8,7 +8,8 @@ Si algo se rompe, el paso a paso está en [INCIDENTES.md](INCIDENTES.md).
 | Qué | Cómo | Cada cuánto | A quién avisa |
 |---|---|---|---|
 | Registro de errores | La pantalla anota sus fallas en la base | Al momento | Pantalla **Estado del sistema** |
-| Disponibilidad | GitHub Actions prueba página, ingreso y base | Programado cada 15 minutos (GitHub lo corre con menos frecuencia) | Aviso (issue) en GitHub + correo de GitHub |
+| Disponibilidad | Better Stack prueba la página | Cada 3 minutos | Correo de Better Stack a la cuenta del tablero |
+| Disponibilidad (respaldo) | GitHub Actions prueba página, ingreso y base | Programado cada 15 minutos (GitHub lo corre con menos frecuencia) | Aviso (issue) en GitHub + correo de GitHub |
 | Salud de la base | Revisión automática dentro de la base | Cada hora | **Bandeja** de los administradores (y correo, cuando haya) |
 | Respaldo | Google Drive, 3 de la mañana | Diario | Si no corre, alerta de salud a las 26 horas |
 | Dependencias | Dependabot abre PR | Lunes (paquetes) y mensual (acciones) | PR en GitHub |
@@ -30,7 +31,14 @@ Si algo se rompe, el paso a paso está en [INCIDENTES.md](INCIDENTES.md).
 - Si no responde, abre el aviso **"Caído: tablero de prueba"** (o de producción). Si ya hay uno abierto, no abre otro. Cuando vuelve, lo comenta con la hora y lo cierra.
 - **Producción** se suma sola cuando se cargan tres variables del repositorio (Settings → Secrets and variables → Actions → Variables): `PRODUCCION_PAGINA`, `PRODUCCION_SUPABASE_URL` y `PRODUCCION_CLAVE_PUBLICABLE` (la publicable, que no es secreta).
 - **Correrlo a mano:** Actions → Monitoreo → Run workflow.
-- **A tener en cuenta:** GitHub no garantiza la hora de las corridas programadas. El primer día (29 al 30/12) corrió 2 veces en 15 horas en vez de cada 15 minutos: sirve como control de respaldo, pero una caída corta puede pasar sin aviso. Para un control exacto cada 5 minutos hace falta un servicio de monitoreo externo con cuenta gratis (decisión pendiente). Si el repositorio pasa 60 días sin cambios, GitHub apaga las corridas programadas y avisa por correo; se vuelven a encender en Actions → Monitoreo → Enable workflow. Los PR de Dependabot suelen alcanzar para que no pase.
+- **A tener en cuenta:** GitHub no garantiza la hora de las corridas programadas. El primer día (29 al 30/12) corrió 2 veces en 15 horas en vez de cada 15 minutos: sirve como control de respaldo, pero una caída corta puede pasar sin aviso. Por eso el control principal es el de Better Stack (abajo). Si el repositorio pasa 60 días sin cambios, GitHub apaga las corridas programadas y avisa por correo; se vuelven a encender en Actions → Monitoreo → Enable workflow. Los PR de Dependabot suelen alcanzar para que no pase.
+
+### Monitor externo (Better Stack)
+
+- Cuenta gratis de Better Stack con el correo del tablero, creada por vale el 30/12/2026. El plan gratis permite 10 monitores y revisa cada 3 minutos.
+- Monitor de la página de prueba: avisa si `https://tablero-contable-definitivo.contabletablero.workers.dev` no responde o no trae `id="root"` (la página no cargó bien). Puede haber un segundo monitor para el ingreso (`/auth/v1/health` de Supabase).
+- El aviso llega por correo a la cuenta del tablero. Para sumar otra casilla: Better Stack → Team → invitar a la persona.
+- **Producción:** cuando exista, crear el mismo monitor con la dirección de producción.
 
 ## Alertas
 
@@ -48,7 +56,7 @@ Si algo se rompe, el paso a paso está en [INCIDENTES.md](INCIDENTES.md).
 Cada alerta avisa **una sola vez** en la Bandeja de los administradores mientras siga abierta, y avisa de nuevo cuando se resuelve. Las abiertas y las de los últimos 7 días están en Estado del sistema.
 
 **Correo:**
-- Las caídas y la auditoría mensual llegan como correo de GitHub a las cuentas que siguen el repositorio (la del tablero). Para recibirlas en otra casilla: GitHub → Settings → Notifications → Custom routing, elegir la organización y una dirección verificada.
+- Las caídas llegan primero por correo de Better Stack (cada 3 minutos). Las de GitHub y la auditoría mensual llegan como correo de GitHub a las cuentas que siguen el repositorio (la del tablero). Para recibirlas en otra casilla: GitHub → Settings → Notifications → Custom routing, elegir la organización y una dirección verificada.
 - Las alertas de la Bandeja ya quedan marcadas para correo (`pide_correo`). Salen solas cuando se configure el correo propio (SMTP) y se encienda `ajustes_correo.activo`. Hoy está apagado. Para que lleguen a Outlook, sistemas tiene que habilitar el remitente (el filtro del grupo es estricto).
 
 ## Actualización de dependencias
@@ -64,7 +72,8 @@ Cada alerta avisa **una sola vez** en la Bandeja de los administradores mientras
 | Cada | Qué | Quién |
 |---|---|---|
 | Hora | Revisión de salud de la base | Automático |
-| 15 minutos | Disponibilidad | Automático |
+| 3 minutos | Disponibilidad (Better Stack) | Automático |
+| 15 minutos | Disponibilidad de respaldo (GitHub) | Automático |
 | Día | Respaldo en Drive, cierre y apertura de meses | Automático |
 | Semana (lunes) | PR de dependencias | Dependabot abre; una persona une |
 | Mes (día 1) | Aviso "Auditoría mensual" con lo revisado solo (paquetes con fallas, atrasados, avisos abiertos) y la lista para tildar: alertas y fallas, revisión de accesos, respaldo en Drive, PR pendientes, avisos de Supabase, espacio y monitoreo | Administrador, ~20 minutos |
