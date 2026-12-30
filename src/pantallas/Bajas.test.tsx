@@ -13,7 +13,6 @@ vi.mock('../lib/sesion', () => ({
     empresaPorId: new Map(), empresas: [], periodos: [{ id: 'dic', area_id: 'area', anio: 2026, mes: 12, estado: 'abierto' }] }),
 }))
 const { Bajas } = await import('./Bajas')
-const items = () => [{ id: 'bajas', texto: 'Bajas', icono: 'persona' as const, solo: ['jefe' as const] }]
 
 function panel() {
   return {
@@ -32,7 +31,7 @@ function panel() {
     hecho: [],
   }
 }
-const abrir = () => render(<Bajas items={items} bajaAbierta="b1" />)
+const abrir = () => render(<Bajas bajaAbierta="b1" />)
 const fila = (texto: string) => screen.getByText(texto).closest('.fila-reparto') as HTMLElement
 const destino = (texto: string) => within(fila(texto)).getByRole('combobox') as HTMLSelectElement
 

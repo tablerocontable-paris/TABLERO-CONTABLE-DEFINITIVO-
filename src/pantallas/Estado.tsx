@@ -4,7 +4,7 @@ import { supabase, textoError } from '../lib/supabase'
 import { fechaHora } from '../lib/fechas'
 import { VERSION } from '../lib/registro'
 import { ENTORNO } from '../config'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 
 interface Alerta { tipo: string; titulo: string; detalle: string; abierta_el: string; cerrada_el: string | null }
 interface Falla { tipo: string; mensaje: string; detalle: string | null; pantalla: string | null; version: string | null; navegador: string | null; veces: number; personas: number; quienes: string | null; ultima_vez: string }
@@ -28,7 +28,7 @@ const NOMBRE_TAREA: Record<string, string> = {
 const horasDesde = (ts: string | null) => (ts ? (Date.now() - new Date(ts).getTime()) / 3_600_000 : Infinity)
 
 /** Estado del sistema: alertas, fallas de la pantalla, tareas automáticas, respaldo y espacio. Solo administradores. */
-export function Estado({ items }: { items: (n: number) => ItemNav[] }) {
+export function Estado() {
   const { persona, areaNombre } = useSesion()
   const [estado, setEstado] = useState<Estado | null>(null)
   const [accesos, setAccesos] = useState<Accesos | null>(null)
@@ -44,12 +44,12 @@ export function Estado({ items }: { items: (n: number) => ItemNav[] }) {
   }
 
   if (!persona.es_admin) {
-    return <Marco items={items(0)} activo="estado" seccion={areaNombre} titulo="Estado del sistema"><div className="lista"><div className="vacio">Esta pantalla es para los administradores.</div></div></Marco>
+    return <Marco activo="estado" seccion={areaNombre} titulo="Estado del sistema"><div className="lista"><div className="vacio">Esta pantalla es para los administradores.</div></div></Marco>
   }
   const abiertas = (estado?.alertas ?? []).filter(a => !a.cerrada_el)
   const respaldoAtrasado = horasDesde(estado?.respaldo ?? null) > 26
   return (
-    <Marco items={items(0)} activo="estado" seccion={areaNombre} titulo="Estado del sistema"
+    <Marco activo="estado" seccion={areaNombre} titulo="Estado del sistema"
       acciones={<button className="btn btn-secundario" onClick={cargar}>Actualizar</button>}>
       {error && <div className="aviso-linea" role="alert">{error}</div>}
       {estado && (

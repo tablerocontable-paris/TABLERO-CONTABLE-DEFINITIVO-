@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 
 const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
 
@@ -33,4 +33,17 @@ export function useAtraparFoco(ref: RefObject<HTMLElement | null>) {
       if (antes && document.contains(antes)) antes.focus({ preventScroll: true })
     }
   }, [ref])
+}
+
+/** Menús flotantes: se cierran al tocar afuera o con Escape. Devuelve la referencia para la caja del menú. */
+export function useCerrarAfuera<T extends HTMLElement>(activo: boolean, cerrar: () => void) {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    if (!activo) return
+    const f = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) cerrar() }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrar() }
+    addEventListener('pointerdown', f); addEventListener('keydown', k)
+    return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', k) }
+  }, [activo, cerrar])
+  return ref
 }

@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { useSesion } from '../lib/sesion'
 import { useTareas } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { useEnvio } from '../lib/envio'
 import { ir } from '../lib/ruta'
-import { estadoVisible, ambiente } from '../lib/ambientes'
-import { fechaLarga, hoyISO } from '../lib/fechas'
+import { ambiente } from '../lib/ambientes'
+import { estadoVisible } from '../lib/estados'
+import { fechaLarga, hoyISO, mayuscula, nombreMes } from '../lib/fechas'
 import type { Tarea } from '../lib/tipos'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Ficha } from './Ficha'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
@@ -27,14 +28,13 @@ const CAPA_DE: Record<TipoEvento, Capa | null> = {
   impuesto: 'impuestos', ganancias: 'ganancias', cierre_mes: 'cierres', cierre_ejercicio: 'cierres', ausencia: 'ausencias', feriado: null,
 }
 const ORDEN: Record<TipoEvento, number> = { cierre_ejercicio: 0, cierre_mes: 1, ganancias: 2, impuesto: 3, ausencia: 4, feriado: 5 }
-const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 const SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const sumar = (s: string, n: number) => { const d = new Date(`${s}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return iso(d) }
 
 /** Calendario de vencimientos impositivos, Ganancias, cierres de mes y de ejercicio, ausencias y tareas del mes.
  *  Cada uno ve lo suyo: el empleado sus impuestos y ausencias, el supervisor su equipo y el jefe todo (lo decide la base). */
-export function Calendario({ items, tareaAbierta }: { items: (n: number) => ItemNav[]; tareaAbierta: string | null }) {
+export function Calendario({ tareaAbierta }: { tareaAbierta: string | null }) {
   const { areaNombre, rol, empresaPorId } = useSesion()
   const { avisar } = useAvisos()
   const hoy = hoyISO()
@@ -105,12 +105,12 @@ export function Calendario({ items, tareaAbierta }: { items: (n: number) => Item
   const proximos = useMemo(() => (eventos ?? []).filter(e => e.tipo !== 'feriado' && e.fecha >= hoy && visible(e)).slice(0, 8), [eventos, hoy, capas]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Marco items={items(0)} activo="calendario" seccion={areaNombre} titulo="Calendario" alCrear={recargar}
+    <Marco activo="calendario" seccion={areaNombre} titulo="Calendario" alCrear={recargar}
       acciones={<button className="btn btn-secundario" onClick={() => setAjustes(true)}><Icono n="bandeja" t={16} /><span className="solo-compu">Avisos por mail</span></button>}>
       <div className="cal-barra">
         <div className="cal-mes">
           <button className="btn btn-silencioso btn-chico" onClick={() => cambiarMes(-1)} aria-label="Mes anterior"><Icono n="flecha" t={16} className="giro-izq" /></button>
-          <h2 aria-live="polite">{MESES[mes.mes - 1]} {mes.anio}</h2>
+          <h2 aria-live="polite">{mayuscula(nombreMes(mes.anio, mes.mes))}</h2>
           <button className="btn btn-silencioso btn-chico" onClick={() => cambiarMes(1)} aria-label="Mes siguiente"><Icono n="flecha" t={16} /></button>
           <button className="btn btn-secundario btn-chico" onClick={irAHoy}>Hoy</button>
         </div>
@@ -121,7 +121,7 @@ export function Calendario({ items, tareaAbierta }: { items: (n: number) => Item
       </div>
 
       <div className="cal-cuerpo">
-        <div className={`cal-grilla entra-marcado ${eventos === null ? 'cargando' : ''}`} role="grid" aria-label={`${MESES[mes.mes - 1]} ${mes.anio}`}>
+        <div className={`cal-grilla entra-marcado ${eventos === null ? 'cargando' : ''}`} role="grid" aria-label={mayuscula(nombreMes(mes.anio, mes.mes))}>
           <div className="cal-semana cal-cabecera" role="row">{SEMANA.map(s => <span key={s} role="columnheader">{s}</span>)}</div>
           {Array.from({ length: dias.length / 7 }, (_, w) => (
             <div key={w} className="cal-semana" role="row">

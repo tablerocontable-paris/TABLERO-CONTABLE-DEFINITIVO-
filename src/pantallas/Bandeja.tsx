@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { ir, irBaja } from '../lib/ruta'
 import { fechaHora } from '../lib/fechas'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Icono } from '../ui/Icono'
 
 interface Aviso { id: string; motivo: string; tarea_id: string | null; baja_id: string | null; creado_el: string; leido_el: string | null }
 
 /** Bandeja: avisos del tablero (hallazgos, cambios de clave, devoluciones) para cada uno. */
-export function Bandeja({ items }: { items: (n: number) => ItemNav[] }) {
+export function Bandeja() {
   const { persona, areaNombre, rol } = useSesion()
   const { avisar } = useAvisos()
   const [lista, setLista] = useState<Aviso[] | null>(null)
@@ -26,7 +26,7 @@ export function Bandeja({ items }: { items: (n: number) => ItemNav[] }) {
   }
   const nuevos = (lista ?? []).filter(a => !a.leido_el)
   return (
-    <Marco items={items(0)} activo="bandeja" seccion={areaNombre} titulo="Bandeja"
+    <Marco activo="bandeja" seccion={areaNombre} titulo="Bandeja"
       acciones={nuevos.length ? <button className="btn btn-secundario" onClick={() => leer(nuevos.map(a => a.id))}>Marcar todo como leído</button> : undefined}>
       <div className="aviso-linea"><Icono n="bandeja" />Acá llegan los avisos del tablero. Crear tareas desde un correo de Outlook está diseñado pero apagado: necesita una casilla propia.</div>
       <div className="lista cascada">

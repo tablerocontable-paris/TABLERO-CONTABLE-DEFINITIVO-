@@ -1,21 +1,20 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useSesion } from '../lib/sesion'
-import { useTareas, useMiembros, acciones, type Avance } from '../lib/datos'
-import { supabase, textoError } from '../lib/supabase'
+import { useTareas, useMiembros, acciones, consultaCierres, type Avance } from '../lib/datos'
+import { textoError } from '../lib/supabase'
 import { ir } from '../lib/ruta'
-import { useAvisos } from '../lib/avisos'
-import { ambiente, estadoVisible, mesAnterior, varsAmbiente } from '../lib/ambientes'
-import { cuandoVence, diasEntre, duracion, fechaLarga, hoyISO, saludo } from '../lib/fechas'
+import { useAvisos } from '../ui/avisos'
+import { ambiente, varsAmbiente } from '../lib/ambientes'
+import { estadoVisible, estaAbierta, textoVence } from '../lib/estados'
+import { diasEntre, duracion, fechaLarga, hoyISO, mayuscula, nombreMes, saludo } from '../lib/fechas'
 import type { CierreEmpresa, Tarea } from '../lib/tipos'
-import { ChipEstado, EtiquetaEmpresa, Progreso } from '../ui/piezas'
+import { ChipEstado, EtiquetaEmpresa, FiltroEmpresas, InsigniaMesAnterior, Progreso } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Ficha } from './Ficha'
 import { ordenEs } from '../lib/texto'
 
-const ABIERTAS = new Set(['pendiente', 'en_curso', 'esperando', 'en_revision'])
-
-export function Hoy({ items, tareaAbierta }: { items: (contadorHoy: number) => ItemNav[]; tareaAbierta: string | null }) {
+export function Hoy({ tareaAbierta }: { tareaAbierta: string | null }) {
   const { persona, empresas, empresaPorId, periodos, areaNombre } = useSesion()
   const { tareas, avance, cronometro, error, recargar } = useTareas({ soloMias: true })
   const miembros = useMiembros()
@@ -36,16 +35,16 @@ export function Hoy({ items, tareaAbierta }: { items: (contadorHoy: number) => I
   useEffect(() => { filtro ? sessionStorage.setItem('tablero.filtroEmpresa', filtro) : sessionStorage.removeItem('tablero.filtroEmpresa') }, [filtro])
   useEffect(() => {
     if (!periodo) return
-    supabase.from('cierres_empresa').select('empresa_id, fecha_estimada, fecha_real').eq('periodo_id', periodo.id).then(({ data }) => setCierres((data ?? []) as CierreEmpresa[]))
+    consultaCierres(periodo.id).then(({ data }) => setCierres((data ?? []) as CierreEmpresa[]))
   }, [periodo?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const visibles = useMemo(() => (tareas ?? []).filter(t => !filtro || t.empresa_id === filtro), [tareas, filtro])
   const grupos = useMemo(() => agrupar(visibles, hoy), [visibles, hoy])
-  const abiertas = (tareas ?? []).filter(t => ABIERTAS.has(t.estado))
+  const abiertas = (tareas ?? []).filter(estaAbierta)
   const empresaFiltro = filtro ? empresaPorId.get(filtro) : undefined
   const amb = empresaFiltro ? ambiente(empresaFiltro.color) : null
   const conteoEmpresa = useMemo(() => {
-    const m = new Map<string, number>(); for (const t of tareas ?? []) if (ABIERTAS.has(t.estado) && t.empresa_id) m.set(t.empresa_id, (m.get(t.empresa_id) ?? 0) + 1); return m
+    const m = new Map<string, number>(); for (const t of tareas ?? []) if (estaAbierta(t) && t.empresa_id) m.set(t.empresa_id, (m.get(t.empresa_id) ?? 0) + 1); return m
   }, [tareas])
 
   const total = visibles.length
@@ -54,11 +53,11 @@ export function Hoy({ items, tareaAbierta }: { items: (contadorHoy: number) => I
   const enCurso = visibles.filter(t => t.estado === 'en_curso').length
 
   return (
-    <Marco items={items(abiertas.length)} activo="hoy" seccion={`${areaNombre} · ${periodo ? cap(periodoNombre(periodo.anio, periodo.mes)) : 'Sin mes abierto'}`}
+    <Marco contadorHoy={abiertas.length} activo="hoy" seccion={`${areaNombre} · ${periodo ? mayuscula(nombreMes(periodo.anio, periodo.mes)) : 'Sin mes abierto'}`}
       titulo={empresaFiltro ? `Hoy · ${empresaFiltro.nombre}` : 'Hoy'} estilo={varsAmbiente(amb)} conAmbiente={!!amb} alCrear={recargar}>
       <div className="hoy-cabecera entra-marcado">
         <div style={{ display: 'grid', gap: 4 }}>
-          <span className="texto-2">{cap(fechaLarga(hoy))}</span>
+          <span className="texto-2">{mayuscula(fechaLarga(hoy))}</span>
           <h2>{saludo()}, {persona.nombre.split(' ')[0]}</h2>
         </div>
         <div className="resumen-dia">
@@ -73,15 +72,7 @@ export function Hoy({ items, tareaAbierta }: { items: (contadorHoy: number) => I
 
       <CuentaCierre cierres={cierres} hoy={hoy} />
 
-      <div className="filtros" role="toolbar" aria-label="Filtrar por empresa">
-        <button className={`filtro ${!filtro ? 'activo' : ''}`} onClick={() => setFiltro(null)}>Todas<span className="n">{abiertas.length}</span></button>
-        {empresas.filter(e => conteoEmpresa.has(e.id)).map(e => (
-          <button key={e.id} className={`filtro ${filtro === e.id ? 'activo' : ''}`} onClick={() => setFiltro(filtro === e.id ? null : e.id)}
-            style={filtro === e.id ? { background: ambiente(e.color).color, borderColor: ambiente(e.color).color, color: ambiente(e.color).sobre } : undefined}>
-            <span className="punto" style={{ background: filtro === e.id ? ambiente(e.color).sobre : ambiente(e.color).color }} />{e.nombre}<span className="n">{conteoEmpresa.get(e.id)}</span>
-          </button>
-        ))}
-      </div>
+      <FiltroEmpresas empresas={empresas} activa={filtro} elegir={setFiltro} conteo={conteoEmpresa} total={abiertas.length} />
 
       {error ? <div className="aviso-linea"><Icono n="alerta" />{textoError(error)}<button className="btn btn-secundario btn-chico" onClick={recargar}>Reintentar</button></div>
         : tareas === null ? <Esqueleto />
@@ -131,7 +122,7 @@ function agrupar(ts: Tarea[], hoy: string): Grupo[] {
 }
 
 function Lista({ tareas, avance, hoy, abierta, yo, nombres }: { tareas: Tarea[]; avance: Map<string, Avance>; hoy: string; abierta: string | null; yo: string; nombres: Map<string, string> }) {
-  const { empresaPorId, periodos } = useSesion()
+  const { empresaPorId } = useSesion()
   return (
     <div className="lista">
       {tareas.map(t => {
@@ -147,14 +138,14 @@ function Lista({ tareas, avance, hoy, abierta, yo, nombres }: { tareas: Tarea[];
               <span className="meta">
                 <EtiquetaEmpresa empresa={emp} />
                 {t.urgente && <span className="insignia insignia-urgente">Urgente</span>}
-                {mesAnterior(t, periodos) && <span className="insignia insignia-otro-mes" title="Es de un mes anterior: cuando la termines, cuenta para ese mes">De {mesAnterior(t, periodos)}</span>}
+                <InsigniaMesAnterior t={t} />
                 {t.responsable_id !== yo && <span className="insignia insignia-cubro" title="La cubrís por una ausencia o un traspaso">Cubrís a {nombres.get(t.responsable_id) ?? 'otra persona'}</span>}
                 {t.estado === 'esperando' && t.esperando_a && <span>Esperando a {t.esperando_a}</span>}
                 {t.tipo === 'conciliacion' && <span>Conciliación</span>}
               </span>
             </span>
             <span className="col-progreso">{a && <Progreso hechos={a.hechos} total={a.total} />}</span>
-            <span className={`vence ${est === 'vencida' ? 'tarde' : ''}`}>{t.estado === 'terminada' ? (t.resultado === 'en_cero' ? 'En cero' : 'Hecha') : t.vence_el ? cuandoVence(t.vence_el, hoy) : 'Sin fecha'}</span>
+            <span className={`vence ${est === 'vencida' ? 'tarde' : ''}`}>{textoVence(t, hoy)}</span>
             <Icono n="flecha" t={16} className="ir" />
           </button>
         )
@@ -205,9 +196,6 @@ function Esqueleto() {
   return <div className="lista" aria-busy="true">{[0, 1, 2, 3, 4].map(i => <div key={i} className="fila" style={{ opacity: 1 - i * 0.15 }}><span className="esq" style={{ width: 84 }} /><span className="esq" style={{ width: '60%' }} /></div>)}</div>
 }
 
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
-function periodoNombre(a: number, m: number) { return `${MESES[m - 1]} ${a}` }
-function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1) }
 
 /** Grupo de tareas que se pliega y despliega con movimiento (todos los grupos de Hoy). */
 function SeccionPlegable({ id, titulo, cuenta, ayuda, indice, plegada, alternar, children }: {

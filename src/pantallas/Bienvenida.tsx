@@ -5,9 +5,9 @@ import { ambiente } from '../lib/ambientes'
 import type { Empresa, Persona, Rol } from '../lib/tipos'
 import { SelectorPeso } from '../ui/piezas'
 import { ordenEs } from '../lib/texto'
+import { ROL_TEXTO as ROL } from '../lib/navegacion'
 
 interface Prog { id: string; tarea_tipo_id: string; tareas_tipo: { nombre: string } | null; empresa_id: string | null; referencia: string | null; peso: number | null; minutos_estandar: number | null }
-const ROL = { jefe: 'Jefe', supervisor: 'Supervisor', empleado: 'Empleado' } as const
 
 /** Primer ingreso: confirmar datos, revisar las tareas que te tocan y cuánto tiempo lleva cada una. Después arranca el recorrido guiado. */
 export function Bienvenida({ persona, rol, areaId, areaNombre, empresas, listo, repaso = false }: { persona: Persona; rol: Rol; areaId: string; areaNombre: string; empresas: Map<string, Empresa>; listo: () => void; repaso?: boolean }) {

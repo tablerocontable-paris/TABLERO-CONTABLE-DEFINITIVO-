@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
 import { useMiembros } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { useEnvio } from '../lib/envio'
 import { diasEntre, fechaConAnio, fechaCorta, hoyISO } from '../lib/fechas'
-import { estadoVisible } from '../lib/ambientes'
+import { estadoVisible } from '../lib/estados'
 import type { EstadoTarea } from '../lib/tipos'
 import { ChipEstado, EtiquetaEmpresa } from '../ui/piezas'
 import { errorRango } from '../lib/texto'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
 
@@ -17,7 +17,7 @@ interface Ausencia { id: string; persona_id: string; desde: string; hasta: strin
 interface Traspaso { id: string; de_id: string; a_id: string; desde: string; hasta: string | null; programacion_id: string | null }
 
 /** Ausencias y reemplazos + traspaso de cartera (definitivo o temporal). Sin motivo: no se guardan licencias médicas. */
-export function Ausencias({ items }: { items: (n: number) => ItemNav[] }) {
+export function Ausencias() {
   const { areaNombre, rol } = useSesion()
   const { avisar } = useAvisos()
   const miembros = useMiembros()
@@ -42,7 +42,7 @@ export function Ausencias({ items }: { items: (n: number) => ItemNav[] }) {
     if (error) avisar(textoError(error), 'error'); else cargar()
   }
   return (
-    <Marco items={items(0)} activo="ausencias" seccion={areaNombre} titulo="Ausencias y traspasos"
+    <Marco activo="ausencias" seccion={areaNombre} titulo="Ausencias y traspasos"
       acciones={gestiona ? <><button className="btn btn-secundario" onClick={() => setVentana('ausencia')}><Icono n="mas" t={16} />Ausencia</button>
         <button className="btn btn-secundario" onClick={() => setVentana('traspaso')}><Icono n="mas" t={16} />Traspaso</button></> : undefined}>
       <section className="seccion">

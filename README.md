@@ -6,6 +6,8 @@ Versión nueva del tablero de tareas, hecha desde cero.
 - **Base de datos y usuarios:** Supabase, con dos proyectos: prueba y producción.
 - **Cambios de base:** en `supabase/migrations`, en orden y solo hacia adelante. Una migración que ya corrió no se edita: si hay que cambiar algo, va un archivo nuevo.
 
+Cómo está organizado el código y dónde va cada cosa nueva: [ARQUITECTURA.md](ARQUITECTURA.md). En qué migración está la versión vigente de cada función: [supabase/FUNCIONES.md](supabase/FUNCIONES.md).
+
 Ninguna clave ni secreto va en este repositorio. Los valores se cargan como variables en Cloudflare y en GitHub.
 
 ## Pantalla

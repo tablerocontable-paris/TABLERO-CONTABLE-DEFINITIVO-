@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { useEnvio } from '../lib/envio'
 import { fechaHora } from '../lib/fechas'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
 import { NuevaTarea } from './NuevaTarea'
@@ -16,7 +16,7 @@ const CANAL: Record<Canal, string> = { formulario: 'Formulario', mail: 'Mail', w
 const ESTADO: Record<EstadoPedido, string> = { recibido: 'Recibido', en_curso: 'En curso', resuelto: 'Resuelto', rechazado: 'Rechazado' }
 
 /** Pedidos de otras áreas: llegan por formulario o se cargan a mano (mail, WhatsApp, llamada, en persona) para que no se pierdan. */
-export function Pedidos({ items }: { items: (n: number) => ItemNav[] }) {
+export function Pedidos() {
   const { areaId, areaNombre, rol } = useSesion()
   const { avisar } = useAvisos()
   const [lista, setLista] = useState<Pedido[] | null>(null)
@@ -40,7 +40,7 @@ export function Pedidos({ items }: { items: (n: number) => ItemNav[] }) {
   const abiertos = (lista ?? []).filter(p => p.estado === 'recibido' || p.estado === 'en_curso')
   const cerrados = (lista ?? []).filter(p => p.estado === 'resuelto' || p.estado === 'rechazado')
   return (
-    <Marco items={items(0)} activo="pedidos" seccion={areaNombre} titulo="Pedidos de otras áreas"
+    <Marco activo="pedidos" seccion={areaNombre} titulo="Pedidos de otras áreas"
       acciones={<button className="btn btn-secundario" onClick={() => setNuevo(true)}><Icono n="mas" t={16} />Cargar pedido</button>}>
       <section className="seccion">
         <div className="seccion-titulo"><h2>Abiertos</h2><span className="cuenta">{abiertos.length}</span></div>

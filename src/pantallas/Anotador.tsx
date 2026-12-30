@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { useEnvio } from '../lib/envio'
 import { ir } from '../lib/ruta'
 import { fechaHora } from '../lib/fechas'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Icono } from '../ui/Icono'
 import { NuevaTarea } from './NuevaTarea'
 
 interface Nota { id: string; texto: string; tarea_id: string | null; creado_el: string }
 
 /** Anotador rápido: lo que te dicen una vez y no querés perder. Después lo pasás a tarea. */
-export function Anotador({ items }: { items: (n: number) => ItemNav[] }) {
+export function Anotador() {
   const { persona, areaNombre } = useSesion()
   const { avisar } = useAvisos()
   const [notas, setNotas] = useState<Nota[] | null>(null)
@@ -47,7 +47,7 @@ export function Anotador({ items }: { items: (n: number) => ItemNav[] }) {
   const pendientes = (notas ?? []).filter(n => !n.tarea_id)
   const pasadas = (notas ?? []).filter(n => n.tarea_id)
   return (
-    <Marco items={items(0)} activo="anotador" seccion={areaNombre} titulo="Anotador">
+    <Marco activo="anotador" seccion={areaNombre} titulo="Anotador">
       <form className="anotador-caja entra-marcado" onSubmit={e => { e.preventDefault(); void enviar(() => anotar()) }}>
         <textarea ref={ref} autoFocus rows={3} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Anotá lo que te pidieron, aunque sea al pasar." maxLength={2000} aria-label="Nota"
           onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void enviar(() => anotar()) } }} />

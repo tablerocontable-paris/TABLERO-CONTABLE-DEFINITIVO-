@@ -7,7 +7,8 @@ import { leerCubiertos, type Cubiertos } from './cubiertos'
 export { leerCubiertos, type Cubiertos } from './cubiertos'
 import { ordenEs } from './texto'
 
-const CAMPOS_TAREA = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre, mes_trabajo_id, mes_trabajo_nombre, pasos_total, pasos_hechos, minutos'
+/** Columnas de una tarea (vista tareas_con_mes) que usan las pantallas: un solo lugar para Hoy, Tablero y la ficha. */
+export const CAMPOS_TAREA = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre, mes_trabajo_id, mes_trabajo_nombre, pasos_total, pasos_hechos, minutos'
 
 export interface Avance { hechos: number; total: number }
 
@@ -173,8 +174,35 @@ export function useMiembros() {
   }, [areaId, clave])
   return m
 }
+/** Fechas de cierre de cada empresa en un mes (las ven Hoy y Cierre). */
+export const consultaCierres = (periodoId: string) =>
+  supabase.from('cierres_empresa').select('empresa_id, fecha_estimada, fecha_real').eq('periodo_id', periodoId)
+
 /** Minutos registrados con el cronómetro por tarea (vienen en la vista de tareas, sin otra consulta). */
 export function useMinutos(tareas: Pick<Tarea, 'id' | 'minutos'>[]) {
   return useMemo(() => new Map(tareas.map(t => [t.id, Number(t.minutos ?? 0)])), [tareas])
 }
 export function horas(min: number) { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h} h ${m} min` : `${m} min` }
+
+/** Bajas con tareas sin repartir (contador del menú, solo jefe o administrador). Se guarda un minuto y se vuelve a leer
+ *  cuando cambia algo de una baja (`avisarCambioBajas`). */
+let memoBajas: { area: string; n: number; cuando: number } | null = null
+export function avisarCambioBajas() { memoBajas = null; dispatchEvent(new Event('tablero:bajas')) }
+export function useBajasPendientes(areaId: string | null) {
+  const [n, setN] = useState(() => (memoBajas && memoBajas.area === areaId ? memoBajas.n : 0))
+  useEffect(() => {
+    if (!areaId) { setN(0); return }
+    let vivo = true
+    const leer = () => {
+      if (memoBajas && memoBajas.area === areaId && Date.now() - memoBajas.cuando < 60000) { setN(memoBajas.n); return }
+      supabase.rpc('bajas_del_area', { p_area: areaId }).then(({ data, error }) => {
+        if (error || !vivo) return
+        const cuenta = ((data ?? []) as { pendientes: number }[]).filter(b => b.pendientes > 0).length
+        memoBajas = { area: areaId, n: cuenta, cuando: Date.now() }; setN(cuenta)
+      })
+    }
+    leer(); addEventListener('tablero:bajas', leer)
+    return () => { vivo = false; removeEventListener('tablero:bajas', leer) }
+  }, [areaId])
+  return n
+}

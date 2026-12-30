@@ -1,23 +1,22 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase, textoError } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
-import { acciones, useCubro } from '../lib/datos'
+import { acciones, CAMPOS_TAREA, useCubro } from '../lib/datos'
 import { aImporte, copiar } from '../lib/texto'
 import { useAtraparFoco } from '../ui/foco'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { useEnvio } from '../lib/envio'
-import { ambiente, estadoVisible, mesAnterior, varsAmbiente } from '../lib/ambientes'
+import { ambiente, varsAmbiente } from '../lib/ambientes'
+import { estadoVisible } from '../lib/estados'
 import { cuandoVence, fechaHora, hoyISO } from '../lib/fechas'
 import type { Comentario, Conciliacion, Paso, Tarea } from '../lib/tipos'
-import { Avatar, ChipEstado, EtiquetaEmpresa, Progreso } from '../ui/piezas'
+import { Avatar, ChipEstado, EtiquetaEmpresa, InsigniaMesAnterior, Progreso } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
-import { Ventana, useSalida } from '../ui/Ventana'
-
-const CAMPOS = 'id, periodo_id, area_id, tarea_tipo_id, programacion_id, nombre, detalle, tipo, empresa_id, responsable_id, revisor_id, peso, urgente, doble_firma, permite_en_cero, ruta_papel, estado, resultado, motivo_en_cero, vence_el, origen, esperando_a, esperando_desde, iniciada_el, terminada_el, creada_el, mes_nombre, de_otro_mes, mes_origen_nombre, mes_trabajo_id, mes_trabajo_nombre'
+import { Ventana, VentanaTexto, useSalida } from '../ui/Ventana'
 
 export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: string; cerrar: () => void; alCambiar: () => void; cronometroEn: string | null }) {
   const { saliendo, salir: cerrar } = useSalida(cerrarYa, 220)
-  const { persona, rol, empresaPorId, periodos } = useSesion()
+  const { persona, rol, empresaPorId } = useSesion()
   const { avisar, festejar } = useAvisos()
   const [t, setT] = useState<Tarea | null>(null)
   const [pasos, setPasos] = useState<Paso[]>([])
@@ -32,7 +31,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   const cubro = useCubro()
 
   const cargar = useCallback(async () => {
-    const { data, error } = await supabase.from('tareas_con_mes').select(CAMPOS).eq('id', id).maybeSingle()
+    const { data, error } = await supabase.from('tareas_con_mes').select(CAMPOS_TAREA).eq('id', id).maybeSingle()
     // Un corte de red no es "no existe": se avisa y se puede reintentar.
     if (error) { setErrorCarga(textoError(error)); return }
     if (!data) { setNoExiste(true); return }
@@ -104,7 +103,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
         <div className="arriba">
           <ChipEstado estado={est} />
           <EtiquetaEmpresa empresa={emp} />
-          {mesAnterior(t, periodos) && <span className="insignia insignia-otro-mes" title="Es de un mes anterior: cuando la termines, cuenta para ese mes">De {mesAnterior(t, periodos)}</span>}
+          <InsigniaMesAnterior t={t} />
           {t.urgente && <span className="insignia insignia-urgente">Urgente</span>}
           <button className="btn btn-silencioso btn-icono" style={{ marginLeft: 'auto' }} onClick={cerrar} aria-label="Cerrar"><Icono n="cerrar" /></button>
         </div>
@@ -278,20 +277,6 @@ function BloqueConciliacion({ t, conc, editable, alGuardar }: { t: Tarea; conc: 
       </div>
       {editable && <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-secundario btn-chico" onClick={guardar}>Guardar saldos</button></div>}
     </div>
-  )
-}
-
-export function VentanaTexto({ titulo, etiqueta, ayuda, boton, minimo, cerrar, enviar }: { titulo: string; etiqueta: string; ayuda?: string; boton: string; minimo: number; cerrar: () => void; enviar: (t: string) => void }) {
-  const [v, setV] = useState('')
-  return (
-    <Ventana titulo={titulo} cerrar={cerrar}>
-      <form onSubmit={e => { e.preventDefault(); if (v.trim().length >= minimo) enviar(v.trim()) }} style={{ display: 'grid', gap: 14 }}>
-        <label className="campo"><span className="campo-etiqueta">{etiqueta}</span><textarea autoFocus rows={3} maxLength={1000} value={v} onChange={e => setV(e.target.value)} /></label>
-        {ayuda && <p className="texto-3">{ayuda}</p>}
-        <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button>
-          <button className="btn btn-primario" disabled={v.trim().length < minimo}>{boton}</button></div>
-      </form>
-    </Ventana>
   )
 }
 

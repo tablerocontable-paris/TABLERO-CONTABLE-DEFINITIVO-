@@ -1,11 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { MOTIVO_SALIDA, supabase } from '../lib/supabase'
+import { MARCA_PEDIR_CLAVE, MOTIVO_SALIDA, supabase } from '../lib/supabase'
 import { Logo } from '../ui/Logo'
 import { ENTORNO } from '../config'
 import { CampoClave } from '../ui/piezas'
 
-export const MARCA_PEDIR_CLAVE = 'tablero.pedirClave'
-export { MOTIVO_SALIDA }
 
 function errorIngreso(m: string): string {
   if (/Invalid login credentials/i.test(m)) return 'El correo o la contraseña no coinciden. Si es tu primera vez o no la recordás, pedí un enlace.'

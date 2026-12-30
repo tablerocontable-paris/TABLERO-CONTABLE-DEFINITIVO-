@@ -2,17 +2,17 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
 import { useMiembros } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { useEnvio } from '../lib/envio'
 import { fechaHora } from '../lib/fechas'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 
 type Estado = 'propuesta' | 'en_prueba' | 'adoptada' | 'descartada'
 interface Mejora { id: string; titulo: string; detalle: string | null; estado: Estado; propuesta_por: string; creada_el: string }
 const COL: { e: Estado; t: string }[] = [{ e: 'propuesta', t: 'Propuestas' }, { e: 'en_prueba', t: 'En prueba' }, { e: 'adoptada', t: 'Adoptadas' }, { e: 'descartada', t: 'Descartadas' }]
 
 /** Mejoras (Kaizen): cualquiera del área propone; jefe y supervisor las prueban, adoptan o descartan. */
-export function Mejoras({ items }: { items: (n: number) => ItemNav[] }) {
+export function Mejoras() {
   const { areaId, areaNombre, rol, persona } = useSesion()
   const { avisar } = useAvisos()
   const miembros = useMiembros()
@@ -35,7 +35,7 @@ export function Mejoras({ items }: { items: (n: number) => ItemNav[] }) {
   }
   const nombre = (id: string) => miembros.find(x => x.persona_id === id)?.personas?.nombre ?? ''
   return (
-    <Marco items={items(0)} activo="mejoras" seccion={areaNombre} titulo="Mejoras">
+    <Marco activo="mejoras" seccion={areaNombre} titulo="Mejoras">
       <form className="anotador-caja" onSubmit={e => { e.preventDefault(); void enviar(() => proponer(e)) }}>
         <input className="input" placeholder="¿Qué se podría hacer mejor o más simple?" aria-label="Mejora propuesta" maxLength={140} value={titulo} onChange={e => setTitulo(e.target.value)} />
         <textarea rows={2} maxLength={1000} aria-label="Detalle de la mejora" placeholder="Detalle (opcional)" value={detalle} onChange={e => setDetalle(e.target.value)} />

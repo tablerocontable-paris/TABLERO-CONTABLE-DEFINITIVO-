@@ -4,16 +4,18 @@ import { acciones, useTareas, type Avance } from '../lib/datos'
 import { guardarCache, leerCache } from '../lib/cache'
 import { supabase, textoError } from '../lib/supabase'
 import { ir } from '../lib/ruta'
-import { useAvisos } from '../lib/avisos'
-import { ambiente, estadoVisible, mesAnterior, varsAmbiente } from '../lib/ambientes'
-import { cuandoVence, diasEntre, hoyISO } from '../lib/fechas'
+import { useAvisos } from '../ui/avisos'
+import { ambiente, varsAmbiente } from '../lib/ambientes'
+import { estadoVisible, estaAbierta, textoVence } from '../lib/estados'
+import { diasEntre, hoyISO } from '../lib/fechas'
 import { normalizar, ordenEs } from '../lib/texto'
 import type { Tarea } from '../lib/tipos'
-import { ChipEstado, EtiquetaEmpresa, Progreso, Avatar } from '../ui/piezas'
+import { ChipEstado, EtiquetaEmpresa, FiltroEmpresas, InsigniaMesAnterior, Progreso, Avatar } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
-import { Ventana } from '../ui/Ventana'
-import { Marco, type ItemNav } from './Marco'
-import { Ficha, VentanaTexto } from './Ficha'
+import { useCerrarAfuera } from '../ui/foco'
+import { Ventana, VentanaTexto } from '../ui/Ventana'
+import { Marco } from './Marco'
+import { Ficha } from './Ficha'
 
 type Columna = 'pendiente' | 'en_curso' | 'esperando' | 'en_revision' | 'terminada'
 const COLUMNAS: { estado: Columna; titulo: string }[] = [
@@ -51,7 +53,7 @@ function spring(): { easing: string; duration: number } {
   return { easing: e || 'cubic-bezier(.2,.9,.3,1.2)', duration: 440 }
 }
 
-export function Tablero({ items, tareaAbierta }: { items: (n: number) => ItemNav[]; tareaAbierta: string | null }) {
+export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
   const { persona, rol, empresas, empresaPorId, areaNombre } = useSesion()
   const { avisar, festejar } = useAvisos()
   const veEquipo = rol !== 'empleado'
@@ -126,7 +128,7 @@ export function Tablero({ items, tareaAbierta }: { items: (n: number) => ItemNav
     })
   }, [porColumna, prefs.plegadas])
 
-  const mias = (tareas ?? []).filter(t => t.responsable_id === persona.id && ['pendiente', 'en_curso', 'esperando', 'en_revision'].includes(t.estado)).length
+  const mias = (tareas ?? []).filter(t => t.responsable_id === persona.id && estaAbierta(t)).length
   const emp = f.empresa ? empresaPorId.get(f.empresa) : undefined
   const amb = emp ? ambiente(emp.color) : null
   const hayFiltros = JSON.stringify({ ...f, empresa: null }) !== JSON.stringify({ ...FILTROS_VACIOS, empresa: null }) || !!f.empresa
@@ -176,22 +178,14 @@ export function Tablero({ items, tareaAbierta }: { items: (n: number) => ItemNav
   const cambiarFiltros = (n: Filtros) => { capturar(); setF(n) }
 
   return (
-    <Marco items={items(mias)} activo="tablero" seccion={areaNombre} titulo={emp ? `Tablero · ${emp.nombre}` : 'Tablero'}
+    <Marco contadorHoy={mias} activo="tablero" seccion={areaNombre} titulo={emp ? `Tablero · ${emp.nombre}` : 'Tablero'}
       estilo={varsAmbiente(amb)} conAmbiente={!!amb} alCrear={recargar} aPantalla
       acciones={veEquipo ? (
         <div className="segmentado" role="group" aria-label="Qué tareas ver">
           <button className={!todo ? 'activo' : ''} onClick={() => setTodo(false)}>Mías</button>
           <button className={todo ? 'activo' : ''} onClick={() => setTodo(true)}>{rol === 'jefe' ? 'Todo el área' : 'Mi equipo'}</button>
         </div>) : undefined}>
-      <div className="filtros" role="toolbar" aria-label="Filtrar por empresa">
-        <button className={`filtro ${!f.empresa ? 'activo' : ''}`} onClick={() => cambiarFiltros({ ...f, empresa: null })}>Todas</button>
-        {empresas.map(e => (
-          <button key={e.id} className={`filtro ${f.empresa === e.id ? 'activo' : ''}`} onClick={() => cambiarFiltros({ ...f, empresa: f.empresa === e.id ? null : e.id })}
-            style={f.empresa === e.id ? { background: ambiente(e.color).color, borderColor: ambiente(e.color).color, color: ambiente(e.color).sobre } : undefined}>
-            <span className="punto" style={{ background: f.empresa === e.id ? ambiente(e.color).sobre : ambiente(e.color).color }} />{e.nombre}
-          </button>
-        ))}
-      </div>
+      <FiltroEmpresas empresas={empresas} activa={f.empresa} elegir={empresa => cambiarFiltros({ ...f, empresa })} />
       <div className="barra-filtros">
         <label className="buscar-tablero"><Icono n="buscar" t={15} /><input value={f.busca} onChange={e => cambiarFiltros({ ...f, busca: e.target.value })} placeholder="Buscar en el tablero" aria-label="Buscar en el tablero" /></label>
         {todo && <select className="input input-chico" value={f.responsable} onChange={e => cambiarFiltros({ ...f, responsable: e.target.value })} aria-label="Responsable">
@@ -262,12 +256,8 @@ function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, pl
 }) {
   const [menu, setMenu] = useState(false)
   const [tope, setTope] = useState(TOPE_COLUMNA)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!menu) return
-    const fuera = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setMenu(false) }
-    addEventListener('pointerdown', fuera); return () => removeEventListener('pointerdown', fuera)
-  }, [menu])
+  const cerrarMenu = useCallback(() => setMenu(false), [])
+  const ref = useCerrarAfuera<HTMLSpanElement>(menu, cerrarMenu)
   return (
     <section className={`kanban-columna ${plegada ? 'plegada' : ''}`} data-columna={col.estado} style={{ '--i': indice } as CSSProperties} aria-label={col.titulo}>
       <header onClick={plegada ? plegar : undefined}>
@@ -305,7 +295,7 @@ let ultimoArrastre = 0
 function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar }: {
   t: Tarea; hoy: string; avance?: Avance; abierta: boolean; responsable?: string; soltar: (t: Tarea, destino: Columna, rect: DOMRect) => void
 }) {
-  const { empresaPorId, periodos } = useSesion()
+  const { empresaPorId } = useSesion()
   const emp = t.empresa_id ? empresaPorId.get(t.empresa_id) : undefined
   const est = estadoVisible(t, hoy)
   const arrastre = useRef<{ x: number; y: number; dx: number; dy: number; fantasma: HTMLElement | null; sobre: HTMLElement | null } | null>(null)
@@ -360,13 +350,13 @@ function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar }: {
       <span className="tt-arriba"><EtiquetaEmpresa empresa={emp} />{(est === 'vencida' || est === 'por_vencer') && <ChipEstado estado={est} chico />}</span>
       <strong>{t.nombre}</strong>
       <span className="tt-meta">
-        {mesAnterior(t, periodos) && <span className="insignia insignia-otro-mes" title="Es de un mes anterior: cuando la termines, cuenta para ese mes">De {mesAnterior(t, periodos)}</span>}
+        <InsigniaMesAnterior t={t} />
         {t.urgente && <span className="insignia insignia-urgente">Urgente</span>}
         {t.estado === 'esperando' && t.esperando_a && <span className="texto-3">Esperando a {t.esperando_a}</span>}
       </span>
       <span className="tt-abajo">
         {avance ? <Progreso hechos={avance.hechos} total={avance.total} /> : <span />}
-        <span className={`texto-3 ${est === 'vencida' ? 'tarde' : ''}`}>{t.estado === 'terminada' ? (t.resultado === 'en_cero' ? 'En cero' : 'Hecha') : t.vence_el ? cuandoVence(t.vence_el, hoy) : 'Sin fecha'}</span>
+        <span className={`texto-3 ${est === 'vencida' ? 'tarde' : ''}`}>{textoVence(t, hoy)}</span>
         <span className="peso-tarjeta" title={`Peso ${t.peso}`}>{t.peso}</span>
         {responsable && <span title={responsable}><Avatar nombre={responsable} t={22} /></span>}
       </span>

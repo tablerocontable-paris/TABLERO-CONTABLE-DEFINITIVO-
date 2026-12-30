@@ -3,16 +3,16 @@ import { useSesion } from '../lib/sesion'
 import { useMiembros, useTareas } from '../lib/datos'
 import { ir } from '../lib/ruta'
 import { fechaLarga, hoyISO } from '../lib/fechas'
-import { estadoVisible } from '../lib/ambientes'
+import { estadoVisible } from '../lib/estados'
 import type { Tarea } from '../lib/tipos'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Ficha } from './Ficha'
 import { useGlobo } from '../ui/Globo'
 import { ChipEstado, EtiquetaEmpresa } from '../ui/piezas'
 
 const DIAS = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
 /** Mapa del mes: cuánta carga vence cada día y por persona, para planificar los cierres. */
-export function Mapa({ items, tareaAbierta }: { items: (n: number) => ItemNav[]; tareaAbierta: string | null }) {
+export function Mapa({ tareaAbierta }: { tareaAbierta: string | null }) {
   const { areaNombre, periodos, rol, persona, empresaPorId } = useSesion()
   const { disparador, globo } = useGlobo()
   const { tareas, cronometro, recargar } = useTareas({ soloMias: rol === 'empleado' })
@@ -48,9 +48,9 @@ export function Mapa({ items, tareaAbierta }: { items: (n: number) => ItemNav[];
       </div>
     )
   }
-  if (!p) return <Marco items={items(0)} activo="mapa" seccion={areaNombre} titulo="Mapa del mes"><div className="vacio">No hay mes abierto.</div></Marco>
+  if (!p) return <Marco activo="mapa" seccion={areaNombre} titulo="Mapa del mes"><div className="vacio">No hay mes abierto.</div></Marco>
   return (
-    <Marco items={items(0)} activo="mapa" seccion={areaNombre} titulo="Mapa del mes" alCrear={recargar}>
+    <Marco activo="mapa" seccion={areaNombre} titulo="Mapa del mes" alCrear={recargar}>
       <p className="texto-2">Cada cuadro muestra los puntos de las tareas que vencen ese día; pasá el cursor por encima para ver cuáles son. Las tareas sin fecha quedan en la última columna hasta que se carguen los vencimientos.</p>
       <div className="mapa entra-marcado" style={{ '--dias': dias } as CSSProperties}>
         <div className="mapa-fila mapa-cabecera"><span />{Array.from({ length: dias }, (_, i) => {

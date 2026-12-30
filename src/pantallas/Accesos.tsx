@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
 import { useMiembros } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { useEnvio } from '../lib/envio'
 import { fechaHora } from '../lib/fechas'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
 import { EtiquetaEmpresa } from '../ui/piezas'
@@ -14,7 +14,7 @@ import { copiar } from '../lib/texto'
 interface Acceso { id: string; sitio: string; direccion: string | null; usuario: string | null; empresa_id: string | null; accesos_titulares: { persona_id: string }[]; accesos_cambios: { persona_id: string; cambiado_el: string }[] }
 
 /** Accesos SIN claves: sitio, usuario y quién lo tiene. Cuando alguien cambia la clave lo marca acá y se avisa al resto. */
-export function Accesos({ items }: { items: (n: number) => ItemNav[] }) {
+export function Accesos() {
   const { areaNombre, rol, persona, empresaPorId } = useSesion()
   const { avisar } = useAvisos()
   const [marcando, enviarMarca] = useEnvio()
@@ -32,7 +32,7 @@ export function Accesos({ items }: { items: (n: number) => ItemNav[] }) {
     if (error) avisar(textoError(error), 'error'); else { avisar('Listo: les avisamos a los demás titulares'); cargar() }
   }
   return (
-    <Marco items={items(0)} activo="accesos" seccion={areaNombre} titulo="Accesos"
+    <Marco activo="accesos" seccion={areaNombre} titulo="Accesos"
       acciones={rol === 'jefe' ? <button className="btn btn-secundario" onClick={() => setNuevo(true)}><Icono n="mas" t={16} />Agregar acceso</button> : undefined}>
       <div className="aviso-linea"><Icono n="cierre" />El tablero no guarda contraseñas. Cada uno guarda las suyas en su propio gestor (por ejemplo Bitwarden, gratis).</div>
       <div className="lista cascada">

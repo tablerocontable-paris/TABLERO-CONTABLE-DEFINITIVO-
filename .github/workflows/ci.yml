@@ -26,6 +26,8 @@ jobs:
       - run: npm ci
       # build = tipos + pruebas + armado: lo mismo que corre Cloudflare antes de publicar.
       - run: npm run build
+      - name: Índice de funciones de la base al día
+        run: node scripts/indice_funciones.mjs --verificar
       - name: Un armado de producción sin sus variables tiene que fallar
         run: |
           if VITE_ENTORNO=produccion npx vite build --outDir /tmp/dist-produccion > /tmp/salida.txt 2>&1; then
