@@ -4,6 +4,7 @@ import '@fontsource-variable/inter'
 import { App } from './App'
 import { supabase } from './lib/supabase'
 import { instalarRegistro, reenviarPendientes } from './lib/registro'
+import { revisarVersionBase } from './lib/version'
 import './styles.css'
 
 // Registro de fallas: solo con sesión (sin sesión la base no acepta nada); lo de antes de ingresar se manda después.
@@ -13,7 +14,11 @@ instalarRegistro(async f => {
   await supabase.rpc('registrar_error', { ...f })
   return true
 })
-supabase.auth.onAuthStateChange(evento => { if (evento === 'SIGNED_IN') setTimeout(reenviarPendientes, 0) })
+supabase.auth.onAuthStateChange((evento, sesion) => {
+  if (evento === 'SIGNED_IN') setTimeout(reenviarPendientes, 0)
+  // Una vez por página abierta: ¿la base tiene todas las migraciones que usa esta página? (lib/version.ts)
+  if (sesion && (evento === 'SIGNED_IN' || evento === 'INITIAL_SESSION')) setTimeout(() => revisarVersionBase(fn => supabase.rpc(fn)), 0)
+})
 
 // Si se publicó una versión nueva con la página abierta, las pantallas que se bajan aparte ya no existen con el nombre
 // viejo: en vez de mostrar un error, la página se recarga una vez y trae la versión nueva.

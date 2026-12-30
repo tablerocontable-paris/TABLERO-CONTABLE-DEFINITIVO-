@@ -37,7 +37,7 @@ Regla: **una capa de abajo nunca importa a una de arriba** (lib no conoce ui ni 
 
 ## Base de datos (`supabase/`)
 
-- `migrations/`: en orden y solo hacia adelante. Una migración ya unida no se edita (lo controla GitHub); una corrección va en un archivo nuevo que vuelve a definir la función.
+- `migrations/`: en orden y solo hacia adelante. Una migración ya unida no se edita (lo controla GitHub); una corrección va en un archivo nuevo que vuelve a definir la función. Una migración solo agrega: no puede romper la página publicada (reglas y controles en [VERSIONES.md](VERSIONES.md#migraciones-de-la-base)).
 - Por eso una función puede estar definida varias veces. **La versión que vale es la última**, y [supabase/FUNCIONES.md](supabase/FUNCIONES.md) dice en qué archivo está cada una. Al agregar una migración: `node scripts/indice_funciones.mjs` (GitHub avisa si quedó desactualizado).
 - `tests/`: un archivo por tema, corren todos en cada cambio contra una base vacía.
 

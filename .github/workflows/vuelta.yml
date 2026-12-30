@@ -1,0 +1,62 @@
+name: Vuelta de la base
+
+# Arma (y prueba) la migración que devuelve la LÓGICA de la base a una versión estable, sin tocar los datos.
+# Actions -> "Vuelta de la base" -> Run workflow -> escribir la versión (por ejemplo v2026.12.30).
+# Resultado: el archivo vuelta.sql para descargar (abajo, en Artifacts) y el resumen del simulacro.
+# No aplica nada en prueba ni en producción: cómo se aplica está en VERSIONES.md.
+on:
+  workflow_dispatch:
+    inputs:
+      destino:
+        description: 'Versión estable a la que volver (etiqueta, rama o commit)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  vuelta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: pruebas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:pruebas@localhost:5432/postgres
+      DESTINO: ${{ inputs.destino }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Simulacro (hoy -> destino -> hoy, con datos)
+        run: |
+          [[ "$DESTINO" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::Versión inválida"; exit 1; }
+          bash scripts/vuelta/probar_vuelta.sh "$DESTINO" 2>&1 | tee simulacro.txt
+      - name: Armar la migración de vuelta
+        run: bash scripts/vuelta/preparar_vuelta.sh "$DESTINO" > vuelta.sql
+      - name: Resumen
+        run: |
+          {
+            echo "## Vuelta de la base a $DESTINO"
+            echo
+            echo '```'
+            tail -1 simulacro.txt
+            sed -n '1,8p' vuelta.sql
+            echo '```'
+            echo
+            echo "Descargá **vuelta-sql** (abajo). Cómo se aplica: VERSIONES.md → Volver a una versión estable."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vuelta-sql
+          path: vuelta.sql
+          retention-days: 30

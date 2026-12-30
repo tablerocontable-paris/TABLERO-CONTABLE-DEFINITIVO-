@@ -17,7 +17,11 @@ for i in $(seq 1 90); do
 done
 sleep 2
 psql_base < ../supabase/tests/00_simulador_supabase.sql
-for f in ../supabase/migrations/*.sql; do echo "Migración: $(basename "$f")"; psql_base < "$f" > /dev/null; done
+for f in ../supabase/migrations/*.sql; do
+  echo "Migración: $(basename "$f")"; psql_base < "$f" > /dev/null
+  n=$(basename "$f" .sql)
+  psql_base -c "insert into supabase_migrations.schema_migrations (version, name) values ('${n%%_*}', '${n#*_}') on conflict do nothing" > /dev/null
+done
 psql_base < base/datos.sql > /dev/null
 dc up -d datos
 psql_base -c "notify pgrst, 'reload schema'" > /dev/null

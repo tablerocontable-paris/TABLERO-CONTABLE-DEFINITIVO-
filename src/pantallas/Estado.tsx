@@ -4,6 +4,7 @@ import { supabase, textoError } from '../lib/supabase'
 import { fechaHora } from '../lib/fechas'
 import { VERSION } from '../lib/registro'
 import { ENTORNO } from '../config'
+import { compararConBase, MIGRACION, TEXTO_COMPATIBILIDAD } from '../lib/version'
 import { Marco } from './Marco'
 
 interface Alerta { tipo: string; titulo: string; detalle: string; abierta_el: string; cerrada_el: string | null }
@@ -124,7 +125,10 @@ export function Estado() {
             )}
           </section>
 
-          <p className="texto-3">Base: {ENTORNO === 'prueba' ? 'prueba' : 'producción'} · última migración {estado.ultima_migracion ?? '—'} · página {VERSION} · revisado {fechaHora(estado.revisado_el)}</p>
+          {compararConBase(estado.ultima_migracion) === 'base_atrasada' && (
+            <div className="aviso-linea" role="alert">A la base le faltan migraciones: la página espera la {MIGRACION} y la base tiene la {estado.ultima_migracion}. Aplicalas en orden (PUBLICAR.md).</div>
+          )}
+          <p className="texto-3">Base: {ENTORNO === 'prueba' ? 'prueba' : 'producción'} · última migración {estado.ultima_migracion ?? '—'} · página {VERSION}{MIGRACION ? ` (migración ${MIGRACION})` : ''} · {TEXTO_COMPATIBILIDAD[compararConBase(estado.ultima_migracion)]} · revisado {fechaHora(estado.revisado_el)}</p>
         </>
       )}
     </Marco>

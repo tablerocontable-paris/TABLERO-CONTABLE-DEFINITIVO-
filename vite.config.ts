@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -36,7 +37,13 @@ function version(): string {
   return `${commit} ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`
 }
 
+// Última migración del repositorio: la página la compara con la de la base al abrir (src/lib/version.ts).
+function ultimaMigracion(): string {
+  const versiones = readdirSync('supabase/migrations').map(f => f.match(/^(\d{14})_.*\.sql$/)?.[1]).filter(Boolean) as string[]
+  return versiones.sort().pop() ?? ''
+}
+
 export default defineConfig(({ mode }) => {
   verificarEntorno(mode)
-  return { plugins: [react()], define: { __VERSION_TABLERO__: JSON.stringify(version()) } }
+  return { plugins: [react()], define: { __VERSION_TABLERO__: JSON.stringify(version()), __MIGRACION_TABLERO__: JSON.stringify(ultimaMigracion()) } }
 })

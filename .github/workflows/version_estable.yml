@@ -1,0 +1,56 @@
+name: Marcar versión estable
+
+# Le pone nombre a lo que hoy está en main y anda bien: etiqueta vAAAA.MM.DD (y .2, .3 si hay más de una en el día)
+# y una "Release" con la lista de cambios desde la versión anterior y la última migración de la base.
+# Es el punto al que se vuelve si algo sale mal (VERSIONES.md). Se marca después de revisar prueba, y siempre antes
+# de pasar a producción.
+# Actions -> "Marcar versión estable" -> Run workflow (rama main).
+on:
+  workflow_dispatch:
+    inputs:
+      nota:
+        description: 'Qué trae, en una línea (opcional)'
+        required: false
+
+permissions:
+  contents: write
+  checks: read
+
+jobs:
+  marcar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NOTA: ${{ inputs.nota }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Solo si las pruebas de este commit dieron verde
+        run: |
+          estados=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name == "build" or .name == "base-de-datos") | .conclusion] | join(",")')
+          echo "Pruebas de $GITHUB_SHA: $estados"
+          [ "$estados" = "success,success" ] || { echo "::error::build y base-de-datos tienen que estar en verde en este commit"; exit 1; }
+      - name: Etiqueta y versión
+        run: |
+          base="v$(TZ=America/Argentina/Buenos_Aires date +%Y.%m.%d)"
+          etiqueta="$base"; n=2
+          while git rev-parse -q --verify "refs/tags/$etiqueta" > /dev/null; do etiqueta="$base.$n"; n=$((n + 1)); done
+          anterior=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          migracion=$(ls supabase/migrations | tail -1)
+          {
+            [ -n "$NOTA" ] && { echo "$NOTA"; echo; }
+            echo "- **Última migración de la base:** \`${migracion%.sql}\`"
+            echo "- **Commit:** $GITHUB_SHA"
+            echo "- **Para volver a esta versión:** VERSIONES.md → Volver a una versión estable."
+          } > notas.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$etiqueta" -m "Versión estable $etiqueta (migración ${migracion%.sql})" "$GITHUB_SHA"
+          git push origin "$etiqueta"
+          args=(--title "$etiqueta" --notes-file notas.md --generate-notes --verify-tag)
+          [ -n "$anterior" ] && args+=(--notes-start-tag "$anterior")
+          gh release create "$etiqueta" "${args[@]}"
+          echo "Versión estable **$etiqueta** marcada (anterior: ${anterior:-ninguna})." >> "$GITHUB_STEP_SUMMARY"
