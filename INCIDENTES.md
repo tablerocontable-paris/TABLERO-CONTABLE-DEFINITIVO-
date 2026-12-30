@@ -1,7 +1,7 @@
 # Plan ante incidentes
 
 Qué hacer si el tablero no anda. Pensado para seguirlo sin saber programar.
-Las alertas llegan a la **Bandeja** del administrador y por **correo de GitHub** ("Caído: tablero de ...").
+Las alertas llegan a la **Bandeja** del administrador, por **correo de Better Stack** (la página no responde, se revisa cada 3 minutos) y por **correo de GitHub** ("Caído: tablero de ...").
 
 ## Antes que nada (5 minutos)
 
@@ -88,4 +88,5 @@ Pedir ayuda técnica con: qué pasa, desde qué hora, a quiénes, capturas, y lo
 | Base y usuarios | Supabase (supabase.com/dashboard), región São Paulo | La del tablero |
 | Respaldos | Google Drive, carpeta «Respaldos tablero (privado)» y script.google.com | La del tablero |
 | Código, pruebas, monitoreo y avisos | GitHub, organización tablerocontable-paris | La del tablero |
+| Monitor externo | Better Stack (betterstack.com) | La del tablero |
 | Alertas internas | Tablero → Bandeja y Estado del sistema | Administradores |
