@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { useEnvio } from '../lib/envio'
 import type { Rol } from '../lib/tipos'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Avatar } from '../ui/piezas'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
 import { irBaja } from '../lib/ruta'
-import { avisarCambioBajas } from './Marco'
+import { avisarCambioBajas } from '../lib/datos'
 import { ordenEs } from '../lib/texto'
+import { olvidarCache } from '../lib/cache'
 
 interface Fila { persona_id: string; rol: Rol; jefe_directo_id: string | null; desde: string; personas: { nombre: string; correo: string; activa: boolean; auth_user_id: string | null } | null }
 const ROLES: { id: Rol; texto: string; ayuda: string }[] = [
@@ -20,7 +21,7 @@ const ROLES: { id: Rol; texto: string; ayuda: string }[] = [
 ]
 
 /** Administración: altas, roles, jefe directo y bajas del área. Lo hace el jefe del área o un administrador. */
-export function Administracion({ items }: { items: (n: number) => ItemNav[] }) {
+export function Administracion() {
   const { areaId, areaNombre, persona, rol } = useSesion()
   const { avisar } = useAvisos()
   const [filas, setFilas] = useState<Fila[] | null>(null)
@@ -29,7 +30,9 @@ export function Administracion({ items }: { items: (n: number) => ItemNav[] }) {
   const [editando, setEditando] = useState<Fila | null>(null)
   const puede = rol === 'jefe' || persona.es_admin
 
+  // Las personas del área quedan guardadas unos minutos para Hoy, Mapa, Carga y Mi equipo: tras un cambio se vuelven a leer.
   const cargar = useCallback(async () => {
+    olvidarCache(`miembros|${areaId}`); olvidarCache('personas')
     const [{ data, error }, { data: d }] = await Promise.all([
       supabase.from('membresias').select('persona_id, rol, jefe_directo_id, desde, personas!membresias_persona_id_fkey(nombre, correo, activa, auth_user_id)').eq('area_id', areaId).is('hasta', null),
       supabase.from('dominios_permitidos').select('dominio'),
@@ -43,7 +46,7 @@ export function Administracion({ items }: { items: (n: number) => ItemNav[] }) {
   const nombreDe = (id: string | null) => filas?.find(f => f.persona_id === id)?.personas?.nombre
 
   return (
-    <Marco items={items(0)} activo="admin" seccion={areaNombre} titulo="Administración"
+    <Marco activo="admin" seccion={areaNombre} titulo="Administración"
       acciones={puede ? <button className="btn btn-secundario" onClick={() => setAlta(true)}><Icono n="mas" t={16} />Dar de alta</button> : undefined}>
       {!puede ? <div className="lista"><div className="vacio">Las altas y los roles los maneja el jefe del área.</div></div> : (<>
         <div className="aviso-linea"><Icono n="equipo" />Solo pueden entrar los correos que des de alta acá{dominios.length ? `, de ${dominios.join(', ')}` : ''}. La persona entra la primera vez con un enlace a su correo y crea su contraseña.</div>

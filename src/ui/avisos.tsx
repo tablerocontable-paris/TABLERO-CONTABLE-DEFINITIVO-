@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
-import { Icono } from '../ui/Icono'
+import { Icono } from './Icono'
 
 interface Avisos { avisar: (texto: string, tipo?: 'ok' | 'error') => void; festejar: () => void }
 const Ctx = createContext<Avisos>({ avisar: () => {}, festejar: () => {} })

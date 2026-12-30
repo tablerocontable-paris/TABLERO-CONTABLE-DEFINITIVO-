@@ -5,6 +5,8 @@ import { anotarFalla } from './registro'
 
 /** Motivo por el que se cerró la sesión sola (lo muestra el ingreso una vez). */
 export const MOTIVO_SALIDA = 'tablero.motivoSalida'
+/** Marca que deja el ingreso al pedir el enlace: al volver con el correo confirmado, se pide crear o cambiar la contraseña. */
+export const MARCA_PEDIR_CLAVE = 'tablero.pedirClave'
 
 let renovando: Promise<string | null> | null = null
 /** Renueva el acceso una sola vez aunque fallen varias consultas juntas. Devuelve el token nuevo o null. */

@@ -5,7 +5,7 @@ import { Ventana } from './Ventana'
 
 vi.mock('../lib/supabase', () => ({ supabase: {}, textoError: String }))
 vi.mock('../lib/sesion', () => ({ useSesion: () => ({}) }))
-const { CampoFecha } = await import('../pantallas/Cierre')
+const { CampoFecha } = await import('./piezas')
 
 afterEach(cleanup)
 

@@ -9,7 +9,7 @@ export function diasEntre(desde: string, hasta: string): number {
   return Math.round((aFecha(hasta).getTime() - aFecha(desde).getTime()) / 86400000)
 }
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 export function fechaLarga(iso: string): string {
   const f = aFecha(iso); return `${DIAS[f.getUTCDay()]} ${f.getUTCDate()} de ${MESES[f.getUTCMonth()]}`
 }
@@ -37,6 +37,12 @@ export function saludo(): string {
   const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: ZONA, hour: 'numeric', hour12: false }).format(new Date()))
   return h < 13 ? 'Buen día' : h < 20 ? 'Buenas tardes' : 'Buenas noches'
 }
+/** "diciembre 2026" (mes 1 a 12). */
+export function nombreMes(anio: number, mes: number): string { return `${MESES[mes - 1]} ${anio}` }
+/** El mes siguiente, con el mismo formato: "enero 2027" después de diciembre 2026. */
+export function nombreMesSiguiente(anio: number, mes: number): string { return mes === 12 ? nombreMes(anio + 1, 1) : nombreMes(anio, mes + 1) }
+/** Primera letra en mayúscula: "Diciembre 2026". */
+export function mayuscula(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1) }
 /** "18/1/2027" */
 export function fechaConAnio(iso: string): string {
   const f = aFecha(iso); return `${f.getUTCDate()}/${f.getUTCMonth() + 1}/${f.getUTCFullYear()}`

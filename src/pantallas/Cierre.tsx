@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSesion } from '../lib/sesion'
-import { useTareas } from '../lib/datos'
+import { consultaCierres, useTareas } from '../lib/datos'
 import { supabase, textoError } from '../lib/supabase'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { ambiente } from '../lib/ambientes'
-import { diasEntre, hoyISO } from '../lib/fechas'
-import { fechaParaGuardar, ordenEs } from '../lib/texto'
+import { diasEntre, hoyISO, MESES, mayuscula, nombreMes, nombreMesSiguiente } from '../lib/fechas'
+import { ordenEs } from '../lib/texto'
 import type { CierreEmpresa } from '../lib/tipos'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
+import { CampoFecha } from '../ui/piezas'
 
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
-export function Cierre({ items }: { items: (n: number) => ItemNav[] }) {
+export function Cierre() {
   const { rol, empresas, periodos, areaNombre, recargarBase } = useSesion()
   const { avisar } = useAvisos()
   const periodo = periodos[periodos.length - 1] // el mes abierto más viejo es el que se cierra primero
@@ -25,7 +25,7 @@ export function Cierre({ items }: { items: (n: number) => ItemNav[] }) {
 
   const cargar = useCallback(async () => {
     if (!periodo) return
-    const { data, error } = await supabase.from('cierres_empresa').select('empresa_id, fecha_estimada, fecha_real').eq('periodo_id', periodo.id)
+    const { data, error } = await consultaCierres(periodo.id)
     if (error) { avisar(`No se pudieron leer las fechas de cierre: ${textoError(error)}`, 'error'); return }
     setCierres(new Map(((data ?? []) as CierreEmpresa[]).map(c => [c.empresa_id, c])))
   }, [periodo?.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -43,11 +43,11 @@ export function Cierre({ items }: { items: (n: number) => ItemNav[] }) {
   const terminoElMes = !!periodo && hoy >= desde
   const ultimoDia = periodo ? new Date(periodo.anio, periodo.mes, 0).getDate() : 0
   const sinTerminar = delMes.filter(t => !['terminada', 'anulada'].includes(t.estado))
-  const nombreMes = periodo ? `${MESES[periodo.mes - 1]} ${periodo.anio}` : ''
-  const sig = periodo ? (periodo.mes === 12 ? `${MESES[0]} ${periodo.anio + 1}` : `${MESES[periodo.mes]} ${periodo.anio}`) : ''
+  const elMes = periodo ? nombreMes(periodo.anio, periodo.mes) : ''
+  const sig = periodo ? nombreMesSiguiente(periodo.anio, periodo.mes) : ''
 
   return (
-    <Marco items={items(0)} activo="cierre" seccion={areaNombre} titulo={periodo ? `Cierre de ${nombreMes}` : 'Cierre'}>
+    <Marco activo="cierre" seccion={areaNombre} titulo={periodo ? `Cierre de ${elMes}` : 'Cierre'}>
       {!periodo ? <div className="lista"><div className="vacio"><strong>No hay un mes abierto.</strong></div></div> : (<>
         <section className="seccion entra-marcado">
           <div className="seccion-titulo"><h2>Fecha de cierre por empresa</h2><span className="texto-3">· {esJefe ? 'la ponés vos; es estimativa' : 'la pone tu jefe'}</span></div>
@@ -74,20 +74,20 @@ export function Cierre({ items }: { items: (n: number) => ItemNav[] }) {
         <section className="seccion entra-marcado" style={{ animationDelay: '80ms' }}>
           <div className="seccion-titulo"><h2>Cerrar el mes en el tablero</h2></div>
           <div className="tarjeta" style={{ padding: 20, display: 'grid', gap: 12 }}>
-            <p><strong>{cap(nombreMes)}</strong> se cierra solo el 1/{periodo!.mes === 12 ? 1 : periodo!.mes + 1} a la madrugada: se guarda una foto del mes y ya no se puede cambiar nada, ni vos. {cap(sig)} arranca limpio, desde el catálogo.</p>
-            <p className="texto-2">Lo que no se termine al {ultimoDia} ({sinTerminar.length} {sinTerminar.length === 1 ? 'tarea hoy' : 'tareas hoy'}) pasa a {sig} con su checklist, marcado "De {nombreMes}". Cuando se termina, cuenta para {MESES[periodo!.mes - 1]}. Una corrección de un mes cerrado va como tarea anexa.</p>
+            <p><strong>{mayuscula(elMes)}</strong> se cierra solo el 1/{periodo!.mes === 12 ? 1 : periodo!.mes + 1} a la madrugada: se guarda una foto del mes y ya no se puede cambiar nada, ni vos. {mayuscula(sig)} arranca limpio, desde el catálogo.</p>
+            <p className="texto-2">Lo que no se termine al {ultimoDia} ({sinTerminar.length} {sinTerminar.length === 1 ? 'tarea hoy' : 'tareas hoy'}) pasa a {sig} con su checklist, marcado "De {elMes}". Cuando se termina, cuenta para {MESES[periodo!.mes - 1]}. Una corrección de un mes cerrado va como tarea anexa.</p>
             {terminoElMes && esJefe && <>
-              <p className="aviso-linea"><Icono n="cierre" t={16} />{cap(nombreMes)} ya terminó y todavía no se cerró solo. Podés cerrarlo ahora.</p>
-              <div className="fila-botones"><button className="btn btn-peligro" onClick={() => setConfirmar(true)}><Icono n="cierre" t={16} />Cerrar {nombreMes}</button></div>
+              <p className="aviso-linea"><Icono n="cierre" t={16} />{mayuscula(elMes)} ya terminó y todavía no se cerró solo. Podés cerrarlo ahora.</p>
+              <div className="fila-botones"><button className="btn btn-peligro" onClick={() => setConfirmar(true)}><Icono n="cierre" t={16} />Cerrar {elMes}</button></div>
             </>}
           </div>
         </section>
         <ComoQuedo />
       </>)}
-      {confirmar && periodo && <ConfirmarCierre mes={nombreMes} sig={sig} pasan={sinTerminar.length} cerrar={() => setConfirmar(false)} confirmar={async () => {
+      {confirmar && periodo && <ConfirmarCierre mes={elMes} sig={sig} pasan={sinTerminar.length} cerrar={() => setConfirmar(false)} confirmar={async () => {
         const { data, error } = await supabase.rpc('cerrar_periodo', { p_periodo: periodo.id })
         if (error) { avisar(textoError(error), 'error'); return }
-        setConfirmar(false); avisar(`${cap(nombreMes)} cerrado. Pasaron ${data} tareas a ${sig}.`); await recargarBase()
+        setConfirmar(false); avisar(`${mayuscula(elMes)} cerrado. Pasaron ${data} tareas a ${sig}.`); await recargarBase()
       }} />}
     </Marco>
   )
@@ -110,20 +110,6 @@ function ConfirmarCierre({ mes, sig, pasan, cerrar, confirmar }: { mes: string; 
     </Ventana>
   )
 }
-function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1) }
-
-/** Fecha que se guarda sola, pero solo cuando está entera: al tipear el año, el campo pasa por 0002, 0020…
- *  y antes se guardaba cada una (con su aviso). Si queda a medio escribir, al salir vuelve a la guardada. */
-export function CampoFecha({ etiqueta, valor, deshabilitado, guardar }: { etiqueta: string; valor: string; deshabilitado: boolean; guardar: (v: string | null) => void }) {
-  const [local, setLocal] = useState(valor)
-  useEffect(() => setLocal(valor), [valor])
-  return (
-    <label className="campo campo-linea"><span className="campo-etiqueta">{etiqueta}</span>
-      <input type="date" value={local} disabled={deshabilitado} min="2000-01-01" max="2100-12-31"
-        onChange={ev => { const v = ev.target.value; setLocal(v); const g = fechaParaGuardar(v); if (g !== undefined && (g ?? '') !== valor) guardar(g) }}
-        onBlur={() => { if (fechaParaGuardar(local) === undefined) setLocal(valor) }} /></label>
-  )
-}
 
 interface Avance { empresa_id: string | null; total: number; terminadas_en_el_mes: number; terminadas_despues: number; en_cero: number; sin_terminar: number; anuladas: number }
 
@@ -142,7 +128,7 @@ function ComoQuedo() {
       })
   }, [areaId])
   if (!mes || !filas) return null
-  const nombre = `${MESES[mes.mes - 1]} ${mes.anio}`
+  const nombre = nombreMes(mes.anio, mes.mes)
   const tot = filas.reduce((s, f) => ({ total: s.total + f.total, mes: s.mes + f.terminadas_en_el_mes, despues: s.despues + f.terminadas_despues, faltan: s.faltan + f.sin_terminar }), { total: 0, mes: 0, despues: 0, faltan: 0 })
   return (
     <section className="seccion entra-marcado" style={{ animationDelay: '120ms' }}>

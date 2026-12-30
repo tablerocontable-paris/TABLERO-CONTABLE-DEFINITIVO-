@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { fechaParaGuardar } from '../lib/texto'
 import { Icono } from './Icono'
-import { ESTADOS, ambiente, type EstadoVisible } from '../lib/ambientes'
-import type { Empresa } from '../lib/tipos'
+import { ambiente } from '../lib/ambientes'
+import { ESTADOS, mesAnterior, type EstadoVisible } from '../lib/estados'
+import { useSesion } from '../lib/sesion'
+import type { Empresa, Tarea } from '../lib/tipos'
 
 export function ChipEstado({ estado, chico = false }: { estado: EstadoVisible; chico?: boolean }) {
   const e = ESTADOS[estado]
@@ -19,6 +22,35 @@ export function EtiquetaEmpresa({ empresa }: { empresa: Empresa | undefined }) {
     <span className="etiqueta-empresa" style={{ color: a.oscuro }}>
       <span className="punto" style={{ background: a.color }} aria-hidden="true" />{empresa.nombre}
     </span>
+  )
+}
+
+/** "De noviembre 2026": la tarea es de un mes anterior al que está en curso. Si es del mes en curso, no muestra nada. */
+export function InsigniaMesAnterior({ t }: { t: Pick<Tarea, 'mes_trabajo_id' | 'mes_trabajo_nombre'> }) {
+  const { periodos } = useSesion()
+  const mes = mesAnterior(t, periodos)
+  if (!mes) return null
+  return <span className="insignia insignia-otro-mes" title="Es de un mes anterior: cuando la termines, cuenta para ese mes">De {mes}</span>
+}
+
+/** Botones para filtrar por empresa (Hoy y Tablero): "Todas" y una por empresa, con su color al elegirla.
+ *  Con `conteo`, cada botón muestra cuántas tiene y solo aparecen las empresas que tienen alguna. */
+export function FiltroEmpresas({ empresas, activa, elegir, conteo, total }: {
+  empresas: Empresa[]; activa: string | null; elegir: (id: string | null) => void; conteo?: Map<string, number>; total?: number
+}) {
+  return (
+    <div className="filtros" role="toolbar" aria-label="Filtrar por empresa">
+      <button className={`filtro ${!activa ? 'activo' : ''}`} onClick={() => elegir(null)}>Todas{total !== undefined && <span className="n">{total}</span>}</button>
+      {(conteo ? empresas.filter(e => conteo.has(e.id)) : empresas).map(e => {
+        const a = ambiente(e.color); const elegida = activa === e.id
+        return (
+          <button key={e.id} className={`filtro ${elegida ? 'activo' : ''}`} onClick={() => elegir(elegida ? null : e.id)}
+            style={elegida ? { background: a.color, borderColor: a.color, color: a.sobre } : undefined}>
+            <span className="punto" style={{ background: elegida ? a.sobre : a.color }} />{e.nombre}{conteo && <span className="n">{conteo.get(e.id)}</span>}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
@@ -70,5 +102,18 @@ export function SelectorPeso({ valor, alCambiar, chico = false, deshabilitado = 
         </button>
       ))}
     </span>
+  )
+}
+
+/** Fecha que se guarda sola, pero solo cuando está entera: al tipear el año, el campo pasa por 0002, 0020…
+ *  y antes se guardaba cada una (con su aviso). Si queda a medio escribir, al salir vuelve a la guardada. */
+export function CampoFecha({ etiqueta, valor, deshabilitado, guardar }: { etiqueta: string; valor: string; deshabilitado: boolean; guardar: (v: string | null) => void }) {
+  const [local, setLocal] = useState(valor)
+  useEffect(() => setLocal(valor), [valor])
+  return (
+    <label className="campo campo-linea"><span className="campo-etiqueta">{etiqueta}</span>
+      <input type="date" value={local} disabled={deshabilitado} min="2000-01-01" max="2100-12-31"
+        onChange={ev => { const v = ev.target.value; setLocal(v); const g = fechaParaGuardar(v); if (g !== undefined && (g ?? '') !== valor) guardar(g) }}
+        onBlur={() => { if (fechaParaGuardar(local) === undefined) setLocal(valor) }} /></label>
   )
 }

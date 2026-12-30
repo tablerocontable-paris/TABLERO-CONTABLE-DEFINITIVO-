@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { useEnvio } from '../lib/envio'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Icono } from '../ui/Icono'
 import { SelectorPeso } from '../ui/piezas'
 import { coincide } from '../lib/texto'
@@ -14,7 +14,7 @@ interface Caso { id: string; empresa_id: string | null; referencia: string | nul
 interface TT { id: string; nombre: string; tipo: string; instructivo: string | null; peso: number; minutos_estandar: number | null; doble_firma: boolean; permite_en_cero: boolean; ruta_papel: string | null; tareas_tipo_pasos: { id: string; orden: number; texto: string }[]; programaciones: Caso[] }
 
 /** Catálogo e instructivos: la definición única de cada tarea (nombre, checklist, peso, "¿Cómo se hace?"). La editan jefe y supervisor. */
-export function Catalogo({ items }: { items: (n: number) => ItemNav[] }) {
+export function Catalogo() {
   const { areaId, areaNombre, rol } = useSesion()
   const { avisar } = useAvisos()
   const [lista, setLista] = useState<TT[] | null>(null)
@@ -28,7 +28,7 @@ export function Catalogo({ items }: { items: (n: number) => ItemNav[] }) {
   useEffect(() => { cargar() }, [cargar])
   const vis = (lista ?? []).filter(t => coincide(t.nombre, busca))
   return (
-    <Marco items={items(0)} activo="catalogo" seccion={areaNombre} titulo="Catálogo e instructivos">
+    <Marco activo="catalogo" seccion={areaNombre} titulo="Catálogo e instructivos">
       <p className="texto-2">Cada tarea se define una sola vez: un instructivo y un checklist, sin importar la empresa, el banco o la marca. Cada caso (empresa, banco, peso) queda adentro de la definición. Lo que cambies acá vale para las tareas que se abran desde ahora; el checklist también se agrega a las tareas abiertas que todavía no tienen.</p>
       <input className="input" placeholder="Buscar tarea" aria-label="Buscar tarea" value={busca} onChange={e => setBusca(e.target.value)} style={{ maxWidth: 360 }} />
       <div className="lista">

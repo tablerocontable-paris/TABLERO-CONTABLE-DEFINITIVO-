@@ -7,5 +7,7 @@ const cache = new Map<string, Guardado<unknown>>()
 export function leerCache<T>(clave: string): Guardado<T> | undefined { return cache.get(clave) as Guardado<T> | undefined }
 export function guardarCache<T>(clave: string, valor: T) { cache.set(clave, { valor, cuando: Date.now() }) }
 export function vaciarCache() { cache.clear() }
+/** Olvida lo guardado que empieza con `prefijo` (por ejemplo, las personas del área después de un alta o una baja). */
+export function olvidarCache(prefijo: string) { for (const k of cache.keys()) if (k.startsWith(prefijo)) cache.delete(k) }
 /** Lo guardado se usa sin volver a leer durante este tiempo. */
 export const FRESCO_MS = 30_000

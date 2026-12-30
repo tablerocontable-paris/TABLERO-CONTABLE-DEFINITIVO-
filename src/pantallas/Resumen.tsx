@@ -1,13 +1,14 @@
 import { useMemo, type CSSProperties } from 'react'
 import { useSesion } from '../lib/sesion'
 import { horas, useMinutos, useTareas } from '../lib/datos'
-import { ambiente, estadoVisible } from '../lib/ambientes'
+import { ambiente } from '../lib/ambientes'
+import { estadoVisible } from '../lib/estados'
 import { hoyISO } from '../lib/fechas'
 import { ir } from '../lib/ruta'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 
 /** Resumen para el jefe: cómo viene cada empresa en el mes. Solo jefe. */
-export function Resumen({ items }: { items: (n: number) => ItemNav[] }) {
+export function Resumen() {
   const { areaNombre, empresas, periodos, rol } = useSesion()
   const { tareas } = useTareas({ soloMias: false })
   const p = periodos[0]; const hoy = hoyISO()
@@ -21,10 +22,10 @@ export function Resumen({ items }: { items: (n: number) => ItemNav[] }) {
       vencidas: ts.filter(t => estadoVisible(t, hoy) === 'vencida').length, otroMes: anteriores.filter(t => t.empresa_id === e.id).length,
       min: ts.reduce((s, t) => s + (minutos.get(t.id) ?? 0), 0) }
   }).filter(x => x.total > 0), [delMes, anteriores, empresas, minutos, hoy])
-  if (rol !== 'jefe') return <Marco items={items(0)} activo="resumen" seccion={areaNombre} titulo="Resumen"><div className="lista"><div className="vacio">El resumen es para el jefe del área.</div></div></Marco>
+  if (rol !== 'jefe') return <Marco activo="resumen" seccion={areaNombre} titulo="Resumen"><div className="lista"><div className="vacio">El resumen es para el jefe del área.</div></div></Marco>
   const tot = delMes.length, hechas = delMes.filter(t => t.estado === 'terminada').length
   return (
-    <Marco items={items(0)} activo="resumen" seccion={areaNombre} titulo="Resumen para tu jefe"
+    <Marco activo="resumen" seccion={areaNombre} titulo="Resumen para tu jefe"
       acciones={<button className="btn btn-secundario" onClick={() => ir('carga')}>Ver carga de trabajo</button>}>
       <div className="resumen-dia entra-marcado">
         <div className="dato"><strong>{hechas}<span className="texto-3"> / {tot}</span></strong><span>Tareas terminadas del mes</span></div>

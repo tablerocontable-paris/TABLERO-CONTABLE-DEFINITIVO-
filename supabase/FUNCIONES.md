@@ -1,0 +1,155 @@
+# Índice de la base
+
+Generado por `node scripts/indice_funciones.mjs` a partir de `supabase/migrations`. No se edita a mano: GitHub verifica que esté al día.
+
+Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (140 objetos; 43 se definieron más de una vez).
+
+## Funciones
+
+| Función | Versión vigente en | Veces definida |
+|---|---|---|
+| `privado.areas_que_dirijo` | `20261229171850_auditoria_backend` | 1 |
+| `privado.atar_programacion_a_vencimiento` | `20261229180633_vencimientos_oficiales` | 1 |
+| `privado.atar_programaciones_existentes` | `20261229180633_vencimientos_oficiales` | 1 |
+| `privado.auth_clave_con_correo_confirmado` | `20261229182628_seguridad_ingreso_y_limites` | 1 |
+| `privado.auth_limpiar_clave_al_confirmar` | `20261230011500_ingreso_primera_vez` | 1 |
+| `privado.auth_usuario_permitido` | `20261230011500_ingreso_primera_vez` | 3 (antes: reglas_de_trabajo, seguridad_ingreso_y_limites) |
+| `privado.auth_vincular_persona` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.avisar_cambio_clave` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.bloquear_mes_cerrado` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.borrar_vencimiento_de_calendario` | `20261229180633_vencimientos_oficiales` | 1 |
+| `privado.calcular_vence` | `20261229180633_vencimientos_oficiales` | 2 (antes: apertura_y_cierre_de_mes) |
+| `privado.cantidad` | `20261229180257_baja_y_reparto` | 1 |
+| `privado.cerrar_periodo_interno` | `20261229171850_auditoria_backend` | 2 (antes: cierre_de_mes_seguro) |
+| `privado.cerrar_tarea` | `20261229171850_auditoria_backend` | 3 (antes: reglas_de_trabajo, primera_ronda_correcciones) |
+| `privado.clave_nombre` | `20261229180247_catalogo_sin_tildes` | 1 |
+| `privado.comparto_area` | `20261226191037_quien_ve_que` | 1 |
+| `privado.crear_tarea_de_programacion` | `20261228193432_primera_ronda_correcciones` | 1 |
+| `privado.cubro_hoy` | `20261229171850_auditoria_backend` | 1 |
+| `privado.es_admin` | `20261226191037_quien_ve_que` | 1 |
+| `privado.es_habil` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
+| `privado.es_jefe_de` | `20261226191037_quien_ve_que` | 1 |
+| `privado.estoy_en_area` | `20261226191037_quien_ve_que` | 1 |
+| `privado.eventos_calendario` | `20261229210752_calendario_y_avisos` | 1 |
+| `privado.exigir_en_area` | `20261229171850_auditoria_backend` | 1 |
+| `privado.exigir_gestion` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.exigir_para_terminar` | `20261228193432_primera_ronda_correcciones` | 1 |
+| `privado.exigir_trabajo` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.fecha_de_alta` | `20261229173920_revision_base_de_datos` | 1 |
+| `privado.fecha_prevista` | `20261229210752_calendario_y_avisos` | 1 |
+| `privado.generar_periodo_interno` | `20261229171850_auditoria_backend` | 1 |
+| `privado.gestiono_persona` | `20261226191037_quien_ve_que` | 1 |
+| `privado.habil_anterior` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
+| `privado.habil_siguiente` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
+| `privado.hoy` | `20261226191037_quien_ve_que` | 1 |
+| `privado.jefe_del_acceso` | `20261226191037_quien_ve_que` | 1 |
+| `privado.la_cubro_hoy` | `20261226191037_quien_ve_que` | 1 |
+| `privado.limitar_frecuencia` | `20261229182628_seguridad_ingreso_y_limites` | 1 |
+| `privado.limpiar_texto` | `20261229205806_monitoreo_y_alertas` | 1 |
+| `privado.lista_partes` | `20261229180257_baja_y_reparto` | 1 |
+| `privado.mayuscula_inicial` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.membresia_sin_superponer` | `20261229173920_revision_base_de_datos` | 1 |
+| `privado.membresia_vigente` | `20261229171850_auditoria_backend` | 1 |
+| `privado.mi_equipo` | `20261229171850_auditoria_backend` | 2 (antes: quien_ve_que) |
+| `privado.mi_equipo_en` | `20261229171850_auditoria_backend` | 1 |
+| `privado.mi_equipo_por_area` | `20261229171850_auditoria_backend` | 1 |
+| `privado.minutos_tarea` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.mis_areas` | `20261229171850_auditoria_backend` | 1 |
+| `privado.n_dia_habil` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
+| `privado.nombre_mes` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
+| `privado.nombre_persona` | `20261228193432_primera_ronda_correcciones` | 1 |
+| `privado.pasar_hallazgos_pendientes` | `20261229173920_revision_base_de_datos` | 1 |
+| `privado.pasos_hechos` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.pasos_total` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.pasos_validos` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.pendientes_baja` | `20261229180257_baja_y_reparto` | 1 |
+| `privado.periodo_abierto` | `20261226191037_quien_ve_que` | 1 |
+| `privado.periodo_actual` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.periodo_inmutable` | `20261229173920_revision_base_de_datos` | 1 |
+| `privado.persona_actual` | `20261226191037_quien_ve_que` | 1 |
+| `privado.personas_de_mis_areas` | `20261229171850_auditoria_backend` | 1 |
+| `privado.puede_gestionar_tarea` | `20261229171850_auditoria_backend` | 2 (antes: quien_ve_que) |
+| `privado.puede_trabajar_tarea` | `20261229171850_auditoria_backend` | 2 (antes: reglas_de_trabajo) |
+| `privado.puede_ver_tarea` | `20261229171850_auditoria_backend` | 2 (antes: quien_ve_que) |
+| `privado.recalcular_por_cierre` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
+| `privado.recalcular_por_feriado` | `20261229171850_auditoria_backend` | 1 |
+| `privado.recalcular_por_vencimiento` | `20261229180633_vencimientos_oficiales` | 2 (antes: apertura_y_cierre_de_mes) |
+| `privado.registrar_historial` | `20261229173920_revision_base_de_datos` | 2 (antes: historial) |
+| `privado.resumen_baja` | `20261229180257_baja_y_reparto` | 1 |
+| `privado.revisar_salud` | `20261229205806_monitoreo_y_alertas` | 1 |
+| `privado.rol_en_area` | `20261226191037_quien_ve_que` | 1 |
+| `privado.sincronizar_vencimientos` | `20261229180633_vencimientos_oficiales` | 1 |
+| `privado.sincronizar_vencimientos_disparador` | `20261229180633_vencimientos_oficiales` | 1 |
+| `privado.solo_agregar` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.soy_titular` | `20261226191037_quien_ve_que` | 1 |
+| `privado.superiores_de` | `20261228193432_primera_ronda_correcciones` | 1 |
+| `privado.tarea_para_cambiar` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.tareas_consistencia` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.tareas_de_ausencia` | `20261229210752_calendario_y_avisos` | 1 |
+| `privado.terminacion_cuit` | `20261229180633_vencimientos_oficiales` | 1 |
+| `privado.texto` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.titulo_alerta` | `20261229205806_monitoreo_y_alertas` | 1 |
+| `privado.validar_ausencia` | `20261229180038_validaciones_y_api` | 2 (antes: primera_ronda_correcciones) |
+| `privado.validar_cierre_empresa` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.validar_correo` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.validar_jefe_directo` | `20261229171850_auditoria_backend` | 2 (antes: ajustes_de_seguridad) |
+| `privado.validar_largos` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.validar_nombre_catalogo` | `20261229180247_catalogo_sin_tildes` | 1 |
+| `privado.validar_nota` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.validar_pedido` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.validar_programacion` | `20261229180038_validaciones_y_api` | 2 (antes: auditoria_backend) |
+| `privado.validar_titular` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.validar_traspaso` | `20261229180038_validaciones_y_api` | 2 (antes: auditoria_backend) |
+| `privado.validar_ubicacion` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.validar_vence` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.yo` | `20261226191202_reglas_de_trabajo` | 1 |
+| `public.abrir_meses_automatico` | `20261228203655_cierre_de_mes_seguro` | 2 (antes: apertura_y_cierre_de_mes) |
+| `public.anular_tarea` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
+| `public.avance_del_mes` | `20261228203655_cierre_de_mes_seguro` | 1 |
+| `public.bajas_del_area` | `20261229180257_baja_y_reparto` | 1 |
+| `public.calendario` | `20261229210752_calendario_y_avisos` | 1 |
+| `public.cambiar_membresia` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, ajustes_de_seguridad) |
+| `public.cargar_fecha_oficial` | `20261229180633_vencimientos_oficiales` | 1 |
+| `public.cargar_hallazgo` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
+| `public.cerrar_meses_vencidos` | `20261229171850_auditoria_backend` | 3 (antes: cierre_de_mes_seguro, cierre_automatico_dia_1) |
+| `public.cerrar_periodo` | `20261228203655_cierre_de_mes_seguro` | 2 (antes: apertura_y_cierre_de_mes) |
+| `public.copia_de_respaldo` | `20261229205806_monitoreo_y_alertas` | 2 (antes: copia_de_respaldo) |
+| `public.corregir_hallazgo` | `20261228035430_ajustes_de_seguridad` | 2 (antes: reglas_de_trabajo) |
+| `public.correos_por_enviar` | `20261229210752_calendario_y_avisos` | 2 (antes: baja_y_reparto) |
+| `public.crear_tarea` | `20261229180247_catalogo_sin_tildes` | 4 (antes: primera_ronda_correcciones, auditoria_backend, validaciones_y_api) |
+| `public.crear_tarea_anexa` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
+| `public.crear_tarea_suelta` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, auditoria_backend) |
+| `public.dar_de_alta` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, ajustes_de_seguridad) |
+| `public.dar_de_baja` | `20261229180257_baja_y_reparto` | 3 (antes: reglas_de_trabajo, ajustes_de_seguridad) |
+| `public.detener_cronometro` | `20261226191202_reglas_de_trabajo` | 1 |
+| `public.estado_sistema` | `20261229205806_monitoreo_y_alertas` | 1 |
+| `public.fijar_peso` | `20261229171850_auditoria_backend` | 2 (antes: primera_ronda_correcciones) |
+| `public.generar_avisos_calendario` | `20261229210752_calendario_y_avisos` | 1 |
+| `public.generar_periodo` | `20261229180038_validaciones_y_api` | 4 (antes: apertura_y_cierre_de_mes, primera_ronda_correcciones, auditoria_backend) |
+| `public.guardar_checklist` | `20261229180038_validaciones_y_api` | 3 (antes: checklist_a_tareas_abiertas, auditoria_backend) |
+| `public.guardar_conciliacion` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, ajustes_de_seguridad) |
+| `public.iniciar_cronometro` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
+| `public.iniciar_tarea` | `20261226191202_reglas_de_trabajo` | 1 |
+| `public.marcar_correo_enviado` | `20261229180257_baja_y_reparto` | 1 |
+| `public.marcar_paso` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
+| `public.marcar_urgente` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
+| `public.panel_baja` | `20261229180257_baja_y_reparto` | 1 |
+| `public.pedir_revision` | `20261229171850_auditoria_backend` | 2 (antes: primera_ronda_correcciones) |
+| `public.poner_esperando` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, ajustes_de_seguridad) |
+| `public.reabrir_tarea` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, primera_ronda_correcciones) |
+| `public.reasignar_tarea` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, auditoria_backend) |
+| `public.registrar_error` | `20261229205806_monitoreo_y_alertas` | 1 |
+| `public.repartir_baja` | `20261229180257_baja_y_reparto` | 1 |
+| `public.revisar_tarea` | `20261229180038_validaciones_y_api` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, primera_ronda_correcciones) |
+| `public.revision_de_accesos` | `20261229205806_monitoreo_y_alertas` | 1 |
+| `public.tareas_de_ausencia` | `20261229210752_calendario_y_avisos` | 1 |
+| `public.terminar_en_cero` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
+| `public.terminar_tarea` | `20261228193432_primera_ronda_correcciones` | 2 (antes: reglas_de_trabajo) |
+| `public.volver_a_pendiente` | `20261228193432_primera_ronda_correcciones` | 1 |
+
+## Vistas
+
+| Vista | Versión vigente en | Veces definida |
+|---|---|---|
+| `public.tareas_con_mes` | `20261229180038_validaciones_y_api` | 3 (antes: apertura_y_cierre_de_mes, cierre_de_mes_seguro) |
+| `public.tareas_origen_vencimiento` | `20261229180633_vencimientos_oficiales` | 1 |

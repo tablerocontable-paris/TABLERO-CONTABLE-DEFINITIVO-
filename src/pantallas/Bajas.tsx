@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
-import { useAvisos } from '../lib/avisos'
+import { useAvisos } from '../ui/avisos'
 import { irBaja } from '../lib/ruta'
 import { cuandoVence, fechaConAnio, fechaHora } from '../lib/fechas'
-import { estadoVisible } from '../lib/ambientes'
+import { estadoVisible } from '../lib/estados'
 import type { Empresa, EstadoTarea, Rol } from '../lib/tipos'
-import { Marco, avisarCambioBajas, type ItemNav } from './Marco'
+import { Marco } from './Marco'
+import { avisarCambioBajas } from '../lib/datos'
+import { ROL_TEXTO as ROL } from '../lib/navegacion'
 import { Avatar, ChipEstado, EtiquetaEmpresa } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
 import { ordenEs } from '../lib/texto'
@@ -34,7 +36,6 @@ interface Item {
   bloqueo: (c: Candidato) => string | null
 }
 
-const ROL = { jefe: 'Jefe', supervisor: 'Supervisor', empleado: 'Empleado' } as const
 const QUE_TEXTO: Record<Que, string> = {
   programacion: 'Tarea mensual', tarea: 'Tarea del mes', revision_tarea: 'Revisión', revision_programacion: 'Revisión mensual', persona_a_cargo: 'Persona a cargo',
 }
@@ -53,14 +54,14 @@ function regla(r: string, dia: number | null, meses: number[] | null): string {
 }
 
 /** Bajas: cuando alguien deja el área, el jefe reparte acá lo que tenía a cargo (de a una o en bloque). */
-export function Bajas({ items, bajaAbierta }: { items: (n: number) => ItemNav[]; bajaAbierta: string | null }) {
+export function Bajas({ bajaAbierta }: { bajaAbierta: string | null }) {
   const { areaId, areaNombre, rol, persona } = useSesion()
   const puede = rol === 'jefe' || persona.es_admin
-  if (!puede) return <Marco items={items(0)} activo="bajas" seccion={areaNombre} titulo="Bajas"><div className="lista"><div className="vacio">Las bajas y el reparto de tareas los maneja el jefe del área.</div></div></Marco>
-  return bajaAbierta ? <Reparto key={bajaAbierta} items={items} id={bajaAbierta} /> : <ListaBajas items={items} areaId={areaId} areaNombre={areaNombre} />
+  if (!puede) return <Marco activo="bajas" seccion={areaNombre} titulo="Bajas"><div className="lista"><div className="vacio">Las bajas y el reparto de tareas los maneja el jefe del área.</div></div></Marco>
+  return bajaAbierta ? <Reparto key={bajaAbierta} id={bajaAbierta} /> : <ListaBajas areaId={areaId} areaNombre={areaNombre} />
 }
 
-function ListaBajas({ items, areaId, areaNombre }: { items: (n: number) => ItemNav[]; areaId: string; areaNombre: string }) {
+function ListaBajas({ areaId, areaNombre }: { areaId: string; areaNombre: string }) {
   const { avisar } = useAvisos()
   const [filas, setFilas] = useState<FilaBaja[] | null>(null)
   useEffect(() => {
@@ -71,7 +72,7 @@ function ListaBajas({ items, areaId, areaNombre }: { items: (n: number) => ItemN
   const pendientes = (filas ?? []).filter(f => f.pendientes > 0)
   const resto = (filas ?? []).filter(f => f.pendientes === 0)
   return (
-    <Marco items={items(0)} activo="bajas" seccion={areaNombre} titulo="Bajas">
+    <Marco activo="bajas" seccion={areaNombre} titulo="Bajas">
       <div className="aviso-linea"><Icono n="equipo" />Cuando das de baja a alguien en Administración, acá aparece todo lo que tenía a cargo para repartirlo entre el equipo.</div>
       <section className="seccion">
         <div className="seccion-titulo"><h2>Para repartir</h2>{pendientes.length > 0 && <span className="cuenta">{pendientes.length}</span>}</div>
@@ -140,7 +141,7 @@ function armarItems(p: Panel): Item[] {
   return r
 }
 
-function Reparto({ items, id }: { items: (n: number) => ItemNav[]; id: string }) {
+function Reparto({ id }: { id: string }) {
   const { areaNombre, empresaPorId } = useSesion()
   const { avisar, festejar } = useAvisos()
   const [panel, setPanel] = useState<Panel | null>(null)
@@ -217,13 +218,13 @@ function Reparto({ items, id }: { items: (n: number) => ItemNav[]; id: string })
     cargar()
   }
 
-  if (!panel) return <Marco items={items(0)} activo="bajas" seccion={areaNombre} titulo="Bajas"><div className="carga-contenedor"><span className="carga-punto" /></div></Marco>
+  if (!panel) return <Marco activo="bajas" seccion={areaNombre} titulo="Bajas"><div className="carga-contenedor"><span className="carga-punto" /></div></Marco>
   const b = panel.baja
   const total = b.pendientes + panel.hecho.length
   const hechos = panel.hecho.length
   const sinGuardar = destino.size
   return (
-    <Marco items={items(0)} activo="bajas" seccion={`${areaNombre} · Bajas`} titulo={`Repartir lo de ${b.nombre}`}
+    <Marco activo="bajas" seccion={`${areaNombre} · Bajas`} titulo={`Repartir lo de ${b.nombre}`}
       acciones={<button className="btn btn-silencioso" onClick={() => irBaja(null)}><Icono n="flecha" t={16} className="giro-atras" />Todas las bajas</button>}>
       <div className="baja-cabecera tarjeta entra-marcado">
         <Avatar nombre={b.nombre} t={48} />

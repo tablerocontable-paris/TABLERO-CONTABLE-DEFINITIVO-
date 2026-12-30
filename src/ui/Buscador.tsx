@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
 import { ir } from '../lib/ruta'
 import { ambiente } from '../lib/ambientes'
-import type { ItemNav } from '../pantallas/Marco'
+import type { ItemNav } from '../lib/navegacion'
 import { Icono } from './Icono'
 import { useSalida } from './Ventana'
 import { useAtraparFoco } from './foco'
@@ -11,10 +11,10 @@ import { coincide, patronSinTildes } from '../lib/texto'
 
 interface Resultado { tipo: 'pantalla' | 'tarea'; id: string; texto: string; detalle?: string; color?: string }
 
-/** Buscador universal (Ctrl + K): pantallas y tareas de los meses abiertos. */
+/** Buscador universal (Ctrl + K): pantallas y tareas de los meses abiertos. `items` es el menú que esta persona ve. */
 export function Buscador({ items, cerrar: cerrarYa }: { items: ItemNav[]; cerrar: () => void }) {
   const { saliendo, salir: cerrar } = useSalida(cerrarYa)
-  const { periodos, empresaPorId, rol } = useSesion()
+  const { periodos, empresaPorId } = useSesion()
   const [q, setQ] = useState(''); const [sel, setSel] = useState(0)
   const [tareas, setTareas] = useState<{ id: string; nombre: string; empresa_id: string | null; mes_nombre: string }[]>([])
   const ref = useRef<HTMLInputElement>(null)
@@ -30,10 +30,10 @@ export function Buscador({ items, cerrar: cerrarYa }: { items: ItemNav[]; cerrar
     return () => clearTimeout(t)
   }, [q, periodos])
   const res: Resultado[] = useMemo(() => {
-    const ps = items.filter(i => (!i.solo || i.solo.includes(rol)) && coincide(i.texto, q)).map(i => ({ tipo: 'pantalla' as const, id: i.id, texto: i.texto }))
+    const ps = items.filter(i => coincide(i.texto, q)).map(i => ({ tipo: 'pantalla' as const, id: i.id, texto: i.texto }))
     const ts = tareas.map(t => ({ tipo: 'tarea' as const, id: t.id, texto: t.nombre, detalle: `${t.empresa_id ? empresaPorId.get(t.empresa_id)?.nombre + ' · ' : ''}${t.mes_nombre}`, color: ambiente(t.empresa_id ? empresaPorId.get(t.empresa_id)?.color : null).color }))
     return [...ts, ...ps].slice(0, 16)
-  }, [q, tareas, items, empresaPorId, rol])
+  }, [q, tareas, items, empresaPorId])
   useEffect(() => setSel(0), [q])
   function elegir(r: Resultado | undefined) { if (!r) return; cerrarYa(); r.tipo === 'pantalla' ? ir(r.id) : ir('hoy', r.id) }
   return (

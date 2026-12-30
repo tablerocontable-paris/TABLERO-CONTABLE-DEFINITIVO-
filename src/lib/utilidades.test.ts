@@ -2,7 +2,7 @@
 // estado que se muestra de una tarea, marca "De <mes>", rutas con # y tema.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cuandoVence, diasEntre, duracion, fechaConAnio, fechaCorta, fechaLarga, hoyISO, saludo } from './fechas'
-import { estadoVisible, mesAnterior } from './ambientes'
+import { estadoVisible, mesAnterior } from './estados'
 import { ir, irBaja } from './ruta'
 import { temaGuardado } from './tema'
 

@@ -1,12 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/auth-js'
-import { supabase, textoError } from './supabase'
+import { MARCA_PEDIR_CLAVE, MOTIVO_SALIDA, supabase, textoError } from './supabase'
 import { armarCubiertos, consultasCubiertosPorCuenta } from './cubiertos'
 import { guardarCache, vaciarCache } from './cache'
 import { hoyISO } from './fechas'
 import type { Empresa, Membresia, Periodo, Persona, Rol } from './tipos'
-import { CrearClave, MARCA_PEDIR_CLAVE, MOTIVO_SALIDA } from '../pantallas/Ingreso'
-import { Bienvenida } from '../pantallas/Bienvenida'
 
 interface Contexto {
   persona: Persona
@@ -35,7 +33,17 @@ type Estado =
   | { tipo: 'error'; texto: string }
   | { tipo: 'lista'; ctx: Omit<Contexto, 'salir' | 'recargarBase' | 'repasarTareas' | 'cambiarArea'> }
 
-export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; children: ReactNode }) {
+/** Pantallas que la sesión muestra antes del tablero. Las pasa App: así lib/ no depende de pantallas/. */
+export interface PantallasDeSesion {
+  /** Sin sesión: pedir el ingreso. */
+  ingreso: ReactNode
+  /** Con sesión pero sin contraseña propia todavía. */
+  crearClave: (p: { nombre: string; listo: () => void; salir: () => void }) => ReactNode
+  /** Primer ingreso (o repaso desde el menú): tareas, tiempos y pesos. */
+  bienvenida: (p: { repaso: boolean; persona: Persona; rol: Rol; areaId: string; areaNombre: string; empresas: Map<string, Empresa>; listo: () => void }) => ReactNode
+}
+
+export function ProveedorSesion({ pantallas, children }: { pantallas: PantallasDeSesion; children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' })
   const [claveLista, setClaveLista] = useState(false)
@@ -101,18 +109,17 @@ export function ProveedorSesion({ ingreso, children }: { ingreso: ReactNode; chi
   const valor = useMemo(() => estado.tipo === 'lista' ? { ...estado.ctx, salir, recargarBase, repasarTareas, cambiarArea } : null, [estado, salir, recargarBase, repasarTareas, cambiarArea])
 
   if (estado.tipo === 'cargando') return <div className="pantalla-carga" aria-busy="true"><span className="carga-punto" /></div>
-  if (estado.tipo === 'sin_sesion') return <>{ingreso}</>
+  if (estado.tipo === 'sin_sesion') return <>{pantallas.ingreso}</>
   if (estado.tipo === 'sin_persona') return <Aviso titulo="Tu correo no está dado de alta"
     texto={`Ingresaste con ${estado.correo}, pero ese correo no figura en el tablero. Pedile a tu jefe que te dé de alta.`} salir={salir} />
   if (estado.tipo === 'error') return <Aviso titulo="No pudimos cargar el tablero" texto={estado.texto} salir={salir} />
   const faltaClave = !claveLista && (session?.user.user_metadata?.tiene_clave !== true || localStorage.getItem(MARCA_PEDIR_CLAVE) === '1')
-  if (faltaClave && valor) return <CrearClave nombre={valor.persona.nombre} listo={() => setClaveLista(true)} salir={salir} />
-  if (valor && repaso)
-    return <Bienvenida repaso persona={valor.persona} rol={valor.rol} areaId={valor.areaId} areaNombre={valor.areaNombre} empresas={valor.empresaPorId}
-      listo={() => setRepaso(false)} />
-  if (valor && !bienvenidaLista && session?.user.user_metadata?.primer_ingreso_listo !== true)
-    return <Bienvenida persona={valor.persona} rol={valor.rol} areaId={valor.areaId} areaNombre={valor.areaNombre} empresas={valor.empresaPorId}
-      listo={() => { localStorage.removeItem('tablero.tutorialVisto'); setBienvenidaLista(true) }} />
+  if (faltaClave && valor) return <>{pantallas.crearClave({ nombre: valor.persona.nombre, listo: () => setClaveLista(true), salir })}</>
+  const datosBienvenida = valor && { persona: valor.persona, rol: valor.rol, areaId: valor.areaId, areaNombre: valor.areaNombre, empresas: valor.empresaPorId }
+  if (datosBienvenida && repaso) return <>{pantallas.bienvenida({ ...datosBienvenida, repaso: true, listo: () => setRepaso(false) })}</>
+  if (datosBienvenida && !bienvenidaLista && session?.user.user_metadata?.primer_ingreso_listo !== true)
+    return <>{pantallas.bienvenida({ ...datosBienvenida, repaso: false,
+      listo: () => { localStorage.removeItem('tablero.tutorialVisto'); setBienvenidaLista(true) } })}</>
   return <Ctx.Provider value={valor}><Inactividad salir={salirPorInactividad} />{children}</Ctx.Provider>
 }
 

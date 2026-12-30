@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { useSesion } from '../lib/sesion'
 import { ir } from '../lib/ruta'
 import { Logo } from '../ui/Logo'
-import { Icono, type NombreIcono } from '../ui/Icono'
+import { Icono } from '../ui/Icono'
 import { Avatar } from '../ui/piezas'
 import { Buscador } from '../ui/Buscador'
 import { Tutorial } from '../ui/Tutorial'
@@ -10,14 +10,13 @@ import { NuevaTarea } from './NuevaTarea'
 import { ENTORNO } from '../config'
 import { useTema, type Tema } from '../lib/tema'
 import { useAtraparFoco } from '../ui/foco'
-import { supabase } from '../lib/supabase'
+import { menuPara, ROL_TEXTO, type ItemNav } from '../lib/navegacion'
+import { useBajasPendientes } from '../lib/datos'
+import { useCerrarAfuera } from '../ui/foco'
 
-export interface ItemNav { id: string; texto: string; icono: NombreIcono; contador?: number; solo?: ('jefe' | 'supervisor' | 'empleado')[]; soloAdmin?: boolean; grupo?: string }
-
-const ROL_TEXTO = { jefe: 'Jefe', supervisor: 'Supervisor', empleado: 'Empleado' } as const
-
-export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmbiente, children, alCrear, aPantalla }: {
-  items: ItemNav[]; activo: string; seccion: string; titulo: string; acciones?: ReactNode
+export function Marco({ contadorHoy, activo, seccion, titulo, acciones, estilo, conAmbiente, children, alCrear, aPantalla }: {
+  /** Número junto a "Hoy" en el menú (tareas abiertas a cargo). */
+  contadorHoy?: number; activo: string; seccion: string; titulo: string; acciones?: ReactNode
   estilo?: CSSProperties; conAmbiente?: boolean; children: ReactNode; alCrear?: () => void
   /** El contenido ocupa justo la pantalla (sin barra de la página): cada parte se desplaza por dentro. */
   aPantalla?: boolean
@@ -31,9 +30,7 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
   }, [])
   const bajasPendientes = useBajasPendientes(rol === 'jefe' || persona.es_admin ? areaId : null)
-  const visibles = items.filter(i => (!i.solo || i.solo.includes(rol)) && (!i.soloAdmin || persona.es_admin))
-    .map(i => i.grupo === 'Jefe' && rol !== 'jefe' ? { ...i, grupo: 'Mes' } : i)
-    .map(i => (i.id === 'bajas' ? { ...i, contador: bajasPendientes } : i))
+  const visibles = menuPara(rol, persona.es_admin, { hoy: contadorHoy, bajas: bajasPendientes })
   const grupos = [...new Set(visibles.map(i => i.grupo ?? ''))]
   const pestañas = ['hoy', rol === 'jefe' ? 'resumen' : 'tablero', 'anotador', 'bandeja'].map(id => visibles.find(i => i.id === id)).filter(Boolean) as ItemNav[]
 
@@ -89,7 +86,7 @@ export function Marco({ items, activo, seccion, titulo, acciones, estilo, conAmb
         </HojaMas>
       )}
       {creando && <NuevaTarea cerrar={() => setCreando(false)} alCrear={(id) => { setCreando(false); alCrear?.(); ir(activo, id) }} />}
-      {buscando && <Buscador items={items} cerrar={() => setBuscando(false)} />}
+      {buscando && <Buscador items={visibles} cerrar={() => setBuscando(false)} />}
       {activo === 'hoy' && <Tutorial />}
     </div>
   )
@@ -163,38 +160,4 @@ function ElegirTema() {
       {op.map(o => <button key={o.t} role="radio" aria-checked={tema === o.t} className={tema === o.t ? 'activo' : ''} onClick={() => setTema(o.t)} title={o.texto}><Icono n={o.icono} t={15} /><span>{o.texto}</span></button>)}
     </div>
   )
-}
-
-/** Bajas con tareas sin repartir (solo jefe). Se guarda un minuto y se vuelve a leer cuando cambia algo de una baja. */
-let memoBajas: { area: string; n: number; cuando: number } | null = null
-export function avisarCambioBajas() { memoBajas = null; dispatchEvent(new Event('tablero:bajas')) }
-function useBajasPendientes(areaId: string | null) {
-  const [n, setN] = useState(() => (memoBajas && memoBajas.area === areaId ? memoBajas.n : 0))
-  useEffect(() => {
-    if (!areaId) { setN(0); return }
-    let vivo = true
-    const leer = () => {
-      if (memoBajas && memoBajas.area === areaId && Date.now() - memoBajas.cuando < 60000) { setN(memoBajas.n); return }
-      supabase.rpc('bajas_del_area', { p_area: areaId }).then(({ data, error }) => {
-        if (error || !vivo) return
-        const cuenta = ((data ?? []) as { pendientes: number }[]).filter(b => b.pendientes > 0).length
-        memoBajas = { area: areaId, n: cuenta, cuando: Date.now() }; setN(cuenta)
-      })
-    }
-    leer(); addEventListener('tablero:bajas', leer)
-    return () => { vivo = false; removeEventListener('tablero:bajas', leer) }
-  }, [areaId])
-  return n
-}
-
-function useCerrarAfuera<T extends HTMLElement>(activo: boolean, cerrar: () => void) {
-  const ref = useRef<T>(null)
-  useEffect(() => {
-    if (!activo) return
-    const f = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) cerrar() }
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrar() }
-    addEventListener('pointerdown', f); addEventListener('keydown', k)
-    return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', k) }
-  }, [activo, cerrar])
-  return ref
 }

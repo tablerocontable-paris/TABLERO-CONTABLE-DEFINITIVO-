@@ -22,3 +22,18 @@ export function Ventana({ titulo, cerrar, children, ancha = false }: { titulo: s
     </div>
   )
 }
+
+/** Ventana que pide un texto (motivo, a quién se espera, comentario) con un mínimo de letras antes de habilitar el botón. */
+export function VentanaTexto({ titulo, etiqueta, ayuda, boton, minimo, cerrar, enviar }: { titulo: string; etiqueta: string; ayuda?: string; boton: string; minimo: number; cerrar: () => void; enviar: (t: string) => void }) {
+  const [v, setV] = useState('')
+  return (
+    <Ventana titulo={titulo} cerrar={cerrar}>
+      <form onSubmit={e => { e.preventDefault(); if (v.trim().length >= minimo) enviar(v.trim()) }} style={{ display: 'grid', gap: 14 }}>
+        <label className="campo"><span className="campo-etiqueta">{etiqueta}</span><textarea autoFocus rows={3} maxLength={1000} value={v} onChange={e => setV(e.target.value)} /></label>
+        {ayuda && <p className="texto-3">{ayuda}</p>}
+        <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button>
+          <button className="btn btn-primario" disabled={v.trim().length < minimo}>{boton}</button></div>
+      </form>
+    </Ventana>
+  )
+}

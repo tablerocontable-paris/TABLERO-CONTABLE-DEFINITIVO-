@@ -1,33 +1,27 @@
-import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Fragment, useMemo, useState, type CSSProperties } from 'react'
 import { useSesion } from '../lib/sesion'
-import { useTareas } from '../lib/datos'
-import { supabase } from '../lib/supabase'
+import { useMiembros, useTareas, type MiembroArea } from '../lib/datos'
 import { ir } from '../lib/ruta'
-import { ambiente, estadoVisible } from '../lib/ambientes'
+import { ambiente } from '../lib/ambientes'
+import { estadoVisible, estaAbierta } from '../lib/estados'
 import { cuandoVence, hoyISO } from '../lib/fechas'
-import type { Rol, Tarea } from '../lib/tipos'
+import type { Tarea } from '../lib/tipos'
 import { Avatar, ChipEstado } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
-import { Marco, type ItemNav } from './Marco'
+import { Marco } from './Marco'
 import { Ficha } from './Ficha'
 import { ordenEs } from '../lib/texto'
+import { ROL_TEXTO as ROL } from '../lib/navegacion'
 
-interface Miembro { persona_id: string; rol: Rol; jefe_directo_id: string | null; personas: { nombre: string; correo: string } | null }
-const ROL = { jefe: 'Jefe', supervisor: 'Supervisor', empleado: 'Empleado' } as const
-const ABIERTAS = ['pendiente', 'en_curso', 'esperando', 'en_revision']
+type Miembro = MiembroArea
 
 /** Mi equipo: qué tiene cada uno y qué falta. Sin porcentajes ni rankings; los puntos de carga los ven jefe y supervisor. */
-export function Equipo({ items, tareaAbierta }: { items: (n: number) => ItemNav[]; tareaAbierta: string | null }) {
-  const { areaId, areaNombre, rol, empresaPorId, persona } = useSesion()
+export function Equipo({ tareaAbierta }: { tareaAbierta: string | null }) {
+  const { areaNombre, rol, empresaPorId, persona } = useSesion()
   const { tareas, cronometro, recargar } = useTareas({ soloMias: false })
-  const [miembros, setMiembros] = useState<Miembro[]>([])
+  const miembros = useMiembros()
   const [abierto, setAbierto] = useState<string | null>(null)
   const hoy = hoyISO()
-
-  useEffect(() => {
-    supabase.from('membresias').select('persona_id, rol, jefe_directo_id, personas!membresias_persona_id_fkey(nombre, correo)').eq('area_id', areaId).is('hasta', null)
-      .then(({ data }) => setMiembros(((data ?? []) as unknown as Miembro[]).sort((a, b) => ordenEs(a.personas?.nombre ?? '', b.personas?.nombre ?? ''))))
-  }, [areaId])
 
   const porPersona = useMemo(() => {
     const m = new Map<string, Tarea[]>(); for (const t of tareas ?? []) { const l = m.get(t.responsable_id) ?? []; l.push(t); m.set(t.responsable_id, l) } return m
@@ -48,7 +42,7 @@ export function Equipo({ items, tareaAbierta }: { items: (n: number) => ItemNav[
 
   const cuentas = (id: string) => {
     const ts = porPersona.get(id) ?? []
-    const ab = ts.filter(t => ABIERTAS.includes(t.estado))
+    const ab = ts.filter(estaAbierta)
     return { ts, ab, venc: ab.filter(t => estadoVisible(t, hoy) === 'vencida').length, puntos: ab.reduce((s, t) => s + t.peso, 0) }
   }
   const rama = (id: string): string[] => (hijos.get(id) ?? []).flatMap(h => [h.persona_id, ...rama(h.persona_id)])
@@ -101,7 +95,7 @@ export function Equipo({ items, tareaAbierta }: { items: (n: number) => ItemNav[
   }
 
   return (
-    <Marco items={items(0)} activo="equipo" seccion={areaNombre} titulo="Mi equipo" alCrear={recargar}>
+    <Marco activo="equipo" seccion={areaNombre} titulo="Mi equipo" alCrear={recargar}>
       {rol === 'empleado' ? <div className="lista"><div className="vacio">Esta pantalla es para quien tiene gente a cargo.</div></div> : (
         <div className="lista cascada organigrama">
           <div className="fila fila-equipo encabezado-tabla" aria-hidden="true">
