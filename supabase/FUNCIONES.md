@@ -2,7 +2,7 @@
 
 Generado por `node scripts/indice_funciones.mjs` a partir de `supabase/migrations`. No se edita a mano: GitHub verifica que esté al día.
 
-Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (142 objetos; 45 se definieron más de una vez).
+Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (149 objetos; 45 se definieron más de una vez).
 
 ## Funciones
 
@@ -42,6 +42,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.habil_anterior` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
 | `privado.habil_siguiente` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
 | `privado.hoy` | `20261226191037_quien_ve_que` | 1 |
+| `privado.importe` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `privado.jefe_del_acceso` | `20261226191037_quien_ve_que` | 1 |
 | `privado.la_cubro_hoy` | `20261226191037_quien_ve_que` | 1 |
 | `privado.limitar_frecuencia` | `20261229182628_seguridad_ingreso_y_limites` | 1 |
@@ -86,19 +87,22 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.tarea_para_cambiar` | `20261226191202_reglas_de_trabajo` | 1 |
 | `privado.tareas_consistencia` | `20261226191202_reglas_de_trabajo` | 1 |
 | `privado.tareas_de_ausencia` | `20261229210752_calendario_y_avisos` | 1 |
+| `privado.tareas_relaciones` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `privado.terminacion_cuit` | `20261229180633_vencimientos_oficiales` | 1 |
 | `privado.texto` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.titulo_alerta` | `20261229205806_monitoreo_y_alertas` | 1 |
+| `privado.turno_por_persona` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `privado.validar_ausencia` | `20261230142722_logica_de_negocio` | 3 (antes: primera_ronda_correcciones, validaciones_y_api) |
 | `privado.validar_cierre_empresa` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.validar_correo` | `20261226191202_reglas_de_trabajo` | 1 |
 | `privado.validar_dependencia` | `20261230161157_roles_y_aislamiento` | 1 |
-| `privado.validar_jefe_directo` | `20261229171850_auditoria_backend` | 2 (antes: ajustes_de_seguridad) |
+| `privado.validar_jefe_directo` | `20261230185828_integridad_y_concurrencia` | 3 (antes: ajustes_de_seguridad, auditoria_backend) |
 | `privado.validar_largos` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.validar_nombre_catalogo` | `20261229180247_catalogo_sin_tildes` | 1 |
 | `privado.validar_nota` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.validar_pedido` | `20261230161157_roles_y_aislamiento` | 2 (antes: validaciones_y_api) |
 | `privado.validar_programacion` | `20261229180038_validaciones_y_api` | 2 (antes: auditoria_backend) |
+| `privado.validar_programacion_unica` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `privado.validar_titular` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.validar_traspaso` | `20261230142722_logica_de_negocio` | 3 (antes: auditoria_backend, validaciones_y_api) |
 | `privado.validar_ubicacion` | `20261229180038_validaciones_y_api` | 1 |
@@ -117,6 +121,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.copia_de_respaldo` | `20261229205806_monitoreo_y_alertas` | 2 (antes: copia_de_respaldo) |
 | `public.corregir_hallazgo` | `20261228035430_ajustes_de_seguridad` | 2 (antes: reglas_de_trabajo) |
 | `public.correos_por_enviar` | `20261229210752_calendario_y_avisos` | 2 (antes: baja_y_reparto) |
+| `public.crear_acceso` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `public.crear_tarea` | `20261230151847_peso_propuesto` | 5 (antes: primera_ronda_correcciones, auditoria_backend, validaciones_y_api, catalogo_sin_tildes) |
 | `public.crear_tarea_anexa` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
 | `public.crear_tarea_suelta` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, auditoria_backend) |
@@ -125,11 +130,13 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.detener_cronometro` | `20261226191202_reglas_de_trabajo` | 1 |
 | `public.estado_sistema` | `20261229205806_monitoreo_y_alertas` | 1 |
 | `public.fijar_peso` | `20261230161157_roles_y_aislamiento` | 4 (antes: primera_ronda_correcciones, auditoria_backend, peso_propuesto) |
+| `public.fijar_pesos` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `public.generar_avisos_calendario` | `20261229210752_calendario_y_avisos` | 1 |
 | `public.generar_periodo` | `20261229180038_validaciones_y_api` | 4 (antes: apertura_y_cierre_de_mes, primera_ronda_correcciones, auditoria_backend) |
 | `public.guardar_checklist` | `20261230161157_roles_y_aislamiento` | 4 (antes: checklist_a_tareas_abiertas, auditoria_backend, validaciones_y_api) |
-| `public.guardar_conciliacion` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, ajustes_de_seguridad) |
-| `public.iniciar_cronometro` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
+| `public.guardar_conciliacion` | `20261230185828_integridad_y_concurrencia` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, validaciones_y_api) |
+| `public.guardar_tarea_tipo` | `20261230185828_integridad_y_concurrencia` | 1 |
+| `public.iniciar_cronometro` | `20261230185828_integridad_y_concurrencia` | 3 (antes: reglas_de_trabajo, validaciones_y_api) |
 | `public.iniciar_tarea` | `20261226191202_reglas_de_trabajo` | 1 |
 | `public.marcar_correo_enviado` | `20261229180257_baja_y_reparto` | 1 |
 | `public.marcar_paso` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |

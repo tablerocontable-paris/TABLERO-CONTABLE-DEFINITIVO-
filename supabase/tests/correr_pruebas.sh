@@ -18,3 +18,8 @@ for f in tests/[0-9][0-9]_*.sql; do
   echo "Pruebas: $f"
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
 done
+# Pruebas con dos conexiones a la vez (dejan datos: van al final). Un archivo nuevo entra solo.
+for f in tests/[0-9][0-9]_*.sh; do
+  echo "Pruebas: $f"
+  bash "$f"
+done

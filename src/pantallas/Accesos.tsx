@@ -70,12 +70,10 @@ function NuevoAcceso({ miembros, cerrar, listo }: { miembros: { id: string; nomb
     e.preventDefault()
     if (!sitio.trim()) { setError('Poné el nombre del sitio.'); return }
     if (dir && !/^https:\/\//.test(dir.trim())) { setError('La dirección tiene que empezar con https://'); return }
-    const { data, error } = await supabase.from('accesos').insert({ area_id: areaId, sitio: sitio.trim(), direccion: dir.trim() || null, usuario: usuario.trim() || null, empresa_id: emp || null }).select('id').single()
+    // Acceso y titulares juntos: si algo falla no queda un acceso sin titulares.
+    const { error } = await supabase.rpc('crear_acceso', { p_area: areaId, p_sitio: sitio.trim(), p_direccion: dir.trim() || null,
+      p_usuario: usuario.trim() || null, p_empresa: emp || null, p_titulares: tit })
     if (error) { setError(textoError(error)); return }
-    if (tit.length) {
-      const { error: e2 } = await supabase.from('accesos_titulares').insert(tit.map(p => ({ acceso_id: data.id, persona_id: p })))
-      if (e2) { setError(`El acceso quedó cargado, pero no los titulares: ${textoError(e2)}`); return }
-    }
     listo()
   }
   return (

@@ -53,5 +53,5 @@ export interface Paso {
   pide_respaldo: boolean; hecho: boolean; hecho_el: string | null; ruta_respaldo: string | null
 }
 export interface Comentario { id: string; tarea_id: string; autor_id: string; texto: string; creado_el: string; personas: { nombre: string } | null }
-export interface Conciliacion { tarea_id: string; saldo_libros: number | null; saldo_otra_fuente: number | null; diferencia: number; explicacion: string | null }
+export interface Conciliacion { tarea_id: string; saldo_libros: number | null; saldo_otra_fuente: number | null; diferencia: number; explicacion: string | null; actualizada_el?: string }
 export interface Tiempo { id: string; tarea_id: string; persona_id: string; inicio: string; fin: string | null }

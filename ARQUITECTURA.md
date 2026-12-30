@@ -46,3 +46,16 @@ Regla: **una capa de abajo nunca importa a una de arriba** (lib no conoce ui ni 
 - **Más personas y tareas:** cada persona lee solo su área; las tareas se leen en páginas de 1000 ordenadas por id y el tablero dibuja 60 tarjetas por columna. La seguridad por fila de la base limita lo que cada uno puede leer.
 - **Más áreas:** el modelo ya las tiene (áreas, membresías, selector de área en el lateral). Una área nueva se da de alta en la base; la página no cambia.
 - **Más pantallas:** se bajan aparte (`lazy`), así la primera carga no crece.
+
+## Integridad de datos y dos personas a la vez
+
+Lo que tiene que ser único o no superponerse lo frena **la base**, no la pantalla (revisión del 30/12/2026, punto 5):
+
+- **Nada repetido:** empresas, sucursales, unidades, áreas, marcas, obligaciones y definiciones del catálogo no se repiten aunque cambien mayúsculas, tildes o espacios (índices sobre `privado.clave_nombre`). Una misma tarea programada dos veces igual (persona, empresa, referencia, regla, día y meses) tampoco.
+- **Nada que se pise:** ausencias, traspasos y roles de una persona en el área tienen una restricción de exclusión por fechas, además del control con el aviso claro.
+- **Relaciones dentro del área:** una tarea no puede quedar atada a una definición, una tarea de origen o una programación de otra área (`privado.tareas_relaciones`).
+- **Turnos:** los controles que leen antes de grabar toman un turno (`pg_advisory_xact_lock`) para que dos cargas a la vez no pasen las dos: por persona en ausencias, traspasos y roles (`privado.turno_por_persona`), por área en los cambios de jefe directo, por persona en el cronómetro y por definición en las programaciones. Las acciones sobre una tarea ya bloquean la fila (`privado.tarea_para_cambiar`).
+- **Todo o nada:** lo que se guarda en dos partes es una sola función de la base (definición del catálogo + checklist: `guardar_tarea_tipo`; acceso + titulares: `crear_acceso`; pesos del primer ingreso: `fijar_pesos`). Si una parte falla, no queda nada a medias. Regla para lo nuevo: si una pantalla necesita dos escrituras seguidas, va una función.
+- **No pisar a otro:** la conciliación y la definición del catálogo mandan lo que tenían al abrir (`p_leida_el`, `p_version`); si otra persona guardó en el medio, la base no pisa y avisa (error con `hint = 'conflicto'`, `esConflicto` en `lib/supabase.ts`).
+- **Pantalla al día:** después de cualquier cambio en la base se vacía lo guardado en memoria (`cambiaDatos` en `lib/supabase.ts`), así otra pantalla no muestra datos viejos. Los choques que frena la base se explican sin texto técnico (`textoError`).
+- **Pruebas:** `supabase/tests/16_pruebas_integridad.sql` y `16_carreras.sh`, que abre dos conexiones de verdad y carga lo mismo a la vez.

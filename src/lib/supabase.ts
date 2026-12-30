@@ -2,6 +2,7 @@ import { AuthClient } from '@supabase/auth-js'
 import { PostgrestClient } from '@supabase/postgrest-js'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../config'
 import { anotarFalla } from './registro'
+import { vaciarCache } from './cache'
 
 /** Motivo por el que se cerró la sesión sola (lo muestra el ingreso una vez). */
 export const MOTIVO_SALIDA = 'tablero.motivoSalida'
@@ -29,6 +30,18 @@ function anotarRespuesta(url: string, metodo: string, status: number) {
   else anotarFalla('servidor', `${metodo} ${ruta} respondió ${status}`)
 }
 
+/** Funciones de la base que solo leen (van por POST, pero no cambian nada). */
+const SOLO_LEEN = new Set(['avance_del_mes', 'bajas_del_area', 'calendario', 'correos_por_enviar', 'estado_sistema', 'panel_baja',
+  'registrar_error', 'revision_de_accesos', 'tareas_de_ausencia', 'version_base'])
+/** ¿Este pedido cambió algo en la base? Entonces lo guardado en memoria de cualquier pantalla puede estar viejo
+ *  (por ejemplo, terminar una tarea en Hoy y pasar al Tablero): se vacía y cada pantalla vuelve a leer al abrirse.
+ *  Una función nueva que solo lee y no está en la lista solo hace que se vuelva a leer de más, nunca de menos. */
+export function cambiaDatos(url: string, metodo: string): boolean {
+  if (metodo === 'GET' || metodo === 'HEAD') return false
+  const rpc = url.match(/\/rest\/v1\/rpc\/([a-z_0-9]+)/)
+  return !rpc || !SOLO_LEEN.has(rpc[1]!)
+}
+
 /** Cómo habla la pantalla con la base:
  *  - Lecturas (GET): si se corta la red, reintenta una vez antes de mostrar el error.
  *  - Acceso vencido (401) en datos o funciones: renueva el acceso y repite una vez (con 401 la base no hizo nada,
@@ -45,6 +58,7 @@ export async function fetchTablero(entrada: RequestInfo | URL, init?: RequestIni
     r = await fetch(entrada, init)
   }
   if (esDatos && (r.status >= 500 || r.status === 404) && !url.includes('/rpc/registrar_error')) anotarRespuesta(url, metodo, r.status)
+  if (esDatos && r.ok && cambiaDatos(url, metodo)) vaciarCache()
   if (r.status !== 401 || !esDatos) return r
   const token = await renovar()
   if (!token) {
@@ -89,6 +103,11 @@ export const supabase = {
   rpc: rest.rpc.bind(rest) as PostgrestClient['rpc'],
 }
 
+/** ¿La base no guardó porque otra persona guardó lo mismo mientras la pantalla estaba abierta? */
+export function esConflicto(e: unknown): boolean {
+  return !!e && typeof e === 'object' && (e as { hint?: string }).hint === 'conflicto'
+}
+
 /** Convierte el error de la base en un texto para mostrar. Las funciones de la base ya hablan en castellano. */
 export function textoError(e: unknown): string {
   if (!e) return 'Algo salió mal.'
@@ -97,5 +116,9 @@ export function textoError(e: unknown): string {
   if (m && /Failed to fetch|NetworkError|Load failed/i.test(m)) return 'No hay conexión. Probá de nuevo en un momento.'
   if (m && /JWT expired|PGRST30[13]/i.test(m)) return 'Tu sesión venció. Volvé a ingresar.'
   if (m && /^permission denied|row-level security/i.test(m)) return 'No tenés permiso para hacer esto.'
+  // Choques que frena la base cuando dos personas cargan lo mismo a la vez (los controles de siempre ya avisan con su texto).
+  if (m && /^duplicate key value/i.test(m)) return 'Eso ya está cargado: puede que otra persona lo haya cargado recién. Actualizá la pantalla para verlo.'
+  if (m && /exclusion constraint/i.test(m)) return 'Se superpone con algo que ya está cargado en esas fechas: puede que otra persona lo haya cargado recién. Actualizá la pantalla para verlo.'
+  if (m && /deadlock detected|could not serialize|could not obtain lock/i.test(m)) return 'Otra persona estaba cambiando lo mismo en ese momento. Probá de nuevo.'
   return m || 'Algo salió mal.'
 }

@@ -13,7 +13,7 @@ const casos = (t: TT) => { const n = t.programaciones.filter(c => c.activa).leng
 const propuestos = (t: TT) => t.programaciones.filter(c => c.activa && c.peso_propuesto).length
 
 interface Caso { id: string; empresa_id: string | null; referencia: string | null; peso: number | null; minutos_estandar: number | null; activa: boolean; peso_propuesto: number | null }
-interface TT { id: string; nombre: string; tipo: string; instructivo: string | null; peso: number; minutos_estandar: number | null; doble_firma: boolean; permite_en_cero: boolean; ruta_papel: string | null; tareas_tipo_pasos: { id: string; orden: number; texto: string }[]; programaciones: Caso[] }
+interface TT { id: string; nombre: string; tipo: string; instructivo: string | null; peso: number; version: number; minutos_estandar: number | null; doble_firma: boolean; permite_en_cero: boolean; ruta_papel: string | null; tareas_tipo_pasos: { id: string; orden: number; texto: string }[]; programaciones: Caso[] }
 
 /** Catálogo e instructivos: la definición única de cada tarea (nombre, checklist, peso, "¿Cómo se hace?"). La editan jefe y supervisor. */
 export function Catalogo() {
@@ -24,7 +24,7 @@ export function Catalogo() {
   const [abierto, setAbierto] = useState<string | null>(null)
   const edita = rol !== 'empleado'
   const cargar = useCallback(async () => {
-    const { data, error } = await supabase.from('tareas_tipo').select('id, nombre, tipo, instructivo, peso, minutos_estandar, doble_firma, permite_en_cero, ruta_papel, tareas_tipo_pasos(id, orden, texto), programaciones(id, empresa_id, referencia, peso, minutos_estandar, activa, peso_propuesto)').eq('area_id', areaId).eq('activa', true).order('nombre')
+    const { data, error } = await supabase.from('tareas_tipo').select('id, nombre, tipo, instructivo, peso, version, minutos_estandar, doble_firma, permite_en_cero, ruta_papel, tareas_tipo_pasos(id, orden, texto), programaciones(id, empresa_id, referencia, peso, minutos_estandar, activa, peso_propuesto)').eq('area_id', areaId).eq('activa', true).order('nombre')
     if (error) avisar(textoError(error), 'error'); else setLista((data ?? []) as TT[])
   }, [areaId, avisar])
   useEffect(() => { cargar() }, [cargar])
@@ -58,11 +58,12 @@ function Editor({ t, edita, alGuardar }: { t: TT; edita: boolean; alGuardar: () 
   const [enviando, enviar] = useEnvio()
   const [pasos, setPasos] = useState([...t.tareas_tipo_pasos].sort((a, b) => a.orden - b.orden).map(p => p.texto))
   async function guardar() {
-    const { error } = await supabase.from('tareas_tipo').update({ instructivo: instr.trim() || null, peso, minutos_estandar: Number(min) > 0 ? Number(min) : null, ruta_papel: ruta.trim() || null, permite_en_cero: cero, doble_firma: doble }).eq('id', t.id)
+    // Definición y checklist juntos (si algo falla no queda nada a medias). El checklist se agrega a las tareas abiertas
+    // que todavía no tienen. Con la versión que se abrió: si otra persona guardó en el medio, la base avisa y no pisa.
+    const { data: n, error } = await supabase.rpc('guardar_tarea_tipo', { p_tarea_tipo: t.id, p_instructivo: instr.trim() || null, p_peso: peso,
+      p_minutos: Number(min) > 0 ? Number(min) : null, p_ruta: ruta.trim() || null, p_permite_en_cero: cero, p_doble_firma: doble,
+      p_pasos: pasos.map(p => p.trim()).filter(Boolean), p_version: t.version })
     if (error) { avisar(textoError(error), 'error'); return }
-    // El checklist queda en la definición y se agrega a las tareas abiertas que todavía no tienen.
-    const { data: n, error: e2 } = await supabase.rpc('guardar_checklist', { p_tarea_tipo: t.id, p_pasos: pasos.map(p => p.trim()).filter(Boolean) })
-    if (e2) { avisar(textoError(e2), 'error'); return }
     avisar(n ? `Definición guardada. El checklist se agregó a ${n} ${n === 1 ? 'tarea abierta que no tenía' : 'tareas abiertas que no tenían'}.` : 'Definición guardada. Vale para las tareas que se abran desde ahora.'); alGuardar()
   }
   return (
