@@ -4,7 +4,7 @@ import { test, expect } from '../fixture'
 import { correoDe, entrar } from '../ayudas'
 import type { Page } from '@playwright/test'
 
-const PANTALLAS = ['hoy', 'tablero', 'bandeja', 'pedidos', 'anotador', 'equipo', 'mapa', 'calendario', 'ausencias', 'resumen', 'carga', 'bajas', 'cierre', 'catalogo', 'accesos', 'mejoras', 'admin', 'estado']
+const PANTALLAS = ['hoy', 'tablero', 'bandeja', 'pedidos', 'anotador', 'equipo', 'mapa', 'calendario', 'ausencias', 'resumen', 'carga', 'bajas', 'cierre', 'catalogo', 'accesos', 'mejoras', 'admin', 'historial', 'estado']
 
 async function problemasDeDiseno(page: Page): Promise<string[]> {
   return page.evaluate(() => {

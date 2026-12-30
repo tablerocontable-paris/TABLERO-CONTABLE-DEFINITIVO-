@@ -25,7 +25,7 @@ export function Resumen() {
   if (rol !== 'jefe') return <Marco activo="resumen" seccion={areaNombre} titulo="Resumen"><div className="lista"><div className="vacio">El resumen es para el jefe del área.</div></div></Marco>
   const tot = delMes.length, hechas = delMes.filter(t => t.estado === 'terminada').length
   return (
-    <Marco activo="resumen" seccion={areaNombre} titulo="Resumen para tu jefe"
+    <Marco activo="resumen" seccion={areaNombre} titulo="Resumen del área"
       acciones={<button className="btn btn-secundario" onClick={() => ir('carga')}>Ver carga de trabajo</button>}>
       <div className="resumen-dia entra-marcado">
         <div className="dato"><strong>{hechas}<span className="texto-3"> / {tot}</span></strong><span>Tareas terminadas del mes</span></div>

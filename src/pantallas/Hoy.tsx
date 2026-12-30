@@ -15,7 +15,7 @@ import { Ficha } from './Ficha'
 import { ordenEs } from '../lib/texto'
 
 export function Hoy({ tareaAbierta }: { tareaAbierta: string | null }) {
-  const { persona, empresas, empresaPorId, periodos, areaNombre } = useSesion()
+  const { persona, empresas, empresaPorId, periodos, areaNombre, rol } = useSesion()
   const { tareas, avance, cronometro, error, recargar } = useTareas({ soloMias: true })
   const miembros = useMiembros()
   // Tareas que cubro por una ausencia o un traspaso: se marcan con el nombre de quien las tiene a cargo.
@@ -70,13 +70,13 @@ export function Hoy({ tareaAbierta }: { tareaAbierta: string | null }) {
 
       {cronometro && <Cronometro inicio={cronometro.inicio} nombre={cronometro.tarea_nombre} tareaId={cronometro.tarea_id} alDetener={recargar} />}
 
-      <CuentaCierre cierres={cierres} hoy={hoy} />
+      <CuentaCierre cierres={cierres} hoy={hoy} esJefe={rol === 'jefe'} />
 
       <FiltroEmpresas empresas={empresas} activa={filtro} elegir={setFiltro} conteo={conteoEmpresa} total={abiertas.length} />
 
       {error ? <div className="aviso-linea"><Icono n="alerta" />{textoError(error)}<button className="btn btn-secundario btn-chico" onClick={recargar}>Reintentar</button></div>
         : tareas === null ? <Esqueleto />
-        : tareas.length === 0 ? <div className="lista"><div className="vacio"><strong>No tenés tareas en el mes abierto.</strong><span>Cuando tu jefe te asigne tareas, aparecen acá.</span></div></div>
+        : tareas.length === 0 ? <div className="lista"><div className="vacio"><strong>No tenés tareas en el mes abierto.</strong><span>{rol === 'jefe' ? 'Las tareas de tu equipo están en el Tablero, con "Todo el área".' : 'Cuando tu jefe te asigne tareas, aparecen acá.'}</span></div></div>
         : (
           <div className="cascada" style={{ display: 'grid', gap: 20 }} key={filtro ?? 'todas'}>
             {grupos.map((g, gi) => g.tareas.length > 0 && (
@@ -174,11 +174,11 @@ function Cronometro({ inicio, nombre, tareaId, alDetener }: { inicio: string; no
   )
 }
 
-function CuentaCierre({ cierres, hoy }: { cierres: CierreEmpresa[]; hoy: string }) {
+function CuentaCierre({ cierres, hoy, esJefe }: { cierres: CierreEmpresa[]; hoy: string; esJefe: boolean }) {
   const { empresaPorId } = useSesion()
   const conFecha = cierres.filter(c => c.fecha_estimada && !c.fecha_real)
   if (conFecha.length === 0) return (
-    <div className="aviso-linea"><Icono n="cierre" />Las fechas de cierre del mes todavía no están cargadas. Cuando tu jefe las ponga, acá ves cuánto falta para cada empresa.</div>
+    <div className="aviso-linea"><Icono n="cierre" />Las fechas de cierre del mes todavía no están cargadas. {esJefe ? 'Ponelas en Cierre y acá vas a ver cuánto falta para cada empresa.' : 'Cuando tu jefe las ponga, acá ves cuánto falta para cada empresa.'}</div>
   )
   return (
     <div className="cuenta-cierre">

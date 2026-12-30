@@ -625,6 +625,8 @@ body { transition: background-color .25s ease; background: var(--fondo); }
 .editor-pasos > .btn { justify-self: start; }
 .lista-casos { display: grid; gap: 2px; border: 1px solid var(--borde); border-radius: var(--radio-chico); background: var(--blanco); padding: 4px; }
 .caso { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; }
+.caso-bloque { display: grid; gap: 4px; }
+.editar-caso { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; padding: 10px 8px 12px; border-top: 1px dashed var(--borde); }
 .caso:hover { background: var(--hover); }
 
 /* Tablero: barra de filtros, columnas más anchas, plegar, ordenar y arrastrar */
@@ -700,7 +702,8 @@ body.arrastrando-tarjeta, body.arrastrando-tarjeta * { cursor: grabbing !importa
 .kanban-columna.plegada .columna-acciones { opacity: 1; }
 .tarjeta-tarea { padding: 10px 10px 9px 14px; gap: 5px; }
 .tarjeta-tarea strong { font-size: 13px; overflow-wrap: anywhere; }
-.tt-arriba .etiqueta-empresa { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tt-arriba .etiqueta-empresa { min-width: 0; overflow: hidden; }
+.etiqueta-empresa .nombre-empresa { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* Menú de la persona: más ancho que el lateral para que entren Claro, Oscuro y Sistema. */
 .menu-persona .menu-flotante { right: auto; width: 272px; }
