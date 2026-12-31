@@ -140,8 +140,16 @@ begin
     values (tt_sl, emp, p_e, 'dia_fijo', 14) returning id into pr_sl;
   perform pg_temp.ok((select regla from public.programaciones where id = pr_sl) = 'vencimiento', '5. DDJJ IIBB atada a Ingresos Brutos San Luis');
   t := privado.crear_tarea_de_programacion(pr_sl, per_ene);
-  perform pg_temp.ok((select vence_el from public.tareas where id = t) = '2027-01-14',
-                     '5. enero (anticipo 11/2026 sin fecha oficial cargada): usa el día 14 de respaldo');
+  perform pg_temp.ok((select vence_el from public.tareas where id = t) = '2027-01-14'
+                     and (select fuente from public.tareas_origen_vencimiento where tarea_id = t) like '%VIII-0254-2025%anticipo 11%',
+                     '5. enero: anticipo 11/2026, grupo 7/8/9 de la ley impositiva 2026 de San Luis: 14/01 (fecha oficial)');
+  -- Sin la fecha oficial (se borra dentro de esta prueba), una tarea usa su día de respaldo
+  delete from public.calendario_fiscal where organismo = 'DPIP San Luis' and periodo = '2026-11-01';
+  insert into public.programaciones (tarea_tipo_id, empresa_id, responsable_id, regla, dia, referencia)
+    values (tt_sl, emp, p_e, 'dia_fijo', 12, 'respaldo') returning id into pr_sl;
+  t := privado.crear_tarea_de_programacion(pr_sl, per_ene);
+  perform pg_temp.ok((select vence_el from public.tareas where id = t) = '2027-01-12',
+                     '5. sin fecha oficial cargada: usa su día de respaldo (12/01)');
   t := privado.crear_tarea_de_programacion(pr_sl, per_mar);
   perform pg_temp.ok((select vence_el from public.tareas where id = t) = '2027-03-18',
                      '5. marzo: anticipo 1 de 2027, grupo 7/8/9 de la ley de San Luis: 18/03');

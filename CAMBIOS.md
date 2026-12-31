@@ -8,6 +8,10 @@ Cada línea es un cambio unido a `main` (con su número de PR en GitHub, donde e
 - **Quién hizo cada cosa dentro del tablero** (tareas, cierres, personas) no va acá: está en la pantalla **Historial de cambios**.
 - Las razones de fondo de cada decisión están en [docs/DECISIONES.md](docs/DECISIONES.md).
 
+## 31/12/2026
+
+- Vencimientos de IIBB San Luis de los anticipos 11 y 12 de 2026 (#34) (vencen en enero y febrero de 2027), de la Ley Impositiva 2026 de San Luis, art. 27; las DDJJ de enero ya no nacen sin fecha. Migración `20261231141820_iibb_san_luis_anticipos_11_12`.
+
 ## 30/12/2026
 
 - Prueba completa de punta a punta (#33): desde la ficha, el jefe o el supervisor marca urgente, reasigna, anula y reabre una tarea anulada; una tarea de un mes cerrado se encuentra con el buscador y se corrige con una tarea anexa; en el catálogo el jefe ve a quién le toca cada caso y cómo vence, y lo cambia o lo quita. Textos corregidos para el jefe (reabrir, Hoy, Resumen, Cierre) y un aviso de "reabierta" que salía aunque la base lo rechazara. Sin migración.
