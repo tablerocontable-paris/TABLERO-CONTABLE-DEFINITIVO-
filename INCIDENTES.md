@@ -82,6 +82,7 @@ Pedir ayuda técnica con: qué pasa, desde qué hora, a quiénes, capturas, y lo
 - Escribir en el aviso de GitHub (o en una nota): qué pasó, la causa, cuánto duró y qué se hizo. Cerrar el aviso.
 - Avisar al equipo que volvió y cargar lo que se anotó en papel.
 - Si fue algo que se puede evitar, cargarlo en **Mejoras** del tablero para que no vuelva a pasar.
+- Si duró más de 15 minutos, tocó datos o gastó más de la mitad del presupuesto de errores del mes: escribir el **análisis sin culpables** ([docs/ANALISIS_DE_CAIDAS.md](docs/ANALISIS_DE_CAIDAS.md)) con la plantilla de GitHub "Análisis de una caída".
 
 ## Dónde está cada cosa
 

@@ -13,6 +13,8 @@ import type { Tarea } from '../lib/tipos'
 import { ChipEstado, EtiquetaEmpresa, FiltroEmpresas, InsigniaMesAnterior, Progreso, Avatar } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
 import { useCerrarAfuera } from '../ui/foco'
+import { useInterruptor } from '../lib/interruptores'
+import { crearXlsx, descargar, type Columna as ColumnaXlsx } from '../lib/excel'
 import { Ventana, VentanaTexto } from '../ui/Ventana'
 import { Marco } from './Marco'
 import { Ficha } from './Ficha'
@@ -54,7 +56,14 @@ function spring(): { easing: string; duration: number } {
 }
 
 export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
-  const { persona, rol, empresas, empresaPorId, areaNombre } = useSesion()
+  const { persona, rol, empresas, empresaPorId, areaNombre, periodos } = useSesion()
+  const puedeElegir = useInterruptor('seleccion_multiple')
+  const puedeBajar = useInterruptor('descargar_excel')
+  // Elegir varias tarjetas y cambiarlas juntas (como Linear y GitHub): todo o nada, en una sola función de la base.
+  const [eligiendo, setEligiendo] = useState(false)
+  const [elegidas, setElegidas] = useState<Set<string>>(new Set())
+  const alternar = useCallback((id: string) => { setEligiendo(true); setElegidas(e => { const n = new Set(e); if (n.has(id)) n.delete(id); else n.add(id); return n }) }, [])
+  const dejarDeElegir = useCallback(() => { setEligiendo(false); setElegidas(new Set()) }, [])
   const { avisar, festejar } = useAvisos()
   const veEquipo = rol !== 'empleado'
   const [todo, setTodo] = useState(veEquipo)
@@ -192,6 +201,30 @@ export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
     }
   }
 
+  const [enLote, setEnLote] = useState(false)
+  async function lote(accion: 'urgente' | 'no_urgente' | 'iniciar' | 'pendiente' | 'reasignar', valor?: string) {
+    if (enLote || elegidas.size === 0) return
+    setEnLote(true); capturar()
+    const { data, error } = await supabase.rpc('cambiar_en_lote', { p_tareas: [...elegidas], p_accion: accion, p_valor: valor ?? null })
+    setEnLote(false)
+    if (error) { avisar(textoError(error), 'error'); return }
+    avisar(`${data} ${data === 1 ? 'tarea cambiada' : 'tareas cambiadas'}.`)
+    dejarDeElegir(); await recargar()
+  }
+  async function exportar(soloElegidas: boolean) {
+    const { data, error } = await supabase.rpc('exportar_tareas', { p_periodos: periodos.map(p => p.id), p_tareas: soloElegidas ? [...elegidas] : (visibles.length < (tareas?.length ?? 0) ? visibles.map(t => t.id) : null) })
+    if (error) { avisar(textoError(error), 'error'); return }
+    const filas = (data ?? []) as { mes: string; empresa: string | null; tarea: string; responsable: string | null; estado: string; vence: string | null; terminada: string | null; pasos_hechos: number; pasos_total: number; minutos: number; peso: number; urgente: boolean; origen: string }[]
+    const cols: ColumnaXlsx[] = [{ titulo: 'Mes', ancho: 14 }, { titulo: 'Empresa', ancho: 22 }, { titulo: 'Tarea', ancho: 48 }, { titulo: 'Responsable', ancho: 24 },
+      { titulo: 'Estado', ancho: 14 }, { titulo: 'Vence', tipo: 'fecha', ancho: 12 }, { titulo: 'Terminada', tipo: 'fecha', ancho: 12 }, { titulo: 'Pasos hechos', ancho: 12 },
+      { titulo: 'Pasos totales', ancho: 12 }, { titulo: 'Minutos', ancho: 10 }, { titulo: 'Peso', ancho: 8 }, { titulo: 'Urgente', ancho: 10 }, { titulo: 'Origen', ancho: 12 }]
+    const estado = (e: string) => COLUMNAS.find(c => c.estado === e)?.titulo.replace(/s$/, '') ?? e
+    descargar(crearXlsx('Tablero', cols, filas.map(f => [f.mes, f.empresa, f.tarea, f.responsable, estado(f.estado), f.vence, f.terminada,
+      f.pasos_hechos, f.pasos_total, f.minutos, f.peso, f.urgente, f.origen]
+    )), `Tablero ${areaNombre} ${hoy}.xlsx`)
+    avisar(`Se bajaron ${filas.length} tareas a Excel.`)
+  }
+
   const cambiarPrefs = (p: Prefs | ((x: Prefs) => Prefs)) => { capturar(); setPrefs(p) }
   const cambiarFiltros = (n: Filtros) => { capturar(); setF(n) }
 
@@ -218,6 +251,9 @@ export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
         </select>
         <button className={`filtro ${f.urgentes ? 'activo' : ''}`} onClick={() => cambiarFiltros({ ...f, urgentes: !f.urgentes })} aria-pressed={f.urgentes}>Urgentes</button>
         {hayFiltros && <button className="btn btn-silencioso btn-chico" onClick={() => cambiarFiltros(FILTROS_VACIOS)}><Icono n="cerrar" t={14} />Limpiar filtros</button>}
+        {puedeElegir && <button className={`filtro ${eligiendo ? 'activo' : ''}`} onClick={() => eligiendo ? dejarDeElegir() : setEligiendo(true)} aria-pressed={eligiendo}
+          title="Elegí varias tarjetas y cambialas juntas. Con el teclado: X sobre una tarjeta.">Elegir varias</button>}
+        {puedeBajar && <button className="btn btn-silencioso btn-chico" onClick={() => void exportar(false)} title="Baja a Excel las tareas que se ven ahora (con los filtros de arriba)."><Icono n="carpeta" t={14} />Descargar a Excel</button>}
         <span className="texto-3 ayuda-arrastre" title="Arrastrá las tarjetas con el mouse, o con el teclado: Alt + flecha derecha o izquierda sobre la tarjeta. También con el botón ⋯ de cada tarjeta.">Arrastrá las tarjetas, o Alt + flechas</span>
       </div>
       {tareas !== null && hayFiltros && visibles.length === 0 && tareas.length > 0 && (
@@ -233,8 +269,26 @@ export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
               personas={todo ? personas : undefined} plegada={prefs.plegadas.includes(c.estado)} orden={prefs.orden[c.estado] ?? 'auto'}
               plegar={() => cambiarPrefs(p => ({ ...p, plegadas: p.plegadas.includes(c.estado) ? p.plegadas.filter(x => x !== c.estado) : [...p.plegadas, c.estado] }))}
               ordenar={o => cambiarPrefs(p => ({ ...p, orden: { ...p.orden, [c.estado]: o } }))}
-              soltar={soltar} />
+              soltar={soltar} eligiendo={eligiendo} elegidas={elegidas} alternar={alternar} />
           ))}
+        </div>
+      )}
+      {eligiendo && (
+        <div className="barra-lote entra-marcado" role="toolbar" aria-label="Tareas elegidas">
+          <strong aria-live="polite">{elegidas.size === 0 ? 'Tocá las tarjetas para elegirlas' : `${elegidas.size} ${elegidas.size === 1 ? 'elegida' : 'elegidas'}`}</strong>
+          {elegidas.size > 0 && <>
+            {veEquipo && <button className="btn btn-silencioso btn-chico" disabled={enLote} onClick={() => void lote('urgente')}>Marcar urgentes</button>}
+            {veEquipo && <button className="btn btn-silencioso btn-chico" disabled={enLote} onClick={() => void lote('no_urgente')}>Quitar urgente</button>}
+            <button className="btn btn-silencioso btn-chico" disabled={enLote} onClick={() => void lote('iniciar')}>Pasar a En curso</button>
+            <button className="btn btn-silencioso btn-chico" disabled={enLote} onClick={() => void lote('pendiente')}>Volver a Pendientes</button>
+            {veEquipo && <select className="input input-chico" aria-label="Reasignar las elegidas a" value="" disabled={enLote}
+              onChange={e => { if (e.target.value) void lote('reasignar', e.target.value) }}>
+              <option value="">Reasignar a…</option>
+              {[...personas].sort((a, b) => ordenEs(a[1], b[1])).map(([id, n]) => <option key={id} value={id}>{n}</option>)}
+            </select>}
+            {puedeBajar && <button className="btn btn-silencioso btn-chico" onClick={() => void exportar(true)}>Descargar</button>}
+          </>}
+          <button className="btn btn-primario btn-chico" onClick={dejarDeElegir}>Listo</button>
         </div>
       )}
       {pedido?.tipo === 'reabrir' && <VentanaTexto titulo="Reabrir la tarea" etiqueta="Por qué la reabrís" boton="Reabrir" minimo={3}
@@ -272,10 +326,11 @@ function comparar(o: Orden, hoy: string, empresas: Map<string, { nombre: string 
  *  más de un segundo al entrar; el resto aparece con "Mostrar más" o al buscar y filtrar. */
 const TOPE_COLUMNA = 60
 
-function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, plegada, orden, plegar, ordenar, soltar }: {
+function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, plegada, orden, plegar, ordenar, soltar, eligiendo, elegidas, alternar }: {
   col: { estado: Columna; titulo: string }; indice: number; tareas: Tarea[]; hoy: string; avance: Map<string, Avance>; abierta: string | null
   personas?: Map<string, string>; plegada: boolean; orden: Orden; plegar: () => void; ordenar: (o: Orden) => void
   soltar: (t: Tarea, destino: Columna, rect: DOMRect) => void
+  eligiendo: boolean; elegidas: Set<string>; alternar: (id: string) => void
 }) {
   const [menu, setMenu] = useState(false)
   const [tope, setTope] = useState(TOPE_COLUMNA)
@@ -303,7 +358,8 @@ function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, pl
         <div className="kanban-lista">
           {tareas.length === 0 && <span className="texto-3 kanban-vacio">Nada acá. Soltá una tarjeta para moverla.</span>}
           {tareas.slice(0, tope).map(t => <TarjetaTarea key={t.id} t={t} hoy={hoy} avance={avance.get(t.id)} abierta={abierta === t.id}
-            responsable={personas?.get(t.responsable_id)} soltar={soltar} columna={col.estado} />)}
+            responsable={personas?.get(t.responsable_id)} soltar={soltar} columna={col.estado}
+            eligiendo={eligiendo} elegida={elegidas.has(t.id)} alternar={alternar} />)}
           {tareas.length > tope && <button className="btn btn-silencioso btn-chico kanban-mas" onClick={() => setTope(n => n + TOPE_COLUMNA)}>
             Mostrar {Math.min(TOPE_COLUMNA, tareas.length - tope)} más <span className="texto-3">(quedan {tareas.length - tope})</span></button>}
         </div>
@@ -315,8 +371,9 @@ function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, pl
 let ultimoArrastre = 0
 
 /** Tarjeta que se arrastra con el mouse: se levanta, sigue al puntero inclinada y, al soltarla, vuela a su lugar. */
-function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar, columna }: {
+function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar, columna, eligiendo, elegida, alternar }: {
   t: Tarea; hoy: string; avance?: Avance; abierta: boolean; responsable?: string; soltar: (t: Tarea, destino: Columna, rect: DOMRect) => void; columna: Columna
+  eligiendo: boolean; elegida: boolean; alternar: (id: string) => void
 }) {
   // El menú ⋯ va fijo en la pantalla (la columna se desplaza por dentro y lo cortaría abajo).
   const [menu, setMenu] = useState<{ top: number; right: number } | null>(null)
@@ -328,7 +385,7 @@ function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar, columna }:
   const arrastre = useRef<{ x: number; y: number; dx: number; dy: number; fantasma: HTMLElement | null; sobre: HTMLElement | null } | null>(null)
 
   function abajo(e: PE<HTMLButtonElement>) {
-    if (e.pointerType === 'touch' || e.button !== 0) return
+    if (eligiendo || e.pointerType === 'touch' || e.button !== 0) return
     const r = e.currentTarget.getBoundingClientRect()
     arrastre.current = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, fantasma: null, sobre: null }
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -377,6 +434,7 @@ function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar, columna }:
     requestAnimationFrame(() => (document.querySelector(`[data-tarjeta="${t.id}"]`) as HTMLElement | null)?.focus())
   }
   function tecla(e: KE<HTMLButtonElement>) {
+    if (e.key.toLowerCase() === 'x' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); alternar(t.id); return }
     if (!e.altKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return
     e.preventDefault()
     const i = COLUMNAS.findIndex(c => c.estado === columna) + (e.key === 'ArrowRight' ? 1 : -1)
@@ -385,10 +443,12 @@ function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar, columna }:
 
   return (
     <div className="tarjeta-caja" ref={caja}>
-    <button data-tarjeta={t.id} className={`tarjeta-tarea ${abierta ? 'seleccionada' : ''}`}
+    <button data-tarjeta={t.id} className={`tarjeta-tarea ${abierta ? 'seleccionada' : ''} ${elegida ? 'elegida' : ''}`}
+      aria-pressed={eligiendo ? elegida : undefined}
       onPointerDown={abajo} onPointerMove={mover} onPointerUp={arriba} onPointerCancel={cancelar} onKeyDown={tecla}
       aria-keyshortcuts="Alt+ArrowRight Alt+ArrowLeft"
-      onClick={() => { if (Date.now() - ultimoArrastre < 300) return; ir('tablero', t.id) }}>
+      onClick={() => { if (eligiendo) { alternar(t.id); return } if (Date.now() - ultimoArrastre < 300) return; ir('tablero', t.id) }}>
+      {eligiendo && <span className={`tilde-eleccion ${elegida ? 'marcada' : ''}`} aria-hidden="true">{elegida && <Icono n="tilde" t={13} />}</span>}
       <span className="franja" style={{ background: ambiente(emp?.color).color }} aria-hidden="true" />
       <span className="tt-arriba"><EtiquetaEmpresa empresa={emp} />{(est === 'vencida' || est === 'por_vencer') && <ChipEstado estado={est} chico />}</span>
       <strong>{t.nombre}</strong>
@@ -404,8 +464,8 @@ function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar, columna }:
         {responsable && <span title={responsable}><Avatar nombre={responsable} t={22} /></span>}
       </span>
     </button>
-    <button className="btn btn-silencioso btn-icono-chico tarjeta-mover" aria-label={`Mover «${t.nombre}»`} aria-haspopup="menu" aria-expanded={!!menu}
-      title="Mover a otra columna" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenu(m => m ? null : { top: Math.min(r.bottom + 4, innerHeight - 220), right: Math.max(8, innerWidth - r.right) }) }}><Icono n="puntos" t={16} /></button>
+    {!eligiendo && <button className="btn btn-silencioso btn-icono-chico tarjeta-mover" aria-label={`Mover «${t.nombre}»`} aria-haspopup="menu" aria-expanded={!!menu}
+      title="Mover a otra columna" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenu(m => m ? null : { top: Math.min(r.bottom + 4, innerHeight - 220), right: Math.max(8, innerWidth - r.right) }) }}><Icono n="puntos" t={16} /></button>}
     {menu && (
       <div className="menu-flotante menu-mover entra-medio" role="menu" aria-label={`Mover «${t.nombre}» a`} style={{ top: menu.top, right: menu.right }}>
         <span className="texto-3 menu-nota">Mover a</span>
