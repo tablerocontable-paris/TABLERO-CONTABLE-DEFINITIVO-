@@ -28,6 +28,9 @@ declare
   v_clave uuid;
 begin
   if coalesce(current_setting('request.method', true), 'GET') in ('GET', 'HEAD', 'OPTIONS') then return; end if;
+  -- Las funciones que solo leen (STABLE) corren en una transacción de solo lectura aunque vengan por POST: no
+  -- cambian nada, así que no hace falta anotar la clave (y no se podría).
+  if current_setting('transaction_read_only', true) = 'on' then return; end if;
   v_info := nullif(current_setting('request.headers', true), '')::json ->> 'x-client-info';
   if v_info is null or v_info not like '%accion=%' then return; end if;
   begin

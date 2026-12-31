@@ -71,3 +71,18 @@ end $$;
 reset role;
 
 rollback;
+
+-- 4b. Una función que solo lee (STABLE) corre en una transacción de solo lectura aunque venga por POST: con clave,
+--     pasa y no anota nada (antes devolvía 405).
+begin read only;
+do $$
+begin
+  perform set_config('request.method', 'POST', true);
+  perform set_config('request.path', '/rpc/cobros_por_seguir', true);
+  perform set_config('request.headers', json_build_object('x-client-info', 'tablero-paris; accion=' || gen_random_uuid())::text, true);
+  perform privado.antes_de_cada_pedido();
+  raise notice 'ok - 4. una función que solo lee, aunque venga por POST con clave, pasa (transacción de solo lectura)';
+exception when others then
+  raise exception 'PRUEBA FALLIDA: 4. una función que solo lee con clave dio error: % %', sqlstate, sqlerrm;
+end $$;
+rollback;
