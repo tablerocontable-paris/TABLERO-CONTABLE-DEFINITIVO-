@@ -68,6 +68,24 @@ Cada alerta avisa **una sola vez** en la Bandeja de los administradores mientras
 - Menores y mayores los une una persona: si el PR está en verde, abrir prueba después de unirlo y revisar el ingreso y una pantalla con datos. Si una mayor rompe algo, se cierra el PR y se pide la corrección aparte.
 - **Avisos de seguridad:** encender en Settings → Advanced Security → "Dependabot alerts" y "Dependabot security updates". Así llegan PR de seguridad apenas se publica una falla, sin esperar al lunes.
 
+## Escáneres y controles en cada cambio
+
+Además de las pruebas de siempre (`ci.yml`), cada PR pasa por estos controles. Todos gratis por ser un repositorio público.
+
+| Control | Qué frena | Dónde se ve |
+|---|---|---|
+| **CodeQL** (`codeql.yml`) | Fallas de seguridad en el código de la página y en los propios workflows (datos sin limpiar que llegan a la página, permisos de más). También los lunes, para fallas nuevas que GitHub aprenda a detectar. | Security → Code scanning |
+| **Revisión de paquetes nuevos** (`revision_dependencias.yml`) | Un paquete o una acción que se agrega o cambia con una falla de seguridad conocida (moderada o más). | El control del PR |
+| **Acciones fijadas por huella** | Cada acción de GitHub se usa por su huella (el código exacto revisado), no por su etiqueta, que su dueño podría mover a otro código. Dependabot las actualiza una vez por mes y deja la versión en el comentario. | `.github/workflows/*.yml` |
+| **Squawk** (trabajo `migraciones`) | Una migración nueva que puede trabar o romper la base con tablas grandes. Reglas y cómo anotar una excepción: `.squawk.toml`. | El control del PR |
+| **Lighthouse** (trabajo `lighthouse`) | La página de ingreso armada como en producción baja de 90 en velocidad o buenas prácticas, de 95 en accesibilidad, o pasa de 2,5 s para dibujarse o 300 KB de JavaScript. El 31/12 dio 100 en las tres. | Informe adjunto en la corrida |
+| **Accesibilidad con axe** (e2e, `calidad-chromium`) | Fallas graves de las reglas WCAG 2.1 A y AA en las 21 pantallas, la ficha y el ingreso, en modo claro y oscuro (contraste, botones sin nombre, campos sin etiqueta). | Informe de Playwright |
+| **Pruebas de imagen** (e2e, `calidad-chromium`) | Un cambio que mueve algo sin querer en el ingreso, el menú, Accesos o el Catálogo. Fotos de referencia en `e2e/pruebas/calidad/imagenes/`. | Informe de Playwright (foto vieja, nueva y diferencia) |
+
+- **Un cambio de diseño a propósito** hace fallar las pruebas de imagen: se actualizan con `bash e2e/correr.sh --project=calidad-chromium --update-snapshots` (con el entorno E2E levantado) y las fotos nuevas se miran en el PR antes de unir.
+- **Trusted Types:** la política de contenido no deja escribir HTML en la página salvo por la política `tablero-logo`, que solo acepta los dos dibujos del logo. Si algún día hace falta otra, se agrega con nombre en `public/_headers` y su prueba en `src/lib/seguridad.test.tsx`.
+- **Para que GitHub avise de paquetes con fallas apenas se publican** (sin esperar al lunes): Settings → Advanced Security → encender "Dependency graph" (sin esto la revisión de paquetes nuevos avisa y no corre), "Dependabot alerts", "Dependabot security updates" y "Private vulnerability reporting". Lo hace el dueño del repositorio. El escaneo de secretos y su bloqueo al subir ya están encendidos.
+
 ## Auditorías periódicas
 
 | Cada | Qué | Quién |

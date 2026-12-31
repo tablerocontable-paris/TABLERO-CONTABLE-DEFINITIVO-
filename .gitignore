@@ -18,3 +18,4 @@ e2e-resultados
 e2e/carga/usuarios.json
 e2e/carga/periodos.json
 e2e/carga/resultado*.json
+.lighthouseci

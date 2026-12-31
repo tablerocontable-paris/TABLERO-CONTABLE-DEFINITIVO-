@@ -1,0 +1,42 @@
+name: Escáner de código (CodeQL)
+
+# Escáner de seguridad de GitHub, gratis en repositorios públicos. Lee el código de la página (TypeScript) y los
+# propios workflows (acciones) buscando fallas conocidas: datos del usuario que llegan sin limpiar a la página,
+# secretos en el código, workflows que corren código de terceros con permisos. Corre en cada cambio y los lunes.
+# Lo que encuentra queda en Security > Code scanning. Cómo se atiende: MANTENIMIENTO.md.
+on:
+  pull_request:
+  push:
+    branches: [main, produccion]
+  schedule:
+    - cron: '30 9 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        lenguaje: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.lenguaje }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.lenguaje }}

@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: datos
-        uses: dependabot/fetch-metadata@v3
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
       - name: Unir solo cuando las pruebas den verde
         if: steps.datos.outputs.update-type == 'version-update:semver-patch'
         continue-on-error: true

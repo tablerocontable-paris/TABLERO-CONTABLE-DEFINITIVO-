@@ -1,0 +1,25 @@
+# Revisión de migraciones con Squawk (ver MANTENIMIENTO.md, "Migraciones").
+# Frena lo que puede trabar o romper la base cuando las tablas sean grandes: cambiar el tipo de una columna, borrar o
+# renombrar columnas y tablas, agregar columnas obligatorias sin valor, restricciones que recorren toda la tabla
+# bloqueándola, etc. Si un caso es a propósito y la tabla es chica, se anota en la línea anterior:
+#   -- squawk-ignore <regla>
+# Reglas apagadas y por qué:
+#   require-concurrent-index-creation / -deletion: Supabase aplica cada migración dentro de una transacción y ahí
+#     "concurrently" no se puede usar.
+#   prefer-bigint-over-int / -smallint: los enteros del tablero son contadores chicos (días, pesos, porcentajes).
+#   ban-drop-function: cambiar los parámetros de una función obliga a borrarla y crearla; compatibilidad.yml prueba
+#     la página publicada contra la base nueva.
+#   require-lock-timeout / require-statement-timeout: las migraciones se aplican a mano, de a una y lejos del
+#     cierre automático (03:20 UTC).
+#   prefer-robust-stmts: cada migración corre entera o no corre (transacción), no queda a medias.
+assume_in_transaction = true
+excluded_rules = [
+  "require-concurrent-index-creation",
+  "require-concurrent-index-deletion",
+  "prefer-bigint-over-int",
+  "prefer-bigint-over-smallint",
+  "ban-drop-function",
+  "require-lock-timeout",
+  "require-statement-timeout",
+  "prefer-robust-stmts",
+]
