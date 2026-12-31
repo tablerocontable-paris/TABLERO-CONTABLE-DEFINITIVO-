@@ -148,6 +148,11 @@ Las decisiones de fondo del tablero: qué se decidió, cuándo, por qué y quié
 - **vale:** sobre las ideas, "vamos con todas"; sobre las partidas abiertas, al ver el ejemplo: "perfecto, si me sirve" (así deja de valer para ellas la duda con D-05: no se pasa el papel de trabajo, solo la lista de lo pendiente).
 - **Dónde se ve:** pantalla Control, ficha de la tarea, catálogo, Administración; `supabase/tests/19_pruebas_control_y_auditoria.sql`.
 
+### D-28 · 31/12/2026 · Ideas del brainstorming: etapa 2, cierre y 5S/Kaizen medidos
+- **Decisión:** duración del cierre por empresa (día hábil en que terminó la última tarea de cierre contra la fecha estimada; a tiempo, en riesgo, atrasado o cerrado; solo el jefe), tareas que vencen días después del cierre, estándar contra real (más del 30 % de diferencia se marca), instructivo con dueño y fecha de revisión (aviso al vencer y al haber un hallazgo), Ordenar la semana con datos (casos siempre en cero, que nadie termina, instructivos que nadie abre; se mantienen por 90 días o se quitan, quitar lo hace el jefe), mejoras atadas a sus tareas con tres meses antes y después, y objetivos del área por trimestre que fija el jefe y calcula el tablero (en todos, menos es mejor).
+- **vale:** "vamos con todas"; del perfil: 5S y Kaizen que aporten de verdad, no para la foto.
+- **Dónde se ve:** pantalla Mejora continua, catálogo, mejoras, ficha de la tarea; `supabase/tests/20_pruebas_cierre_y_mejora_continua.sql`.
+
 ## Modelo para una decisión nueva
 
 ```

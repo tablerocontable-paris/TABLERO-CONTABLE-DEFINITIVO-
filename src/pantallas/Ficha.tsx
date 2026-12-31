@@ -23,6 +23,8 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   const [pasos, setPasos] = useState<Paso[]>([])
   const [comentarios, setComentarios] = useState<Comentario[]>([])
   const [instructivo, setInstructivo] = useState<string | null>(null)
+  const [paraRevisar, setParaRevisar] = useState<string | null>(null)
+  const leido = useRef(false)
   const [control, setControl] = useState<ControlDefinicion | null>(null)
   const [evidencia, setEvidencia] = useState<{ evidencia_ruta: string | null; asiento_quiter: string | null }>({ evidencia_ruta: null, asiento_quiter: null })
   const [toleranciaArea, setToleranciaArea] = useState(0)
@@ -48,7 +50,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
       supabase.from('tareas_pasos').select('id, tarea_id, orden, texto, es_control, pide_respaldo, hecho, hecho_el, ruta_respaldo, es_cobro, vence_el').eq('tarea_id', id).order('orden'),
       supabase.from('comentarios').select('id, tarea_id, autor_id, texto, creado_el, personas(nombre)').eq('tarea_id', id).order('creado_el'),
       tarea.tipo === 'conciliacion' ? supabase.from('conciliaciones').select('tarea_id, saldo_libros, saldo_otra_fuente, diferencia, explicacion, actualizada_el').eq('tarea_id', id).maybeSingle() : Promise.resolve({ data: null }),
-      tarea.tarea_tipo_id ? supabase.from('tareas_tipo').select('instructivo, riesgo, pide_ruta_papel, pide_asiento, tolerancia').eq('id', tarea.tarea_tipo_id).maybeSingle() : Promise.resolve({ data: null }),
+      tarea.tarea_tipo_id ? supabase.from('tareas_tipo').select('instructivo, instructivo_para_revisar, riesgo, pide_ruta_papel, pide_asiento, tolerancia').eq('id', tarea.tarea_tipo_id).maybeSingle() : Promise.resolve({ data: null }),
       supabase.from('tareas').select('evidencia_ruta, asiento_quiter').eq('id', id).maybeSingle(),
       tarea.tipo === 'conciliacion' ? supabase.from('ajustes_area').select('tolerancia_conciliacion').eq('area_id', tarea.area_id).maybeSingle() : Promise.resolve({ data: null }),
     ])
@@ -57,8 +59,8 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
     setErrorCarga(null)
     setT(tarea); setPasos((p.data ?? []) as Paso[]); setComentarios((c.data ?? []) as unknown as Comentario[])
     setConc((k.data as Conciliacion | null) ?? null)
-    const def = i.data as ({ instructivo: string | null } & Partial<ControlDefinicion>) | null
-    setInstructivo(def?.instructivo ?? null)
+    const def = i.data as ({ instructivo: string | null; instructivo_para_revisar?: string | null } & Partial<ControlDefinicion>) | null
+    setInstructivo(def?.instructivo ?? null); setParaRevisar(def?.instructivo_para_revisar ?? null)
     setControl(def && def.riesgo ? { riesgo: def.riesgo, pide_ruta_papel: !!def.pide_ruta_papel, pide_asiento: !!def.pide_asiento, tolerancia: def.tolerancia == null ? null : Number(def.tolerancia) } : null)
     const e = ev.data as { evidencia_ruta: string | null; asiento_quiter: string | null } | null
     setEvidencia({ evidencia_ruta: e?.evidencia_ruta ?? null, asiento_quiter: e?.asiento_quiter ?? null })
@@ -214,8 +216,12 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
             <button className="btn btn-secundario btn-chico" onClick={async () => { if (await copiar(t.ruta_papel!)) avisar('Ruta copiada'); else avisar('No se pudo copiar: seleccioná la ruta y copiala a mano.', 'error') }}><Icono n="copiar" t={14} />Copiar</button></div></div>}
 
         {instructivo && (
-          <details className="bloque plegable">
+          <details className="bloque plegable" onToggle={e => {
+            // Solo cuántas veces se abre por mes (para Ordenar la semana), no quién; una vez por ficha abierta.
+            if ((e.currentTarget as HTMLDetailsElement).open && !leido.current && t.tarea_tipo_id) { leido.current = true; void supabase.rpc('leer_instructivo', { p_tarea_tipo: t.tarea_tipo_id }) }
+          }}>
             <summary className="bloque-titulo"><Icono n="flecha" t={14} />¿Cómo se hace?</summary>
+            {paraRevisar && <span className="texto-3">Este instructivo está para revisar ({paraRevisar}); puede no estar al día.</span>}
             <p className="instructivo">{instructivo}</p>
           </details>
         )}
