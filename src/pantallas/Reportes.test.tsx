@@ -29,7 +29,7 @@ describe('Reportes', () => {
     expect(await screen.findByText('Noviembre 2026 a Diciembre 2026')).toBeTruthy()
     for (const t of ['Cumplimiento a tiempo', 'Vencimientos impositivos', 'Atrasos', 'Cierre para fábrica', 'Conciliaciones', 'Calidad', 'Mejora continua (Kaizen)', 'Horas registradas'])
       expect(screen.getByRole('heading', { name: t })).toBeTruthy()
-    expect(screen.getByText('73,7 %')).toBeTruthy()                 // 14 de 19 a tiempo
+    expect(screen.getByText('73,7 %', { selector: '.reporte-dato strong' })).toBeTruthy()   // 14 de 19 a tiempo
     expect(screen.getByText('1 de 2')).toBeTruthy()                 // impuestos en término
     expect(screen.getByText('Sin presentar')).toBeTruthy()
     expect(screen.getByText('1 día hábil antes')).toBeTruthy()
