@@ -2,7 +2,7 @@
 
 Generado por `node scripts/indice_funciones.mjs` a partir de `supabase/migrations`. No se edita a mano: GitHub verifica que esté al día.
 
-Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (206 objetos; 53 se definieron más de una vez).
+Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (216 objetos; 53 se definieron más de una vez).
 
 ## Funciones
 
@@ -99,10 +99,12 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.recalcular_por_vencimiento` | `20261229180633_vencimientos_oficiales` | 2 (antes: apertura_y_cierre_de_mes) |
 | `privado.registrar_historial` | `20261230193859_trazabilidad` | 3 (antes: historial, revision_base_de_datos) |
 | `privado.resumen_baja` | `20261229180257_baja_y_reparto` | 1 |
+| `privado.revisar_indices` | `20261231190750_base_para_crecer` | 1 |
 | `privado.revisar_salud` | `20261230193859_trazabilidad` | 2 (antes: monitoreo_y_alertas) |
 | `privado.rol_en_area` | `20261226191037_quien_ve_que` | 1 |
 | `privado.seguimiento_cobro_por_defecto` | `20261231144022_seguimiento_de_cobro_completo` | 1 |
 | `privado.sellar_historial` | `20261230193859_trazabilidad` | 1 |
+| `privado.sin_tildes` | `20261231190750_base_para_crecer` | 1 |
 | `privado.sincronizar_vencimientos` | `20261229180633_vencimientos_oficiales` | 1 |
 | `privado.sincronizar_vencimientos_disparador` | `20261229180633_vencimientos_oficiales` | 1 |
 | `privado.solo_agregar` | `20261226191202_reglas_de_trabajo` | 1 |
@@ -147,7 +149,10 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.avisar_instructivos_vencidos` | `20261231153751_cierre_y_mejora_continua` | 1 |
 | `public.avisar_partidas_viejas` | `20261231151724_control_y_auditoria` | 1 |
 | `public.bajas_del_area` | `20261229180257_baja_y_reparto` | 1 |
+| `public.buscar_en_el_area` | `20261231190750_base_para_crecer` | 1 |
 | `public.calendario` | `20261229210752_calendario_y_avisos` | 1 |
+| `public.cambiar_en_lote` | `20261231190750_base_para_crecer` | 1 |
+| `public.cambiar_interruptor` | `20261231190750_base_para_crecer` | 1 |
 | `public.cambiar_membresia` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, ajustes_de_seguridad) |
 | `public.cargar_fecha_oficial` | `20261229180633_vencimientos_oficiales` | 1 |
 | `public.cargar_hallazgo` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
@@ -171,6 +176,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.elegir_muestras_automatico` | `20261231151724_control_y_auditoria` | 1 |
 | `public.estado_sistema` | `20261229205806_monitoreo_y_alertas` | 1 |
 | `public.estandar_contra_real` | `20261231153751_cierre_y_mejora_continua` | 1 |
+| `public.exportar_tareas` | `20261231190750_base_para_crecer` | 1 |
 | `public.fijar_peso` | `20261230161157_roles_y_aislamiento` | 4 (antes: primera_ronda_correcciones, auditoria_backend, peso_propuesto) |
 | `public.fijar_pesos` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `public.generar_avisos_calendario` | `20261229210752_calendario_y_avisos` | 1 |
@@ -191,6 +197,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.marcar_correo_enviado` | `20261229180257_baja_y_reparto` | 1 |
 | `public.marcar_paso` | `20261231151253_cobro_en_el_checklist` | 3 (antes: reglas_de_trabajo, validaciones_y_api) |
 | `public.marcar_urgente` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
+| `public.mis_interruptores` | `20261231190750_base_para_crecer` | 1 |
 | `public.ordenar_la_semana` | `20261231153751_cierre_y_mejora_continua` | 1 |
 | `public.panel_baja` | `20261229180257_baja_y_reparto` | 1 |
 | `public.partidas_de_conciliacion` | `20261231151724_control_y_auditoria` | 1 |
@@ -202,13 +209,16 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.reasignar_tarea` | `20261230142722_logica_de_negocio` | 4 (antes: reglas_de_trabajo, auditoria_backend, validaciones_y_api) |
 | `public.registrar_error` | `20261229205806_monitoreo_y_alertas` | 1 |
 | `public.registrar_muestreo` | `20261231151724_control_y_auditoria` | 1 |
+| `public.registrar_velocidad` | `20261231190750_base_para_crecer` | 1 |
 | `public.repartir_baja` | `20261229180257_baja_y_reparto` | 1 |
 | `public.revisar_tarea` | `20261229180038_validaciones_y_api` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, primera_ronda_correcciones) |
 | `public.revision_de_accesos` | `20261229205806_monitoreo_y_alertas` | 1 |
+| `public.sugerencias_de_indices` | `20261231190750_base_para_crecer` | 1 |
 | `public.tareas_de_ausencia` | `20261230161157_roles_y_aislamiento` | 2 (antes: calendario_y_avisos) |
 | `public.tendencia_hallazgos` | `20261231151724_control_y_auditoria` | 1 |
 | `public.terminar_en_cero` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
 | `public.terminar_tarea` | `20261228193432_primera_ronda_correcciones` | 2 (antes: reglas_de_trabajo) |
+| `public.velocidad_real` | `20261231190750_base_para_crecer` | 1 |
 | `public.verificar_instructivo` | `20261231153751_cierre_y_mejora_continua` | 1 |
 | `public.version_base` | `20261230164213_version_de_la_base` | 1 |
 | `public.volver_a_pendiente` | `20261228193432_primera_ronda_correcciones` | 1 |

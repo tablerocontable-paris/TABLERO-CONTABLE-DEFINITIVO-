@@ -12,7 +12,7 @@ y que nada quede sin descripción. Índice de dónde está definida cada funció
 - **Errores:** las funciones responden con un mensaje en castellano para mostrar tal cual (`textoError` en `src/lib/supabase.ts`). Código `42501` = no tiene permiso; `23505`/`23P01` = repetido o superpuesto; `hint = conflicto` = otra persona guardó mientras tanto.
 - Sin sesión no se puede usar nada (ninguna función ni tabla está abierta al rol anónimo).
 
-## Funciones que usa la página (66)
+## Funciones que usa la página (74)
 
 ### `agregar_partida`
 
@@ -84,6 +84,16 @@ Bajas de un área con lo que falta repartir de cada una (jefe del área o admini
 - **La usa:** `lib/datos.ts`, `lib/supabase.ts`, `pantallas/Bajas.tsx`
 - **Definida en:** `20261229180257_baja_y_reparto`
 
+### `buscar_en_el_area`
+
+Buscador (Ctrl + K): nombre, detalle, comentarios y pasos de las tareas que la persona puede ver, sin tildes y aceptando errores de tipeo.
+
+- **Recibe:** `p_area uuid, p_texto text, p_limite integer`
+- **Devuelve:** `TABLE(id uuid, nombre text, empresa_id uuid, mes_nombre text, periodo_id uuid, estado text, donde text, fragmento text, puntaje real)`
+- **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
+- **La usa:** `lib/supabase.ts`, `ui/Buscador.tsx`
+- **Definida en:** `20261231190750_base_para_crecer`
+
 ### `calendario`
 
 Pantalla Calendario: vencimientos impositivos, Ganancias, cierres de mes y de ejercicio, ausencias y feriados entre dos fechas, según lo que puede ver cada uno.
@@ -93,6 +103,26 @@ Pantalla Calendario: vencimientos impositivos, Ganancias, cierres de mes y de ej
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `App.tsx`, `lib/navegacion.ts`, `lib/supabase.ts`, `pantallas/Calendario.tsx`, `pantallas/Ficha.tsx`, `ui/Atajos.tsx`
 - **Definida en:** `20261229210752_calendario_y_avisos`
+
+### `cambiar_en_lote`
+
+Cambia hasta 200 tareas juntas (urgente, no urgente, en curso, pendiente o reasignar) con los mismos controles de siempre: todo o nada.
+
+- **Recibe:** `p_tareas uuid[], p_accion text, p_valor text`
+- **Devuelve:** `integer`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `pantallas/Tablero.tsx`
+- **Definida en:** `20261231190750_base_para_crecer`
+
+### `cambiar_interruptor`
+
+El jefe del área (o el administrador) prende o apaga una función para el área o para una persona; null la vuelve al valor de siempre.
+
+- **Recibe:** `p_clave text, p_area uuid, p_persona uuid, p_encendido boolean`
+- **Devuelve:** `void`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `pantallas/FuncionesArea.tsx`
+- **Definida en:** `20261231190750_base_para_crecer`
 
 ### `cambiar_membresia`
 
@@ -284,6 +314,16 @@ Minutos estándar del catálogo (o del caso) contra el promedio real del cronóm
 - **La usa:** `pantallas/MejoraContinua.tsx`
 - **Definida en:** `20261231153751_cierre_y_mejora_continua`
 
+### `exportar_tareas`
+
+Filas para descargar a Excel: las tareas de esos meses (o las elegidas) que la persona puede ver, con nombres de empresa y responsable.
+
+- **Recibe:** `p_periodos uuid[], p_tareas uuid[]`
+- **Devuelve:** `TABLE(mes text, empresa text, tarea text, responsable text, estado text, vence date, terminada date, pasos_hechos integer, pasos_total integer, minutos integer, peso smallint, urgente boolean, origen text)`
+- **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
+- **La usa:** `lib/supabase.ts`, `pantallas/Tablero.tsx`
+- **Definida en:** `20261231190750_base_para_crecer`
+
 ### `fijar_peso`
 
 Fija el peso y los minutos de una tarea mensual (jefe o supervisor del área). También confirma un peso propuesto.
@@ -464,6 +504,16 @@ Marca o desmarca una tarea como urgente (jefe o supervisor).
 - **La usa:** `lib/datos.ts`
 - **Definida en:** `20261229180038_validaciones_y_api`
 
+### `mis_interruptores`
+
+Qué funciones tengo prendidas en esta área (persona, si no área, si no el valor de siempre).
+
+- **Recibe:** `p_area uuid`
+- **Devuelve:** `jsonb`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `lib/interruptores.ts`, `lib/supabase.ts`
+- **Definida en:** `20261231190750_base_para_crecer`
+
 ### `ordenar_la_semana`
 
 Seiri: propone qué sobra con datos (casos que terminaron en cero o que nadie terminó los últimos tres meses, instructivos que nadie abrió en tres meses), sin lo que ya se decidió mantener.
@@ -574,6 +624,16 @@ Resultado de una revisión por muestreo (quien la tiene asignada, el supervisor 
 - **La usa:** `pantallas/Control.tsx`
 - **Definida en:** `20261231151724_control_y_auditoria`
 
+### `registrar_velocidad`
+
+La página anota la velocidad real de la visita (LCP, INP, CLS, FCP, TTFB), hasta 10 medidas por envío.
+
+- **Recibe:** `p_metricas jsonb`
+- **Devuelve:** `integer`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `lib/supabase.ts`, `main.tsx`
+- **Definida en:** `20261231190750_base_para_crecer`
+
 ### `repartir_baja`
 
 Reparte lo que tenía una persona dada de baja. Cada reparto queda en reasignaciones_baja y en el historial.
@@ -603,6 +663,16 @@ Administrador: auditoría mensual de accesos (administradores, jefes, quién no 
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `lib/supabase.ts`, `pantallas/Estado.tsx`
 - **Definida en:** `20261229205806_monitoreo_y_alertas`
+
+### `sugerencias_de_indices`
+
+Administrador: índices sugeridos en la última revisión mensual (consulta, veces, tiempo total y cuánto bajaría su costo).
+
+- **Recibe:** nada
+- **Devuelve:** `TABLE(revisada_el timestamp with time zone, consulta text, llamadas bigint, ms_total numeric, mejora_pct integer, indices text[])`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `lib/supabase.ts`, `pantallas/IndicesSugeridos.tsx`
+- **Definida en:** `20261231190750_base_para_crecer`
 
 ### `tareas_de_ausencia`
 
@@ -643,6 +713,16 @@ Termina una tarea si tiene el checklist completo (con doble firma, pasa a revisi
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `lib/datos.ts`
 - **Definida en:** `20261228193432_primera_ronda_correcciones`
+
+### `velocidad_real`
+
+Administrador: percentil 75 de la velocidad real (LCP, INP, CLS, FCP, TTFB) por equipo, y cuántas visitas fueron buenas.
+
+- **Recibe:** `p_dias integer`
+- **Devuelve:** `TABLE(metrica text, equipo text, p75 numeric, medidas bigint, buenas_pct integer)`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `lib/supabase.ts`, `pantallas/VelocidadReal.tsx`
+- **Definida en:** `20261231190750_base_para_crecer`
 
 ### `verificar_instructivo`
 
@@ -690,61 +770,63 @@ No las puede llamar la página. Las corren las tareas automáticas de la base (p
 | `generar_avisos_calendario(p_hoy date)` | Automática (8 de la mañana): recordatorios de calendario a la Bandeja de cada uno, según los días que eligió. | solo el servidor (clave secreta) | `20261229210752_calendario_y_avisos` |
 | `marcar_correo_enviado(p_aviso uuid)` | Solo el servidor de correo: marca un aviso como enviado. | solo el servidor (clave secreta) | `20261229180257_baja_y_reparto` |
 
-## Tablas y vistas (51)
+## Tablas y vistas (53)
 
 Todas con seguridad por fila. "Desde la página" es lo que permite el rol con sesión; además, cada regla por fila limita qué filas.
 
 | Tabla | Qué guarda | Desde la página | La usa |
 |---|---|---|---|
-| `accesos` | Sitio y usuario. Nunca la clave: el tablero no guarda contraseñas. | lee, agrega, cambia | `App.tsx`, `lib/navegacion.ts`, `pantallas/Accesos.tsx`, `pantallas/Historial.tsx` |
+| `accesos` | Sitio y usuario. Nunca la clave: el tablero no guarda contraseñas. | lee, agrega, cambia | `App.tsx`, `lib/base.types.ts`, `lib/navegacion.ts`, `pantallas/Accesos.tsx`, `pantallas/Historial.tsx` |
 | `accesos_cambios` | Quién cambió la clave y cuándo. Avisa a los demás titulares. | lee, agrega | `pantallas/Accesos.tsx` |
 | `accesos_titulares` | Quiénes usan cada acceso. Cuando uno cambia la clave, se avisa a los demás. | lee, agrega, borra | — |
 | `ajustes_area` | Parámetros de control de cada área que fija el jefe: tolerancia de las conciliaciones y porcentaje de la revisión por muestreo. | lee | `pantallas/AjustesArea.tsx`, `pantallas/Ficha.tsx` |
 | `ajustes_correo` | Correo de los avisos. Apagado hasta que haya un servidor de correo propio. | nada | — |
 | `analisis_causa` | Cinco porqués: al tercer hallazgo del mismo tipo en una definición se abre un análisis corto que termina en una mejora. | lee | `pantallas/Control.tsx` |
-| `anotador` | Notas rápidas de cada persona (celular y compu). Con un toque se pasan a tarea. | lee, agrega, cambia, borra | `App.tsx`, `lib/navegacion.ts`, `pantallas/Anotador.tsx`, `pantallas/Marco.tsx`, `pantallas/NuevaTarea.tsx`, `ui/Atajos.tsx` |
-| `areas` | Áreas del grupo. Hoy Contabilidad; las demás se agregan como dato. | lee, agrega, cambia | `lib/sesion.tsx` |
+| `anotador` | Notas rápidas de cada persona (celular y compu). Con un toque se pasan a tarea. | lee, agrega, cambia, borra | `App.tsx`, `lib/base.types.ts`, `lib/navegacion.ts`, `pantallas/Anotador.tsx`, `pantallas/Marco.tsx`, `pantallas/NuevaTarea.tsx`, `ui/Atajos.tsx` |
+| `areas` | Áreas del grupo. Hoy Contabilidad; las demás se agregan como dato. | lee, agrega, cambia | `lib/base.types.ts`, `lib/sesion.tsx` |
 | `ausencias` | Quién falta y quién lo reemplaza. Sin motivo: no se guardan licencias médicas. | lee, agrega, cambia, borra | `App.tsx`, `lib/cubiertos.ts`, `lib/navegacion.ts`, `pantallas/Ausencias.tsx`, `pantallas/Calendario.tsx` |
 | `avisos` | Bandeja de cada persona: menciones, asignaciones, revisiones, vencimientos y alertas. Algunos piden correo. | lee | `pantallas/Bandeja.tsx` |
 | `avisos_calendario` | Recordatorios de calendario que quiere cada persona: días de anticipación por tipo; vacío = no lo quiere. Sin fila = valores de fábrica. | lee, agrega, cambia | `pantallas/Calendario.tsx` |
-| `bajas` | Cada baja de una persona en un área. Sin motivo: no se guardan razones personales. | lee | `App.tsx`, `lib/navegacion.ts`, `pantallas/Bajas.tsx` |
+| `bajas` | Cada baja de una persona en un área. Sin motivo: no se guardan razones personales. | lee | `App.tsx`, `lib/base.types.ts`, `lib/navegacion.ts`, `pantallas/Bajas.tsx` |
 | `calendario_fiscal` | Fechas oficiales de vencimiento por terminación de CUIT. Un organismo nunca fija un vencimiento en fin de semana: la tabla lo rechaza. | lee | — |
 | `cierres_empresa` | Fecha de cierre contable de cada empresa en el mes (la pone el jefe; es estimativa). | lee, agrega, cambia | `lib/datos.ts`, `pantallas/Cierre.tsx` |
 | `comentarios` | Conversación dentro de una tarea. Solo admite agregar. | lee, agrega | `pantallas/Ficha.tsx` |
 | `conciliaciones` | Saldos de una conciliación (libros y otra fuente) y la explicación de la diferencia. No se termina hasta que da cero o queda explicada. | lee | `pantallas/Ficha.tsx` |
 | `dependencias` | Una definición del catálogo que depende de otra de la misma área: queda trabada hasta que la otra termina. | lee, agrega, borra | — |
 | `dominios_permitidos` | Solo entran correos de estos dominios. | lee, agrega, cambia | `pantallas/Administracion.tsx` |
-| `empresas` | Empresas del grupo, con CUIT (su terminación fija los vencimientos), si cierran mes y su color. | lee, agrega, cambia | `lib/sesion.tsx` |
+| `empresas` | Empresas del grupo, con CUIT (su terminación fija los vencimientos), si cierran mes y su color. | lee, agrega, cambia | `lib/base.types.ts`, `lib/sesion.tsx` |
 | `feriados` | Feriados nacionales y de San Luis: corren vencimientos y fechas hábiles. | lee, agrega, cambia | — |
-| `firmas` | Firmas de una tarea con doble firma: quién preparó y quién revisó. Solo admite agregar. | lee | `pantallas/FichaControl.tsx` |
+| `firmas` | Firmas de una tarea con doble firma: quién preparó y quién revisó. Solo admite agregar. | lee | `lib/base.types.ts`, `pantallas/FichaControl.tsx` |
 | `firmas_anuladas` | Firmas que se cayeron porque cambió un saldo o el asiento después de firmar. Solo admite agregar. | lee | — |
-| `hallazgos` | Errores que anota quien revisa, con su tipo. Alimentan el Kaizen. | lee | `pantallas/Ficha.tsx`, `pantallas/MejoraContinua.tsx` |
+| `hallazgos` | Errores que anota quien revisa, con su tipo. Alimentan el Kaizen. | lee | `lib/base.types.ts`, `pantallas/Ficha.tsx`, `pantallas/MejoraContinua.tsx` |
 | `historial` | Cada alta, cambio y baja. Alta y baja: la fila completa. Cambio (desde el 29/12/2026): solo los campos que cambiaron, con su antes y su después. Nadie lo puede editar ni borrar. | lee | `App.tsx`, `lib/navegacion.ts`, `pantallas/Historial.tsx`, `pantallas/MejoraContinua.tsx`, `pantallas/NuevaTarea.tsx` |
 | `historial_sellos` | Huellas (SHA-256) encadenadas del historial: cada sello cubre las filas desde_id < id <= hasta_id y arrastra la huella del anterior. Si una fila sellada se cambia o se borra, la huella deja de coincidir. Solo admite agregar. La copia nocturna a Drive se los lleva. | nada | — |
+| `interruptores` | Excepciones de un interruptor para un área o una persona (la persona gana sobre el área, y el área sobre el valor de siempre). | lee | `pantallas/FuncionesArea.tsx` |
+| `interruptores_catalogo` | Funciones del tablero que se pueden prender o apagar por área o por persona, con su valor de siempre. | lee | `lib/base.types.ts`, `pantallas/FuncionesArea.tsx` |
 | `marcas` | Marcas de cada empresa. | lee, agrega, cambia | — |
-| `mejoras` | Kaizen: propuestas de mejora del área y su seguimiento. | lee, agrega | `App.tsx`, `lib/navegacion.ts`, `pantallas/Control.tsx`, `pantallas/Mejoras.tsx` |
+| `mejoras` | Kaizen: propuestas de mejora del área y su seguimiento. | lee, agrega | `App.tsx`, `lib/base.types.ts`, `lib/navegacion.ts`, `pantallas/Control.tsx`, `pantallas/Mejoras.tsx` |
 | `mejoras_tareas` | A qué definiciones del catálogo afecta cada mejora (para medir su impacto). | lee | — |
 | `membresias` | Rol de cada persona en cada área (jefe, supervisor o empleado), su jefe directo y desde/hasta cuándo. | lee | `lib/datos.ts`, `pantallas/Administracion.tsx` |
 | `muestreos` | Tareas terminadas que el tablero eligió al azar para revisar su evidencia, con el resultado de la revisión. | lee | `pantallas/Control.tsx` |
 | `objetivos` | Objetivos del área por trimestre: indicador, empresa (o todas) y meta (en todos, menos es mejor). El avance lo calcula el tablero. | lee | — |
-| `obligaciones` | Impuestos y presentaciones de cada empresa (organismo e impuesto). | lee, agrega, cambia | — |
+| `obligaciones` | Impuestos y presentaciones de cada empresa (organismo e impuesto). | lee, agrega, cambia | `lib/base.types.ts` |
 | `partidas_conciliacion` | Partidas que explican la diferencia de una conciliación (libros menos la otra fuente). Las abiertas siguen apareciendo en la conciliación de la misma cuenta los meses siguientes hasta cerrarlas con su fecha. | lee | — |
-| `pedidos` | Pedidos de otras áreas a esta (o cargados a mano), con quién pidió, para cuándo y por dónde llegó. | lee, agrega | `App.tsx`, `lib/navegacion.ts`, `pantallas/Bienvenida.tsx`, `pantallas/Historial.tsx`, `pantallas/Pedidos.tsx`, `ui/Atajos.tsx` |
-| `periodos` | Meses de trabajo de cada área: abierto o cerrado, quién y cuándo cerró. Un mes cerrado no se reabre. | lee | `lib/sesion.tsx`, `pantallas/Cierre.tsx` |
-| `personas` | Personas que pueden entrar (con su correo real de la empresa), si son administradores y si están activas. | lee | `lib/sesion.tsx`, `pantallas/Administracion.tsx`, `pantallas/Estado.tsx`, `pantallas/Historial.tsx`, `pantallas/Tablero.tsx` |
-| `programaciones` | Tareas mensuales: qué definición del catálogo, de quién, de qué empresa, qué día vence y en qué meses. | lee, agrega, cambia | `pantallas/Bienvenida.tsx`, `pantallas/Catalogo.tsx` |
+| `pedidos` | Pedidos de otras áreas a esta (o cargados a mano), con quién pidió, para cuándo y por dónde llegó. | lee, agrega | `App.tsx`, `lib/base.types.ts`, `lib/navegacion.ts`, `pantallas/Bienvenida.tsx`, `pantallas/Historial.tsx`, `pantallas/Pedidos.tsx`, `ui/Atajos.tsx` |
+| `periodos` | Meses de trabajo de cada área: abierto o cerrado, quién y cuándo cerró. Un mes cerrado no se reabre. | lee | `lib/base.types.ts`, `lib/sesion.tsx`, `pantallas/Cierre.tsx` |
+| `personas` | Personas que pueden entrar (con su correo real de la empresa), si son administradores y si están activas. | lee | `lib/base.types.ts`, `lib/sesion.tsx`, `pantallas/Administracion.tsx`, `pantallas/Estado.tsx`, `pantallas/Historial.tsx`, `pantallas/Tablero.tsx` |
+| `programaciones` | Tareas mensuales: qué definición del catálogo, de quién, de qué empresa, qué día vence y en qué meses. | lee, agrega, cambia | `lib/base.types.ts`, `pantallas/Bienvenida.tsx`, `pantallas/Catalogo.tsx` |
 | `reasignaciones_baja` | Quién repartió qué de una baja, a quién y cuándo. Solo admite agregar. | lee | — |
 | `seiri_decisiones` | Ordenar la semana: qué se decidió con cada propuesta (mantener por 90 días, quitar el caso o revisar el instructivo). | lee | — |
-| `sucursales` | Sucursales (San Luis, Villa Mercedes, Merlo, San Juan). | lee, agrega, cambia | — |
-| `tareas` | Cada tarea de un mes: una fila por vez, nunca se reinicia. Solo cambia con las funciones de la base. | lee | `pantallas/Ausencias.tsx`, `pantallas/Bajas.tsx`, `pantallas/Calendario.tsx`, `pantallas/Ficha.tsx`, `pantallas/Historial.tsx`, `pantallas/Mapa.tsx` |
-| `tareas_con_mes` (vista) | Tareas con el nombre del mes; de_otro_mes marca las que pasaron sin terminar desde un mes anterior. | lee | `lib/datos.ts`, `pantallas/Ficha.tsx`, `ui/Buscador.tsx` |
-| `tareas_origen_vencimiento` (vista) | De qué impuesto y fecha oficial sale el vencimiento de cada tarea impositiva. | lee | — |
+| `sucursales` | Sucursales (San Luis, Villa Mercedes, Merlo, San Juan). | lee, agrega, cambia | `lib/base.types.ts` |
+| `tareas` | Cada tarea de un mes: una fila por vez, nunca se reinicia. Solo cambia con las funciones de la base. | lee | `lib/base.types.ts`, `pantallas/Ausencias.tsx`, `pantallas/Bajas.tsx`, `pantallas/Calendario.tsx`, `pantallas/Ficha.tsx`, `pantallas/Historial.tsx`, `pantallas/Mapa.tsx` |
+| `tareas_con_mes` (vista) | Tareas con el nombre del mes; de_otro_mes marca las que pasaron sin terminar desde un mes anterior. | lee | `lib/base.types.ts`, `lib/datos.ts`, `pantallas/Ficha.tsx`, `ui/Buscador.tsx` |
+| `tareas_origen_vencimiento` (vista) | De qué impuesto y fecha oficial sale el vencimiento de cada tarea impositiva. | lee | `lib/base.types.ts` |
 | `tareas_pasos` | Checklist de una tarea del mes, con quién tildó cada paso y su respaldo. | lee | `pantallas/Ficha.tsx` |
-| `tareas_tipo` | Catálogo: la definición de cada tarea (nombre, instructivo, peso, minutos, checklist, doble firma). | lee, agrega, cambia | `pantallas/Catalogo.tsx`, `pantallas/Ficha.tsx`, `pantallas/MejoraContinua.tsx`, `pantallas/Mejoras.tsx`, `pantallas/NuevaTarea.tsx` |
+| `tareas_tipo` | Catálogo: la definición de cada tarea (nombre, instructivo, peso, minutos, checklist, doble firma). | lee, agrega, cambia | `lib/base.types.ts`, `pantallas/Catalogo.tsx`, `pantallas/Ficha.tsx`, `pantallas/MejoraContinua.tsx`, `pantallas/Mejoras.tsx`, `pantallas/NuevaTarea.tsx` |
 | `tareas_tipo_pasos` | Checklist de cada definición del catálogo. | lee, agrega, cambia, borra | — |
 | `tiempos` | Registros del cronómetro de cada tarea. | lee | `lib/datos.ts` |
 | `traspasos` | Traspasos de cartera de una persona a otra, definitivos o con fecha de vuelta. | lee, agrega, cambia, borra | `lib/cubiertos.ts`, `pantallas/Ausencias.tsx` |
-| `unidades` | Áreas internas de negocio (nuevos, usados, postventa, plan de ahorro). No son empresas. | lee, agrega, cambia | — |
+| `unidades` | Áreas internas de negocio (nuevos, usados, postventa, plan de ahorro). No son empresas. | lee, agrega, cambia | `lib/base.types.ts` |
 | `vencimientos` | Vencimiento de cada obligación de cada empresa en cada mes (sale del calendario oficial). | lee, agrega, cambia | — |
 | `vistas_guardadas` | Filtros que cada persona guarda con un nombre. | lee, agrega, cambia, borra | — |
 
@@ -775,6 +857,8 @@ Todas con seguridad por fila. "Desde la página" es lo que permite el rol con se
 - **`hallazgos`:** `id` uuid, `tarea_id` uuid, `tipo` tipo_hallazgo, `detalle` text, `cargado_por` uuid, `cargado_el` timestamp with time zone, `corregido` boolean, `corregido_por` uuid?, `corregido_el` timestamp with time zone?
 - **`historial`:** `id` bigint, `cuando` timestamp with time zone, `quien_persona_id` uuid?, `quien_usuario` uuid?, `tabla` text, `fila_id` text?, `area_id` uuid?, `tarea_id` uuid?, `accion` text, `antes` jsonb?, `despues` jsonb?
 - **`historial_sellos`:** `id` bigint, `sellado_el` timestamp with time zone, `desde_id` bigint, `hasta_id` bigint, `filas` integer, `huella_anterior` text?, `huella` text
+- **`interruptores`:** `id` uuid, `clave` text, `area_id` uuid?, `persona_id` uuid?, `encendido` boolean, `cambiado_por` uuid?, `cambiado_el` timestamp with time zone
+- **`interruptores_catalogo`:** `clave` text, `titulo` text, `descripcion` text, `encendido_por_defecto` boolean
 - **`marcas`:** `id` uuid, `empresa_id` uuid, `nombre` text, `activa` boolean
 - **`mejoras`:** `id` uuid, `area_id` uuid, `propuesta_por` uuid, `titulo` text, `detalle` text?, `estado` estado_mejora, `creada_el` timestamp with time zone, `adoptada_el` timestamp with time zone?
 - **`mejoras_tareas`:** `mejora_id` uuid, `tarea_tipo_id` uuid
