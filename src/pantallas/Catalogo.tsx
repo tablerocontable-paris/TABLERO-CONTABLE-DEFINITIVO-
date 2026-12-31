@@ -212,11 +212,19 @@ function EditarCaso({ c, cerrar, alGuardar }: { c: Caso; cerrar: () => void; alG
     if (error) { avisar(textoError(error), 'error'); return }
     avisar('Caso guardado. Vale para los meses que se abran desde ahora.'); alGuardar()
   }
+  // Sin "¿Seguro?": se quita al momento y el aviso trae "Deshacer" (vuelve a activarlo tal como estaba).
   async function quitar() {
-    if (!confirm('¿Quitar este caso? No se abre más en los meses que vienen. La tarea del mes abierto queda como está.')) return
     const { error } = await supabase.from('programaciones').update({ activa: false }).eq('id', c.id)
     if (error) { avisar(textoError(error), 'error'); return }
-    avisar('Caso quitado. Ya no se abre en los meses que vienen.'); alGuardar()
+    avisar('Caso quitado. Ya no se abre en los meses que vienen; la tarea del mes abierto queda como está.', 'ok', {
+      texto: 'Deshacer',
+      hacer: async () => {
+        const r = await supabase.from('programaciones').update({ activa: true }).eq('id', c.id)
+        if (r.error) { avisar(textoError(r.error), 'error'); return }
+        avisar('Caso de vuelta, como estaba.'); alGuardar()
+      },
+    })
+    alGuardar()
   }
   return (
     <div className="editar-caso">

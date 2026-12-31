@@ -8,6 +8,7 @@ import { Icono } from './Icono'
 import { useSalida } from './Ventana'
 import { useAtraparFoco } from './foco'
 import { coincide, patronSinTildes } from '../lib/texto'
+import { Vacio } from './piezas'
 
 interface Resultado { tipo: 'pantalla' | 'tarea'; id: string; texto: string; detalle?: string; color?: string }
 
@@ -53,7 +54,7 @@ export function Buscador({ items, cerrar: cerrarYa }: { items: ItemNav[]; cerrar
             if (e.key === 'Enter') elegir(res[sel])
           }} /><kbd>Esc</kbd></div>
         <div className="buscador-lista">
-          {res.length === 0 && <div className="vacio">Sin resultados.</div>}
+          {res.length === 0 && <Vacio titulo="Sin resultados." texto="Probá con una parte del nombre o con el nombre de la empresa." />}
           {res.map((r, i) => (
             <button key={r.tipo + r.id} className={`buscador-item ${i === sel ? 'sel' : ''}`} onMouseEnter={() => setSel(i)} onClick={() => elegir(r)}>
               {r.tipo === 'tarea' ? <span className="punto" style={{ background: r.color }} /> : <Icono n="flecha" t={14} />}

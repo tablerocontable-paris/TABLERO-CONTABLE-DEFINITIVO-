@@ -5,7 +5,7 @@ import { useAvisos } from '../ui/avisos'
 import { useEnvio } from '../lib/envio'
 import type { Rol } from '../lib/tipos'
 import { Marco } from './Marco'
-import { Avatar } from '../ui/piezas'
+import { Avatar, Vacio } from '../ui/piezas'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
 import { irBaja } from '../lib/ruta'
@@ -53,7 +53,7 @@ export function Administracion() {
         <div className="aviso-linea"><Icono n="equipo" />Solo pueden entrar los correos que des de alta acá{dominios.length ? `, de ${dominios.join(', ')}` : ''}. La persona entra la primera vez con un enlace a su correo y crea su contraseña.</div>
         <div className="lista cascada">
           <div className="fila fila-admin encabezado-tabla" aria-hidden="true"><span>Persona</span><span>Rol</span><span>Jefe directo</span><span>Estado</span><span /></div>
-          {filas?.length === 0 && <div className="vacio">Todavía no hay nadie en el área.</div>}
+          {filas?.length === 0 && <Vacio titulo="Todavía no hay nadie en el área." texto="Dá de alta a cada persona con su correo de la empresa: le llega el enlace para entrar la primera vez." accion={{ texto: 'Dar de alta', hacer: () => setAlta(true) }} />}
           {filas?.map(f => (
             <div key={f.persona_id} className="fila fila-admin">
               <span className="persona"><Avatar nombre={f.personas?.nombre ?? '?'} /><span><strong>{f.personas?.nombre}</strong><span className="texto-3">{f.personas?.correo}</span></span></span>

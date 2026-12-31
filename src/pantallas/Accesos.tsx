@@ -8,7 +8,7 @@ import { fechaHora } from '../lib/fechas'
 import { Marco } from './Marco'
 import { Ventana } from '../ui/Ventana'
 import { Icono } from '../ui/Icono'
-import { EtiquetaEmpresa } from '../ui/piezas'
+import { EtiquetaEmpresa, Vacio } from '../ui/piezas'
 import { copiar } from '../lib/texto'
 
 interface Acceso { id: string; sitio: string; direccion: string | null; usuario: string | null; empresa_id: string | null; accesos_titulares: { persona_id: string }[]; accesos_cambios: { persona_id: string; cambiado_el: string }[] }
@@ -36,7 +36,8 @@ export function Accesos() {
       acciones={rol === 'jefe' ? <button className="btn btn-secundario" onClick={() => setNuevo(true)}><Icono n="mas" t={16} />Agregar acceso</button> : undefined}>
       <div className="aviso-linea"><Icono n="cierre" />El tablero no guarda contraseñas. Cada uno guarda las suyas en su propio gestor (por ejemplo Bitwarden, gratis).</div>
       <div className="lista cascada">
-        {lista && lista.length === 0 && <div className="vacio">Todavía no hay accesos cargados.</div>}
+        {lista && lista.length === 0 && <Vacio titulo="Todavía no hay accesos cargados." texto={rol === 'jefe' ? 'Cargá cada sistema que usa el área con su usuario y quiénes lo usan. Las claves no se guardan acá.' : 'Los carga el jefe del área. Las claves no se guardan acá.'}
+          accion={rol === 'jefe' ? { texto: 'Agregar acceso', hacer: () => setNuevo(true) } : undefined} />}
         {(lista ?? []).map(a => {
           const ultimo = [...a.accesos_cambios].sort((x, y) => y.cambiado_el.localeCompare(x.cambiado_el))[0]
           const soyTitular = a.accesos_titulares.some(t => t.persona_id === persona.id)

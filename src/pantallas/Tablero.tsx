@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react'
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE, type KeyboardEvent as KE } from 'react'
 import { useSesion } from '../lib/sesion'
 import { acciones, avisoAlReabrir, useTareas, type Avance } from '../lib/datos'
 import { guardarCache, leerCache } from '../lib/cache'
@@ -133,9 +133,18 @@ export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
   const amb = emp ? ambiente(emp.color) : null
   const hayFiltros = JSON.stringify({ ...f, empresa: null }) !== JSON.stringify({ ...FILTROS_VACIOS, empresa: null }) || !!f.empresa
 
+  /** Cómo deshacer un movimiento entre Pendientes, En curso y Esperando (los que no piden motivo ni firma). */
+  function volverA(t: Tarea, origen: Columna): { origen: Columna; accion: () => PromiseLike<{ error: unknown }> } | undefined {
+    if (origen === 'pendiente') return { origen, accion: () => acciones.volverAPendiente(t.id) }
+    if (origen === 'en_curso') return { origen, accion: () => acciones.iniciar(t.id) }
+    if (origen === 'esperando' && t.esperando_a) return { origen, accion: () => acciones.esperar(t.id, t.esperando_a!) }
+    return undefined
+  }
+
   // Mover una tarjeta: cada destino llama a la acción de la base que corresponde.
   /** Devuelve si la base aceptó el cambio (así un aviso de "listo" no aparece después de un error). */
-  async function ejecutar(t: Tarea, destino: Columna, accion: () => PromiseLike<{ error: unknown; data?: unknown }>, festejo = false): Promise<boolean> {
+  async function ejecutar(t: Tarea, destino: Columna, accion: () => PromiseLike<{ error: unknown; data?: unknown }>, festejo = false,
+    deshacer?: { origen: Columna; accion: () => PromiseLike<{ error: unknown }> }): Promise<boolean> {
     setMovidas(m => new Map(m).set(t.id, destino))
     const { error, data } = await accion()
     if (error) {
@@ -144,6 +153,13 @@ export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
     }
     if (data === 'en_revision' && destino === 'terminada') { capturar(); setMovidas(m => new Map(m).set(t.id, 'en_revision')); avisar('Lleva doble firma: pasó a revisión') }
     else if (festejo) festejar()
+    else if (deshacer) {
+      const titulo = COLUMNAS.find(c => c.estado === destino)!.titulo
+      // Sin "¿Seguro?": el cambio se hace y el aviso trae "Deshacer", que la devuelve a donde estaba.
+      avisar(`«${t.nombre}» pasó a ${titulo}.`, 'ok', { texto: 'Deshacer', hacer: () => {
+        capturar(); void ejecutar({ ...t, estado: destino }, deshacer.origen, deshacer.accion)
+      } })
+    }
     await recargar()
     setMovidas(m => { const n = new Map(m); n.delete(t.id); return n })
     return true
@@ -164,8 +180,8 @@ export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
       avisar('Primero reabrila: arrastrala a En curso o a Pendientes.', 'error'); return
     }
     switch (destino) {
-      case 'en_curso': return void ejecutar(t, destino, () => acciones.iniciar(t.id))
-      case 'pendiente': return void ejecutar(t, destino, () => acciones.volverAPendiente(t.id))
+      case 'en_curso': return void ejecutar(t, destino, () => acciones.iniciar(t.id), false, volverA(t, origen))
+      case 'pendiente': return void ejecutar(t, destino, () => acciones.volverAPendiente(t.id), false, volverA(t, origen))
       case 'esperando': setPedido({ t, destino, tipo: 'esperar' }); return
       case 'en_revision':
         if (t.doble_firma) return void ejecutar(t, destino, () => acciones.terminar(t.id))
@@ -202,8 +218,13 @@ export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
         </select>
         <button className={`filtro ${f.urgentes ? 'activo' : ''}`} onClick={() => cambiarFiltros({ ...f, urgentes: !f.urgentes })} aria-pressed={f.urgentes}>Urgentes</button>
         {hayFiltros && <button className="btn btn-silencioso btn-chico" onClick={() => cambiarFiltros(FILTROS_VACIOS)}><Icono n="cerrar" t={14} />Limpiar filtros</button>}
-        <span className="texto-3 ayuda-arrastre" title="Arrastrá las tarjetas con el mouse para cambiarlas de columna.">Arrastrá las tarjetas para moverlas</span>
+        <span className="texto-3 ayuda-arrastre" title="Arrastrá las tarjetas con el mouse, o con el teclado: Alt + flecha derecha o izquierda sobre la tarjeta. También con el botón ⋯ de cada tarjeta.">Arrastrá las tarjetas, o Alt + flechas</span>
       </div>
+      {tareas !== null && hayFiltros && visibles.length === 0 && tareas.length > 0 && (
+        <div className="vacio vacio-filtros"><strong>Ninguna tarea coincide con los filtros.</strong>
+          <span>Hay {tareas.length} tareas que no se ven por los filtros de arriba.</span>
+          <button className="btn btn-chico" onClick={() => cambiarFiltros(FILTROS_VACIOS)}><Icono n="cerrar" t={14} />Limpiar filtros</button></div>
+      )}
       {tareas === null ? <div className="lista"><div className="vacio">Cargando…</div></div> : (
         <div className="kanban" ref={kanban}
           style={{ gridTemplateColumns: COLUMNAS.map(c => prefs.plegadas.includes(c.estado) ? 'minmax(150px, .6fr)' : 'minmax(200px, 1fr)').join(' ') }}>
@@ -220,7 +241,7 @@ export function Tablero({ tareaAbierta }: { tareaAbierta: string | null }) {
         ayuda={avisoAlReabrir(rol, pedido.t.responsable_id === persona.id).ayuda}
         cerrar={() => setPedido(null)} enviar={m => { const p = pedido; setPedido(null); capturar(); ejecutar(p.t, p.destino, () => acciones.reabrir(p.t.id, m, p.destino === 'pendiente')).then(ok => { if (ok) avisar(avisoAlReabrir(rol, p.t.responsable_id === persona.id).listo) }) }} />}
       {pedido?.tipo === 'esperar' && <VentanaTexto titulo="Esperando a otro" etiqueta="A quién o qué estás esperando" ayuda="Por ejemplo: el resumen del banco, la respuesta de Tesorería." boton="Guardar" minimo={2}
-        cerrar={() => setPedido(null)} enviar={m => { const p = pedido; setPedido(null); capturar(); ejecutar(p.t, p.destino, () => acciones.esperar(p.t.id, m)) }} />}
+        cerrar={() => setPedido(null)} enviar={m => { const p = pedido; setPedido(null); capturar(); ejecutar(p.t, p.destino, () => acciones.esperar(p.t.id, m), false, volverA(p.t, columnaDe(p.t))) }} />}
       {pedido?.tipo === 'revision' && <Ventana titulo="Pedir revisión" cerrar={() => setPedido(null)}>
         <p className="texto-2">«{pedido.t.nombre}» se da por terminada y pasa a En revisión. La revisa el jefe directo del responsable (o el jefe del área), que recibe un aviso y la aprueba o la devuelve con un comentario.</p>
         <p className="texto-3">Necesita el checklist completo, igual que al terminarla.</p>
@@ -282,7 +303,7 @@ function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, pl
         <div className="kanban-lista">
           {tareas.length === 0 && <span className="texto-3 kanban-vacio">Nada acá. Soltá una tarjeta para moverla.</span>}
           {tareas.slice(0, tope).map(t => <TarjetaTarea key={t.id} t={t} hoy={hoy} avance={avance.get(t.id)} abierta={abierta === t.id}
-            responsable={personas?.get(t.responsable_id)} soltar={soltar} />)}
+            responsable={personas?.get(t.responsable_id)} soltar={soltar} columna={col.estado} />)}
           {tareas.length > tope && <button className="btn btn-silencioso btn-chico kanban-mas" onClick={() => setTope(n => n + TOPE_COLUMNA)}>
             Mostrar {Math.min(TOPE_COLUMNA, tareas.length - tope)} más <span className="texto-3">(quedan {tareas.length - tope})</span></button>}
         </div>
@@ -294,9 +315,13 @@ function ColumnaKanban({ col, indice, tareas, hoy, avance, abierta, personas, pl
 let ultimoArrastre = 0
 
 /** Tarjeta que se arrastra con el mouse: se levanta, sigue al puntero inclinada y, al soltarla, vuela a su lugar. */
-function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar }: {
-  t: Tarea; hoy: string; avance?: Avance; abierta: boolean; responsable?: string; soltar: (t: Tarea, destino: Columna, rect: DOMRect) => void
+function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar, columna }: {
+  t: Tarea; hoy: string; avance?: Avance; abierta: boolean; responsable?: string; soltar: (t: Tarea, destino: Columna, rect: DOMRect) => void; columna: Columna
 }) {
+  // El menú ⋯ va fijo en la pantalla (la columna se desplaza por dentro y lo cortaría abajo).
+  const [menu, setMenu] = useState<{ top: number; right: number } | null>(null)
+  const cerrarMenu = useCallback(() => setMenu(null), [])
+  const caja = useCerrarAfuera<HTMLDivElement>(!!menu, cerrarMenu)
   const { empresaPorId } = useSesion()
   const emp = t.empresa_id ? empresaPorId.get(t.empresa_id) : undefined
   const est = estadoVisible(t, hoy)
@@ -344,9 +369,25 @@ function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar }: {
     e.currentTarget.classList.remove('arrastrando'); document.body.classList.remove('arrastrando-tarjeta')
   }
 
+  /** Mover sin mouse (como Trello y Jira): Alt + flecha a la columna de al lado, o el botón ⋯ con la lista de columnas. */
+  function moverA(destino: Columna, el: HTMLElement | null) {
+    setMenu(null)
+    if (destino === columna || !el) return
+    soltar(t, destino, el.getBoundingClientRect())
+    requestAnimationFrame(() => (document.querySelector(`[data-tarjeta="${t.id}"]`) as HTMLElement | null)?.focus())
+  }
+  function tecla(e: KE<HTMLButtonElement>) {
+    if (!e.altKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return
+    e.preventDefault()
+    const i = COLUMNAS.findIndex(c => c.estado === columna) + (e.key === 'ArrowRight' ? 1 : -1)
+    if (i >= 0 && i < COLUMNAS.length) moverA(COLUMNAS[i]!.estado, e.currentTarget)
+  }
+
   return (
+    <div className="tarjeta-caja" ref={caja}>
     <button data-tarjeta={t.id} className={`tarjeta-tarea ${abierta ? 'seleccionada' : ''}`}
-      onPointerDown={abajo} onPointerMove={mover} onPointerUp={arriba} onPointerCancel={cancelar}
+      onPointerDown={abajo} onPointerMove={mover} onPointerUp={arriba} onPointerCancel={cancelar} onKeyDown={tecla}
+      aria-keyshortcuts="Alt+ArrowRight Alt+ArrowLeft"
       onClick={() => { if (Date.now() - ultimoArrastre < 300) return; ir('tablero', t.id) }}>
       <span className="franja" style={{ background: ambiente(emp?.color).color }} aria-hidden="true" />
       <span className="tt-arriba"><EtiquetaEmpresa empresa={emp} />{(est === 'vencida' || est === 'por_vencer') && <ChipEstado estado={est} chico />}</span>
@@ -363,5 +404,16 @@ function TarjetaTarea({ t, hoy, avance, abierta, responsable, soltar }: {
         {responsable && <span title={responsable}><Avatar nombre={responsable} t={22} /></span>}
       </span>
     </button>
+    <button className="btn btn-silencioso btn-icono-chico tarjeta-mover" aria-label={`Mover «${t.nombre}»`} aria-haspopup="menu" aria-expanded={!!menu}
+      title="Mover a otra columna" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenu(m => m ? null : { top: Math.min(r.bottom + 4, innerHeight - 220), right: Math.max(8, innerWidth - r.right) }) }}><Icono n="puntos" t={16} /></button>
+    {menu && (
+      <div className="menu-flotante menu-mover entra-medio" role="menu" aria-label={`Mover «${t.nombre}» a`} style={{ top: menu.top, right: menu.right }}>
+        <span className="texto-3 menu-nota">Mover a</span>
+        {COLUMNAS.filter(c => c.estado !== columna).map(c => (
+          <button key={c.estado} role="menuitem" className="menu-item" onClick={e => moverA(c.estado, e.currentTarget.closest('.tarjeta-caja')?.querySelector('[data-tarjeta]') as HTMLElement | null)}>{c.titulo}</button>
+        ))}
+      </div>
+    )}
+    </div>
   )
 }

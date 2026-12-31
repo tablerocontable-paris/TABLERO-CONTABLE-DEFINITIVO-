@@ -91,7 +91,7 @@ Pantalla Calendario: vencimientos impositivos, Ganancias, cierres de mes y de ej
 - **Recibe:** `p_desde date, p_hasta date`
 - **Devuelve:** `TABLE(tipo text, fecha date, hasta date, titulo text, detalle text, empresa_id uuid, persona_id uuid, ref uuid)`
 - **Quién:** con sesión; la función controla el rol
-- **La usa:** `App.tsx`, `lib/navegacion.ts`, `lib/supabase.ts`, `pantallas/Calendario.tsx`, `pantallas/Ficha.tsx`
+- **La usa:** `App.tsx`, `lib/navegacion.ts`, `lib/supabase.ts`, `pantallas/Calendario.tsx`, `pantallas/Ficha.tsx`, `ui/Atajos.tsx`
 - **Definida en:** `20261229210752_calendario_y_avisos`
 
 ### `cambiar_membresia`
@@ -702,7 +702,7 @@ Todas con seguridad por fila. "Desde la página" es lo que permite el rol con se
 | `ajustes_area` | Parámetros de control de cada área que fija el jefe: tolerancia de las conciliaciones y porcentaje de la revisión por muestreo. | lee | `pantallas/AjustesArea.tsx`, `pantallas/Ficha.tsx` |
 | `ajustes_correo` | Correo de los avisos. Apagado hasta que haya un servidor de correo propio. | nada | — |
 | `analisis_causa` | Cinco porqués: al tercer hallazgo del mismo tipo en una definición se abre un análisis corto que termina en una mejora. | lee | `pantallas/Control.tsx` |
-| `anotador` | Notas rápidas de cada persona (celular y compu). Con un toque se pasan a tarea. | lee, agrega, cambia, borra | `App.tsx`, `lib/navegacion.ts`, `pantallas/Anotador.tsx`, `pantallas/Marco.tsx`, `pantallas/NuevaTarea.tsx` |
+| `anotador` | Notas rápidas de cada persona (celular y compu). Con un toque se pasan a tarea. | lee, agrega, cambia, borra | `App.tsx`, `lib/navegacion.ts`, `pantallas/Anotador.tsx`, `pantallas/Marco.tsx`, `pantallas/NuevaTarea.tsx`, `ui/Atajos.tsx` |
 | `areas` | Áreas del grupo. Hoy Contabilidad; las demás se agregan como dato. | lee, agrega, cambia | `lib/sesion.tsx` |
 | `ausencias` | Quién falta y quién lo reemplaza. Sin motivo: no se guardan licencias médicas. | lee, agrega, cambia, borra | `App.tsx`, `lib/cubiertos.ts`, `lib/navegacion.ts`, `pantallas/Ausencias.tsx`, `pantallas/Calendario.tsx` |
 | `avisos` | Bandeja de cada persona: menciones, asignaciones, revisiones, vencimientos y alertas. Algunos piden correo. | lee | `pantallas/Bandeja.tsx` |
@@ -729,7 +729,7 @@ Todas con seguridad por fila. "Desde la página" es lo que permite el rol con se
 | `objetivos` | Objetivos del área por trimestre: indicador, empresa (o todas) y meta (en todos, menos es mejor). El avance lo calcula el tablero. | lee | — |
 | `obligaciones` | Impuestos y presentaciones de cada empresa (organismo e impuesto). | lee, agrega, cambia | — |
 | `partidas_conciliacion` | Partidas que explican la diferencia de una conciliación (libros menos la otra fuente). Las abiertas siguen apareciendo en la conciliación de la misma cuenta los meses siguientes hasta cerrarlas con su fecha. | lee | — |
-| `pedidos` | Pedidos de otras áreas a esta (o cargados a mano), con quién pidió, para cuándo y por dónde llegó. | lee, agrega | `App.tsx`, `lib/navegacion.ts`, `pantallas/Bienvenida.tsx`, `pantallas/Historial.tsx`, `pantallas/Pedidos.tsx` |
+| `pedidos` | Pedidos de otras áreas a esta (o cargados a mano), con quién pidió, para cuándo y por dónde llegó. | lee, agrega | `App.tsx`, `lib/navegacion.ts`, `pantallas/Bienvenida.tsx`, `pantallas/Historial.tsx`, `pantallas/Pedidos.tsx`, `ui/Atajos.tsx` |
 | `periodos` | Meses de trabajo de cada área: abierto o cerrado, quién y cuándo cerró. Un mes cerrado no se reabre. | lee | `lib/sesion.tsx`, `pantallas/Cierre.tsx` |
 | `personas` | Personas que pueden entrar (con su correo real de la empresa), si son administradores y si están activas. | lee | `lib/sesion.tsx`, `pantallas/Administracion.tsx`, `pantallas/Estado.tsx`, `pantallas/Historial.tsx`, `pantallas/Tablero.tsx` |
 | `programaciones` | Tareas mensuales: qué definición del catálogo, de quién, de qué empresa, qué día vence y en qué meses. | lee, agrega, cambia | `pantallas/Bienvenida.tsx`, `pantallas/Catalogo.tsx` |

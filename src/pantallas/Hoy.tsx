@@ -8,7 +8,7 @@ import { ambiente, varsAmbiente } from '../lib/ambientes'
 import { estadoVisible, estaAbierta, periodoEnCurso, textoVence } from '../lib/estados'
 import { cuandoVence, diasEntre, duracion, fechaLarga, hoyISO, mayuscula, nombreMes, saludo } from '../lib/fechas'
 import type { CierreEmpresa, CobroPendiente, Tarea } from '../lib/tipos'
-import { ChipEstado, EtiquetaEmpresa, FiltroEmpresas, InsigniaMesAnterior, Progreso } from '../ui/piezas'
+import { ChipEstado, EtiquetaEmpresa, FiltroEmpresas, InsigniaMesAnterior, Progreso, Vacio, abrirNuevaTarea } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
 import { Marco } from './Marco'
 import { Ficha } from './Ficha'
@@ -81,7 +81,9 @@ export function Hoy({ tareaAbierta }: { tareaAbierta: string | null }) {
 
       {error ? <div className="aviso-linea"><Icono n="alerta" />{textoError(error)}<button className="btn btn-secundario btn-chico" onClick={recargar}>Reintentar</button></div>
         : tareas === null ? <Esqueleto />
-        : tareas.length === 0 ? <div className="lista"><div className="vacio"><strong>No tenés tareas en el mes abierto.</strong><span>{rol === 'jefe' ? 'Las tareas de tu equipo están en el Tablero, con "Todo el área".' : 'Cuando tu jefe te asigne tareas, aparecen acá.'}</span></div></div>
+        : tareas.length === 0 ? <div className="lista"><Vacio titulo="No tenés tareas en el mes abierto."
+            texto={rol === 'jefe' ? 'Las tareas de tu equipo están en el Tablero, con "Todo el área".' : 'Cuando tu jefe te asigne tareas, aparecen acá. Si tenés algo para hacer que no está, cargalo vos.'}
+            accion={rol === 'jefe' ? { texto: 'Ir al Tablero', hacer: () => ir('tablero') } : { texto: 'Cargar una tarea', hacer: abrirNuevaTarea }} /></div>
         : (
           <div className="cascada" style={{ display: 'grid', gap: 20 }} key={filtro ?? 'todas'}>
             {cobros.length > 0 && (

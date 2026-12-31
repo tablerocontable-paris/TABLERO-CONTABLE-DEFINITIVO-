@@ -8,6 +8,7 @@ import { fechaHora } from '../lib/fechas'
 import { Marco } from './Marco'
 import { Icono } from '../ui/Icono'
 import { NuevaTarea } from './NuevaTarea'
+import { Vacio } from '../ui/piezas'
 
 interface Nota { id: string; texto: string; tarea_id: string | null; creado_el: string }
 
@@ -59,7 +60,7 @@ export function Anotador() {
       <section className="seccion">
         <div className="seccion-titulo"><h2>Para pasar a tarea</h2><span className="cuenta">{pendientes.length}</span></div>
         <div className="lista cascada">
-          {notas && pendientes.length === 0 && <div className="vacio">No tenés nada anotado sin pasar.</div>}
+          {notas && pendientes.length === 0 && <Vacio titulo="No tenés nada anotado sin pasar." texto="Escribí arriba lo que te acuerdes al pasar. Después, con un toque, lo pasás a tarea." />}
           {pendientes.map((n, i) => (
             <div key={n.id} className="nota" style={{ '--i': i } as CSSProperties}>
               <div className="nota-texto"><p>{n.texto}</p><span className="texto-3">{fechaHora(n.creado_el)}</span></div>

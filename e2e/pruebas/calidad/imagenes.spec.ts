@@ -33,6 +33,11 @@ for (const tema of ['claro', 'oscuro'] as const) {
         const contenido = page.locator('main')
         await expect(contenido).toHaveScreenshot(`${pantalla}-${tema}.png`, { mask: VARIABLE.map(s => contenido.locator(s)) })
       }
+      await page.keyboard.press('?')
+      const atajos = page.getByRole('dialog', { name: 'Atajos de teclado' })
+      await expect(atajos).toBeVisible()
+      await page.waitForTimeout(400)
+      await expect(atajos).toHaveScreenshot(`atajos-${tema}.png`)
     })
   })
 }
