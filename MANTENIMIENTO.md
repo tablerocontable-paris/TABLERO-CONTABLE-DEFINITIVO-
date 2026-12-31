@@ -84,7 +84,7 @@ Además de las pruebas de siempre (`ci.yml`), cada PR pasa por estos controles. 
 
 - **Un cambio de diseño a propósito** hace fallar las pruebas de imagen: se actualizan con `bash e2e/correr.sh --project=calidad-chromium --update-snapshots` (con el entorno E2E levantado) y las fotos nuevas se miran en el PR antes de unir.
 - **Trusted Types:** la política de contenido no deja escribir HTML en la página salvo por la política `tablero-logo`, que solo acepta los dos dibujos del logo. Si algún día hace falta otra, se agrega con nombre en `public/_headers` y su prueba en `src/lib/seguridad.test.tsx`.
-- **Para que GitHub avise de paquetes con fallas apenas se publican** (sin esperar al lunes): Settings → Advanced Security → encender "Dependabot alerts", "Dependabot security updates" y "Private vulnerability reporting". Lo hace el dueño del repositorio. El escaneo de secretos y su bloqueo al subir ya están encendidos.
+- **Para que GitHub avise de paquetes con fallas apenas se publican** (sin esperar al lunes): Settings → Advanced Security → encender "Dependency graph" (sin esto la revisión de paquetes nuevos avisa y no corre), "Dependabot alerts", "Dependabot security updates" y "Private vulnerability reporting". Lo hace el dueño del repositorio. El escaneo de secretos y su bloqueo al subir ya están encendidos.
 
 ## Auditorías periódicas
 

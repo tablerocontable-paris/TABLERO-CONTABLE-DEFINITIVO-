@@ -15,7 +15,20 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+      # Necesita el "Dependency graph" del repositorio (Settings > Advanced Security). Mientras esté apagado, avisa y no frena.
+      - name: ¿Está encendido el gráfico de dependencias?
+        id: grafo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/dependency-graph/compare/${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" > /dev/null 2>&1; then
+            echo "listo=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=no" >> "$GITHUB_OUTPUT"
+            echo "::warning::La revisión de paquetes nuevos no corrió: falta encender Settings > Advanced Security > Dependency graph (ver MANTENIMIENTO.md)."
+          fi
+      - if: steps.grafo.outputs.listo == 'si'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate
           comment-summary-in-pr: never
