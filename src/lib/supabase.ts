@@ -32,7 +32,8 @@ function anotarRespuesta(url: string, metodo: string, status: number) {
 
 /** Funciones de la base que solo leen (van por POST, pero no cambian nada). */
 const SOLO_LEEN = new Set(['avance_del_mes', 'bajas_del_area', 'calendario', 'correos_por_enviar', 'estado_sistema', 'panel_baja',
-  'registrar_error', 'revision_de_accesos', 'tareas_de_ausencia', 'version_base'])
+  'registrar_error', 'revision_de_accesos', 'tareas_de_ausencia', 'version_base',
+  'buscar_en_el_area', 'exportar_tareas', 'mis_interruptores', 'sugerencias_de_indices'])
 /** ¿Este pedido cambió algo en la base? Entonces lo guardado en memoria de cualquier pantalla puede estar viejo
  *  (por ejemplo, terminar una tarea en Hoy y pasar al Tablero): se vacía y cada pantalla vuelve a leer al abrirse.
  *  Una función nueva que solo lee y no está en la lista solo hace que se vuelva a leer de más, nunca de menos. */
@@ -148,6 +149,7 @@ export function textoError(e: unknown): string {
   // Choques que frena la base cuando dos personas cargan lo mismo a la vez (los controles de siempre ya avisan con su texto).
   if (m && /^duplicate key value/i.test(m)) return 'Eso ya está cargado: puede que otra persona lo haya cargado recién. Actualizá la pantalla para verlo.'
   if (m && /exclusion constraint/i.test(m)) return 'Se superpone con algo que ya está cargado en esas fechas: puede que otra persona lo haya cargado recién. Actualizá la pantalla para verlo.'
-  if (m && /deadlock detected|could not serialize|could not obtain lock/i.test(m)) return 'Otra persona estaba cambiando lo mismo en ese momento. Probá de nuevo.'
+  if (m && /deadlock detected|could not serialize|could not obtain lock|lock timeout/i.test(m)) return 'Otra persona estaba cambiando lo mismo en ese momento. Probá de nuevo.'
+  if (m && /statement timeout|canceling statement/i.test(m)) return 'La base tardó demasiado en responder. Probá de nuevo en un momento; si vuelve a pasar, avisale al administrador.'
   return m || 'Algo salió mal.'
 }

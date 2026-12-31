@@ -10,6 +10,7 @@ end $$;
 
 create schema if not exists auth;
 create schema if not exists extensions;
+grant usage on schema extensions to anon, authenticated, service_role; -- como en Supabase
 
 -- Registro de migraciones aplicadas, como en Supabase (lo llenan correr_pruebas.sh y e2e/levantar.sh).
 create schema if not exists supabase_migrations;
