@@ -138,6 +138,11 @@ Las decisiones de fondo del tablero: qué se decidió, cuándo, por qué y quié
 - **Decisión:** todo alta, cambio y baja queda en `historial` con quién, cuándo, el antes y el después. Nadie lo puede editar ni borrar (tampoco el administrador). Cada hora se sella con una huella encadenada: si alguien con acceso total lo tocara, la revisión de salud abre una alerta. El jefe y el administrador lo consultan en la pantalla Historial de cambios.
 - **Origen:** D-03 ("Historial de cambios ... Nadie lo puede editar ni borrar, tampoco el administrador", plan del 17/12) y el punto 6 de la revisión pedida por vale el 30/12.
 
+### D-27 · 31/12/2026 · Ideas del brainstorming: etapa 1, control y auditoría
+- **Decisión:** se suman las ideas del brainstorming de mejoras. Etapa 1: la conciliación se explica partida por partida (las abiertas siguen apareciendo en la misma cuenta los meses siguientes, en rojo pasados 60 días y con aviso al supervisor y asiento sugerido pasados 100; no se copia el papel de trabajo), tolerancia que fija el jefe (por área o por definición; riesgo alto, cero), la firma se cae si cambia un saldo, una partida o el asiento, nivel de riesgo por definición (lo fija el jefe; alto = doble firma y evidencia), evidencia obligatoria, revisión por muestreo nocturna (porcentaje del área; riesgo alto, el doble), hallazgos con tendencia y cinco porqués al tercer hallazgo del mismo tipo.
+- **vale:** sobre las ideas, "vamos con todas"; sobre las partidas abiertas, al ver el ejemplo: "perfecto, si me sirve" (así deja de valer para ellas la duda con D-05: no se pasa el papel de trabajo, solo la lista de lo pendiente).
+- **Dónde se ve:** pantalla Control, ficha de la tarea, catálogo, Administración; `supabase/tests/19_pruebas_control_y_auditoria.sql`.
+
 ## Modelo para una decisión nueva
 
 ```

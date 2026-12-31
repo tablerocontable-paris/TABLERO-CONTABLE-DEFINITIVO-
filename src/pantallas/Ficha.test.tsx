@@ -156,3 +156,57 @@ describe('Ficha sin conexión', () => {
     expect(await screen.findByRole('button', { name: /^Terminar$/ })).toBeTruthy()
   })
 })
+
+describe('Ficha: control (brainstorming 31/12)', () => {
+  const partida = (extra: Record<string, unknown>) => ({ id: 'p', fecha: '2026-12-30', comprobante: null, descripcion: 'Depósito en tránsito', importe: 80000, tipo: 'temporaria',
+    dias: 1, de_este_mes: true, explica: true, cerrada_el: null, cerrada_aca: false, asiento_sugerido: null, ...extra })
+
+  it('conciliación: las partidas explican la diferencia y queda cuadrada; la vieja va en rojo', async () => {
+    falso = crearFalso({
+      tareas_con_mes: [tarea({ tipo: 'conciliacion', tarea_tipo_id: 'tt' })],
+      conciliaciones: [{ tarea_id: 't1', saldo_libros: 1250000, saldo_otra_fuente: 1180000, diferencia: 70000, explicacion: null, actualizada_el: '2026-12-30T10:00:00Z' }],
+      tareas_tipo: [{ id: 'tt', instructivo: null, riesgo: 'medio', pide_ruta_papel: false, pide_asiento: false, tolerancia: null }],
+    }, { partidas_de_conciliacion: [
+      partida({ id: 'a' }),
+      partida({ id: 'b', descripcion: 'Cheque no cobrado', importe: -30000, dias: 52 }),
+      partida({ id: 'c', descripcion: 'Comisión sin registrar', importe: 20000, tipo: 'registracion', dias: 77, de_este_mes: false, asiento_sugerido: 'Asiento sugerido: Debe la contrapartida / Haber la cuenta conciliada por $ 20.000,00' }),
+    ] })
+    abrir()
+    expect(await screen.findByText(/Cuadrada/)).toBeTruthy()
+    expect(screen.getByText(/Explicado por partidas: \$ 70\.000,00/)).toBeTruthy()
+    expect(screen.getByText('77 días').className).toContain('partida-vieja')
+    expect(screen.getByText('52 días').className).not.toContain('partida-vieja')
+    expect(screen.getByText(/Asiento sugerido/)).toBeTruthy()
+    // La de un mes anterior se cierra; las de este mes se quitan.
+    expect(screen.getByRole('button', { name: 'Cerrar con fecha' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Quitar' })).toHaveLength(2)
+    // Cuadrada: no pide explicación.
+    expect(screen.queryByText('Explicación de la diferencia')).toBeNull()
+  })
+
+  it('dentro de la tolerancia del área no pide explicación', async () => {
+    falso = crearFalso({
+      tareas_con_mes: [tarea({ tipo: 'conciliacion', tarea_tipo_id: 'tt' })],
+      conciliaciones: [{ tarea_id: 't1', saldo_libros: 1000, saldo_otra_fuente: 950, diferencia: 50, explicacion: null, actualizada_el: '2026-12-30T10:00:00Z' }],
+      tareas_tipo: [{ id: 'tt', instructivo: null, riesgo: 'medio', pide_ruta_papel: false, pide_asiento: false, tolerancia: null }],
+      ajustes_area: [{ area_id: 'area', tolerancia_conciliacion: 100 }],
+    })
+    abrir()
+    expect(await screen.findByText(/Dentro de la tolerancia de \$ 100,00/)).toBeTruthy()
+    expect(screen.queryByText('Explicación de la diferencia')).toBeNull()
+  })
+
+  it('riesgo alto: insignia y evidencia pedida', async () => {
+    falso = crearFalso({
+      tareas_con_mes: [tarea({ tarea_tipo_id: 'tt' })],
+      tareas_tipo: [{ id: 'tt', instructivo: null, riesgo: 'alto', pide_ruta_papel: false, pide_asiento: true, tolerancia: null }],
+      tareas: [{ id: 't1', evidencia_ruta: null, asiento_quiter: null }],
+    })
+    abrir()
+    expect(await screen.findByText('Riesgo alto')).toBeTruthy()
+    expect(screen.getByText(/Pide el asiento de Quiter/)).toBeTruthy()
+    fireEvent.change(screen.getByPlaceholderText('Número de asiento'), { target: { value: 'AS-1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar evidencia' }))
+    await waitFor(() => expect(falso.llamadas.some(l => l.fn === 'guardar_evidencia' && (l.args as { p_asiento: string }).p_asiento === 'AS-1')).toBe(true))
+  })
+})

@@ -6,7 +6,9 @@ import { useEnvio } from '../lib/envio'
 import { Marco } from './Marco'
 import { Icono } from '../ui/Icono'
 import { SelectorPeso } from '../ui/piezas'
-import { coincide } from '../lib/texto'
+import { aImporte, coincide } from '../lib/texto'
+
+const pesos = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 import { useMiembros } from '../lib/datos'
 
 const casos = (t: TT) => { const n = t.programaciones.filter(c => c.activa).length; return n === 0 ? 'sin casos activos' : n === 1 ? '1 caso' : `${n} casos` }
@@ -18,7 +20,7 @@ interface Caso { id: string; empresa_id: string | null; referencia: string | nul
 type Regla = 'dia_fijo' | 'dia_habil' | 'vencimiento' | 'cierre_empresa' | 'sin_fecha'
 /** Cómo vence un caso, en palabras. */
 const textoRegla = (c: Caso) => c.regla === 'dia_fijo' ? `vence el ${c.dia}` : c.regla === 'dia_habil' ? `vence el ${c.dia}° día hábil` : c.regla === 'vencimiento' ? 'vence con el impuesto' : c.regla === 'cierre_empresa' ? 'vence con el cierre de la empresa' : c.regla === 'sin_fecha' ? 'sin fecha' : ''
-interface TT { id: string; nombre: string; tipo: string; instructivo: string | null; peso: number; version: number; minutos_estandar: number | null; doble_firma: boolean; permite_en_cero: boolean; ruta_papel: string | null; tareas_tipo_pasos: { id: string; orden: number; texto: string }[]; programaciones: Caso[] }
+interface TT { id: string; nombre: string; tipo: string; instructivo: string | null; peso: number; version: number; minutos_estandar: number | null; doble_firma: boolean; permite_en_cero: boolean; ruta_papel: string | null; riesgo: 'bajo' | 'medio' | 'alto'; pide_ruta_papel: boolean; pide_asiento: boolean; tolerancia: number | null; tareas_tipo_pasos: { id: string; orden: number; texto: string }[]; programaciones: Caso[] }
 
 /** Catálogo e instructivos: la definición única de cada tarea (nombre, checklist, peso, "¿Cómo se hace?"). La editan jefe y supervisor. */
 export function Catalogo() {
@@ -29,7 +31,7 @@ export function Catalogo() {
   const [abierto, setAbierto] = useState<string | null>(null)
   const edita = rol !== 'empleado'
   const cargar = useCallback(async () => {
-    const { data, error } = await supabase.from('tareas_tipo').select('id, nombre, tipo, instructivo, peso, version, minutos_estandar, doble_firma, permite_en_cero, ruta_papel, tareas_tipo_pasos(id, orden, texto), programaciones(id, empresa_id, referencia, peso, minutos_estandar, activa, peso_propuesto, responsable_id, regla, dia)').eq('area_id', areaId).eq('activa', true).order('nombre')
+    const { data, error } = await supabase.from('tareas_tipo').select('id, nombre, tipo, instructivo, peso, version, minutos_estandar, doble_firma, permite_en_cero, ruta_papel, riesgo, pide_ruta_papel, pide_asiento, tolerancia, tareas_tipo_pasos(id, orden, texto), programaciones(id, empresa_id, referencia, peso, minutos_estandar, activa, peso_propuesto, responsable_id, regla, dia)').eq('area_id', areaId).eq('activa', true).order('nombre')
     if (error) avisar(textoError(error), 'error'); else setLista((data ?? []) as TT[])
   }, [areaId, avisar])
   useEffect(() => { cargar() }, [cargar])
@@ -45,7 +47,7 @@ export function Catalogo() {
         {vis.map(t => (
           <div key={t.id}>
             <button className="fila fila-catalogo" onClick={() => setAbierto(abierto === t.id ? null : t.id)} aria-expanded={abierto === t.id}>
-              <span className="nombre"><strong>{t.nombre}</strong><span className="meta">{casos(t)} · {t.tareas_tipo_pasos.length === 1 ? '1 paso' : `${t.tareas_tipo_pasos.length} pasos`}{t.minutos_estandar ? ` · ${t.minutos_estandar} min` : ''}{t.tipo === 'conciliacion' ? ' · conciliación' : ''}{t.instructivo ? ' · con instructivo' : ''}{propuestos(t) ? ` · ${propuestos(t) === 1 ? '1 peso para confirmar' : `${propuestos(t)} pesos para confirmar`}` : ''}</span></span>
+              <span className="nombre"><strong>{t.nombre}</strong><span className="meta">{casos(t)} · {t.tareas_tipo_pasos.length === 1 ? '1 paso' : `${t.tareas_tipo_pasos.length} pasos`}{t.minutos_estandar ? ` · ${t.minutos_estandar} min` : ''}{t.tipo === 'conciliacion' ? ' · conciliación' : ''}{t.instructivo ? ' · con instructivo' : ''}{t.riesgo === 'alto' ? ' · riesgo alto' : ''}{propuestos(t) ? ` · ${propuestos(t) === 1 ? '1 peso para confirmar' : `${propuestos(t)} pesos para confirmar`}` : ''}</span></span>
               <Icono n="flecha" t={16} className={`ir giro ${abierto === t.id ? 'abierto' : ''}`} />
             </button>
             {abierto === t.id && <Editor t={t} edita={edita} alGuardar={cargar} />}
@@ -58,16 +60,23 @@ export function Catalogo() {
 
 function Editor({ t, edita, alGuardar }: { t: TT; edita: boolean; alGuardar: () => void }) {
   const { avisar } = useAvisos()
+  const { rol } = useSesion()
+  const [riesgo, setRiesgo] = useState(t.riesgo ?? 'medio'); const [pideRuta, setPideRuta] = useState(!!t.pide_ruta_papel); const [pideAsiento, setPideAsiento] = useState(!!t.pide_asiento)
+  const [tol, setTol] = useState(t.tolerancia != null ? pesos.format(Number(t.tolerancia)) : '')
   const [instr, setInstr] = useState(t.instructivo ?? ''); const [peso, setPeso] = useState(t.peso); const [min, setMin] = useState(t.minutos_estandar ? String(t.minutos_estandar) : ''); const [ruta, setRuta] = useState(t.ruta_papel ?? '')
   const [cero, setCero] = useState(t.permite_en_cero); const [doble, setDoble] = useState(t.doble_firma)
   const [enviando, enviar] = useEnvio()
   const [pasos, setPasos] = useState([...t.tareas_tipo_pasos].sort((a, b) => a.orden - b.orden).map(p => p.texto))
   async function guardar() {
+    const nTol = tol.trim() ? aImporte(tol) : null
+    if (nTol !== null && (Number.isNaN(nTol) || nTol < 0)) { avisar('La tolerancia va en pesos, desde 0 (por ejemplo 1.000,00). Vacía, vale la del área.', 'error'); return }
     // Definición y checklist juntos (si algo falla no queda nada a medias). El checklist se agrega a las tareas abiertas
     // que todavía no tienen. Con la versión que se abrió: si otra persona guardó en el medio, la base avisa y no pisa.
     const { data: n, error } = await supabase.rpc('guardar_tarea_tipo', { p_tarea_tipo: t.id, p_instructivo: instr.trim() || null, p_peso: peso,
       p_minutos: Number(min) > 0 ? Number(min) : null, p_ruta: ruta.trim() || null, p_permite_en_cero: cero, p_doble_firma: doble,
-      p_pasos: pasos.map(p => p.trim()).filter(Boolean), p_version: t.version })
+      p_pasos: pasos.map(p => p.trim()).filter(Boolean), p_version: t.version,
+      p_riesgo: rol === 'jefe' ? riesgo : null, p_pide_ruta_papel: pideRuta, p_pide_asiento: pideAsiento,
+      p_tolerancia: t.tipo !== 'conciliacion' ? null : tol.trim() ? aImporte(tol) : -1 })
     if (error) { avisar(textoError(error), 'error'); return }
     avisar(n ? `Definición guardada. El checklist se agregó a ${n} ${n === 1 ? 'tarea abierta que no tenía' : 'tareas abiertas que no tenían'}.` : 'Definición guardada. Vale para las tareas que se abran desde ahora.'); alGuardar()
   }
@@ -86,7 +95,18 @@ function Editor({ t, edita, alGuardar }: { t: TT; edita: boolean; alGuardar: () 
       </div>
       <Casos t={t} edita={edita} alCambiar={alGuardar} />
       <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={cero} disabled={!edita} onChange={e => setCero(e.target.checked)} />Se puede terminar en cero (sin movimiento, con motivo)</label>
-      <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={doble} disabled={!edita} onChange={e => setDoble(e.target.checked)} />Doble firma: alguien la revisa después de prepararla</label>
+      <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={doble || riesgo === 'alto'} disabled={!edita || riesgo === 'alto'} onChange={e => setDoble(e.target.checked)} />Doble firma: alguien la revisa después de prepararla{riesgo === 'alto' && <span className="texto-3"> (riesgo alto: siempre)</span>}</label>
+      <div className="campo"><span className="campo-etiqueta">Control</span>
+        <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 12, alignItems: 'end' }}>
+          <label className="campo"><span className="campo-etiqueta">Nivel de riesgo{rol !== 'jefe' && ' (lo fija el jefe)'}</span>
+            <select value={riesgo} disabled={!edita || rol !== 'jefe'} onChange={e => setRiesgo(e.target.value as TT['riesgo'])}><option value="bajo">Bajo</option><option value="medio">Medio</option><option value="alto">Alto</option></select></label>
+          <span className="texto-3">Alto: lleva doble firma, no se termina sin evidencia y, si es una conciliación, sin tolerancia.</span>
+        </div>
+        <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={pideRuta} disabled={!edita} onChange={e => setPideRuta(e.target.checked)} />No se termina sin la ruta del archivo del papel de trabajo del mes</label>
+        <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={pideAsiento} disabled={!edita} onChange={e => setPideAsiento(e.target.checked)} />No se termina sin el número de asiento de Quiter</label>
+        {t.tipo === 'conciliacion' && <label className="campo" style={{ maxWidth: 320 }}><span className="campo-etiqueta">Tolerancia de esta conciliación (pesos)</span>
+          <input inputMode="decimal" value={tol} disabled={!edita || riesgo === 'alto'} onChange={e => setTol(e.target.value)} placeholder="Vacía: la del área" /></label>}
+      </div>
       {edita && <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-primario" disabled={enviando} onClick={() => enviar(guardar)}>{enviando ? 'Guardando…' : 'Guardar definición'}</button></div>}
     </div>
   )
