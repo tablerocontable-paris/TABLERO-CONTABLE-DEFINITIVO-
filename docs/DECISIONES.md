@@ -158,6 +158,11 @@ Las decisiones de fondo del tablero: qué se decidió, cuándo, por qué y quié
 - **vale:** "vamos con todas".
 - **Dónde se ve:** pantallas Polivalencia, Carga de trabajo, Pedidos, Administración y Reasignar en la ficha; `supabase/tests/21_pruebas_equipos_y_pedidos.sql`.
 
+### D-30 · 31/12/2026 · Ideas del brainstorming: etapa 4, posponer y un clic
+- **Decisión:** un aviso de la Bandeja se pospone hasta mañana, el lunes, una semana o hasta que la tarea tenga una novedad (comentario, cambio de estado o de responsable); los pospuestos quedan aparte con "Mostrar ahora" y vuelven solos. En la ficha, "Terminar y seguir" (o "A revisión y seguir") termina y abre la próxima tarea propia que vence primero.
+- **vale:** "vamos con todas".
+- **Dónde se ve:** Bandeja y ficha; `supabase/tests/23_pruebas_posponer_avisos.sql`.
+
 ## Modelo para una decisión nueva
 
 ```

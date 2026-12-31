@@ -2,7 +2,7 @@
 
 Generado por `node scripts/indice_funciones.mjs` a partir de `supabase/migrations`. No se edita a mano: GitHub verifica que esté al día.
 
-Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (232 objetos; 53 se definieron más de una vez).
+Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (234 objetos; 53 se definieron más de una vez).
 
 ## Funciones
 
@@ -35,6 +35,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.crear_seguimiento_cobro` | `20261231151253_cobro_en_el_checklist` | 2 (antes: seguimiento_de_cobro_completo) |
 | `privado.crear_tarea_de_programacion` | `20261228193432_primera_ronda_correcciones` | 1 |
 | `privado.cubro_hoy` | `20261229171850_auditoria_backend` | 1 |
+| `privado.despertar_avisos` | `20261231190853_posponer_avisos` | 1 |
 | `privado.detalle_de_cambio` | `20261230193859_trazabilidad` | 1 |
 | `privado.elegir_muestras` | `20261231151724_control_y_auditoria` | 1 |
 | `privado.es_admin` | `20261226191037_quien_ve_que` | 1 |
@@ -218,6 +219,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.pedir_revision` | `20261229171850_auditoria_backend` | 2 (antes: primera_ronda_correcciones) |
 | `public.plazo` | `20261231190243_equipos_y_pedidos` | 1 |
 | `public.poner_esperando` | `20261230142722_logica_de_negocio` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, validaciones_y_api) |
+| `public.posponer_aviso` | `20261231190853_posponer_avisos` | 1 |
 | `public.quitar_objetivo` | `20261231153751_cierre_y_mejora_continua` | 1 |
 | `public.quitar_partida` | `20261231151724_control_y_auditoria` | 1 |
 | `public.reabrir_tarea` | `20261229180038_validaciones_y_api` | 3 (antes: reglas_de_trabajo, primera_ronda_correcciones) |
