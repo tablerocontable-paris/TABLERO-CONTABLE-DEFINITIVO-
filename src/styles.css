@@ -1017,6 +1017,13 @@ body.arrastrando-tarjeta, body.arrastrando-tarjeta * { cursor: grabbing !importa
 
 /* Cambio al instante: lo que se está guardando se ve un poco más tenue hasta que la base confirma. */
 .nota.guardando, .comentario.guardando { opacity: .62; }
+/* Matriz de polivalencia: una fila por tarea, una columna por persona; verde suave donde sabe. */
+.tabla-polivalencia { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+.tabla-polivalencia th, .tabla-polivalencia td { border-bottom: 1px solid var(--borde); padding: 6px 8px; text-align: left; white-space: nowrap; }
+.tabla-polivalencia thead th { font-weight: 600; color: var(--grafito); }
+.tabla-polivalencia tbody th { font-weight: 500; white-space: normal; min-width: 180px; }
+.tabla-polivalencia td.sabe { background: color-mix(in srgb, #12855A 12%, transparent); }
+.tabla-polivalencia select { font: inherit; background: transparent; border: 0; color: inherit; }
 
 /* Elegir varias tarjetas y cambiarlas juntas */
 .tarjeta-tarea.elegida { outline: 2px solid var(--tinta); outline-offset: -1px; background: var(--hover); }

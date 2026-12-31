@@ -153,6 +153,11 @@ Las decisiones de fondo del tablero: qué se decidió, cuándo, por qué y quié
 - **vale:** "vamos con todas"; del perfil: 5S y Kaizen que aporten de verdad, no para la foto.
 - **Dónde se ve:** pantalla Mejora continua, catálogo, mejoras, ficha de la tarea; `supabase/tests/20_pruebas_cierre_y_mejora_continua.sql`.
 
+### D-29 · 31/12/2026 · Ideas del brainstorming: etapa 3, equipos y pedidos
+- **Decisión:** matriz de polivalencia (aprendiendo, sabe, enseña; sin nivel cargado, haberla terminado en el año cuenta como que sabe) con las tareas que dependen de una sola persona y su próxima ausencia; capacidad contra carga de hoy a fin de mes (días hábiles menos ausencias por las horas semanales que fija el jefe, contra los minutos estándar que faltan), también al reasignar; pedidos con tipo y plazo en días hábiles, responsable por turno rotativo que saltea a quien está ausente, aceptar, rechazar con motivo, duplicado, posponer (el plazo vuelve a correr) y avisos antes y después de vencer.
+- **vale:** "vamos con todas".
+- **Dónde se ve:** pantallas Polivalencia, Carga de trabajo, Pedidos, Administración y Reasignar en la ficha; `supabase/tests/21_pruebas_equipos_y_pedidos.sql`.
+
 ## Modelo para una decisión nueva
 
 ```

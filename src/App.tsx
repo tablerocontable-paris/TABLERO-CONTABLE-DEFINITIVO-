@@ -31,6 +31,7 @@ const cargas = {
   historial: () => import('./pantallas/Historial').then(m => ({ default: m.Historial })),
   control: () => import('./pantallas/Control').then(m => ({ default: m.Control })),
   mejora: () => import('./pantallas/MejoraContinua').then(m => ({ default: m.MejoraContinua })),
+  polivalencia: () => import('./pantallas/Polivalencia').then(m => ({ default: m.Polivalencia })),
 }
 const Cierre = lazy(cargas.cierre)
 const Anotador = lazy(cargas.anotador)
@@ -51,6 +52,7 @@ const Estado = lazy(cargas.estado)
 const Historial = lazy(cargas.historial)
 const Control = lazy(cargas.control)
 const MejoraContinua = lazy(cargas.mejora)
+const Polivalencia = lazy(cargas.polivalencia)
 
 /** Baja las pantallas que faltan cuando la página ya está quieta (no compite con la primera carga). */
 function PrecargarPantallas() {
@@ -82,6 +84,7 @@ function Pantallas() {
     case 'historial': return <Historial />
     case 'control': return <Control tareaAbierta={ruta.tarea} />
     case 'mejora': return <MejoraContinua />
+    case 'polivalencia': return <Polivalencia />
     case 'bajas': return <Bajas bajaAbierta={ruta.baja} />
     case 'cierre': return <Cierre />
     case 'anotador': return <Anotador />
