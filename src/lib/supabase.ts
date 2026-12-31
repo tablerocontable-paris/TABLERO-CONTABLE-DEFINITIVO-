@@ -34,7 +34,7 @@ function anotarRespuesta(url: string, metodo: string, status: number) {
 /** Funciones de la base que solo leen (van por POST, pero no cambian nada). */
 const SOLO_LEEN = new Set<string>((['avance_del_mes', 'bajas_del_area', 'calendario', 'correos_por_enviar', 'estado_sistema', 'panel_baja',
   'registrar_error', 'revision_de_accesos', 'tareas_de_ausencia', 'version_base',
-  'buscar_en_el_area', 'exportar_tareas', 'mis_interruptores', 'sugerencias_de_indices', 'registrar_velocidad', 'velocidad_real'] satisfies NombreFuncion[]))
+  'buscar_en_el_area', 'exportar_tareas', 'mis_interruptores', 'sugerencias_de_indices', 'registrar_velocidad', 'velocidad_real', 'reporte_de_gestion'] satisfies NombreFuncion[]))
 /** ¿Este pedido cambió algo en la base? Entonces lo guardado en memoria de cualquier pantalla puede estar viejo
  *  (por ejemplo, terminar una tarea en Hoy y pasar al Tablero): se vacía y cada pantalla vuelve a leer al abrirse.
  *  Una función nueva que solo lee y no está en la lista solo hace que se vuelva a leer de más, nunca de menos. */

@@ -2,7 +2,7 @@
 
 Generado por `node scripts/indice_funciones.mjs` a partir de `supabase/migrations`. No se edita a mano: GitHub verifica que esté al día.
 
-Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (234 objetos; 53 se definieron más de una vez).
+Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (236 objetos; 53 se definieron más de una vez).
 
 ## Funciones
 
@@ -38,6 +38,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.despertar_avisos` | `20261231190853_posponer_avisos` | 1 |
 | `privado.detalle_de_cambio` | `20261230193859_trazabilidad` | 1 |
 | `privado.elegir_muestras` | `20261231151724_control_y_auditoria` | 1 |
+| `privado.equipo_de` | `20261231192915_reporte_de_gestion` | 1 |
 | `privado.es_admin` | `20261226191037_quien_ve_que` | 1 |
 | `privado.es_habil` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
 | `privado.es_jefe_de` | `20261226191037_quien_ve_que` | 1 |
@@ -228,6 +229,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.registrar_muestreo` | `20261231151724_control_y_auditoria` | 1 |
 | `public.registrar_velocidad` | `20261231190750_base_para_crecer` | 1 |
 | `public.repartir_baja` | `20261229180257_baja_y_reparto` | 1 |
+| `public.reporte_de_gestion` | `20261231192915_reporte_de_gestion` | 1 |
 | `public.revisar_tarea` | `20261229180038_validaciones_y_api` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, primera_ronda_correcciones) |
 | `public.revision_de_accesos` | `20261229205806_monitoreo_y_alertas` | 1 |
 | `public.riesgos_polivalencia` | `20261231190243_equipos_y_pedidos` | 1 |
