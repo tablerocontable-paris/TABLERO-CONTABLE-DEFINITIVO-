@@ -136,9 +136,9 @@ export function Calendario({ tareaAbierta }: { tareaAbierta: string | null }) {
                   <div key={d} role="gridcell" aria-selected={d === elegido}
                     className={`cal-dia ${fuera ? 'fuera' : ''} ${finde || feriado ? 'no-habil' : ''} ${d === hoy ? 'hoy' : ''} ${d === elegido ? 'elegido' : ''}`}>
                     <button type="button" className="cal-dia-boton" onClick={() => setElegido(d)}
-                      aria-label={`${fechaLarga(d)}${feriado ? `, feriado: ${feriado.titulo}` : ''}: ${lista.length + ts.length ? `${lista.length} vencimientos o eventos, ${ts.length} tareas` : 'sin eventos'}`}>
+                      aria-label={`${Number(d.slice(8))}${feriado ? ` ${feriado.titulo}` : ''}, ${fechaLarga(d)}: ${lista.length + ts.length ? `${lista.length} vencimientos o eventos, ${ts.length} tareas` : 'sin eventos'}`}>
                       <span className="cal-numero">{Number(d.slice(8))}</span>
-                      {feriado && <span className="cal-feriado">{feriado.titulo}</span>}
+                      {feriado && <>{' '}<span className="cal-feriado">{feriado.titulo}</span></>}
                     </button>
                     <div className="cal-eventos">
                       {lista.slice(0, max).map((e, k) => <PildoraEvento key={`${e.tipo}${e.ref}${k}`} e={e} dia={d} color={e.empresa_id ? ambiente(empresaPorId.get(e.empresa_id)?.color).color : null}

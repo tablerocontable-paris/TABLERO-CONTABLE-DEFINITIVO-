@@ -78,10 +78,24 @@ describe('encabezados de seguridad de la página', () => {
     expect(politica).toMatch(/object-src 'none'/)
     expect(encabezados).toMatch(/Strict-Transport-Security: max-age=\d+/)
   })
+  it('Trusted Types: no se escribe HTML en la página salvo por la política del logo', () => {
+    expect(politica).toMatch(/require-trusted-types-for 'script'/)
+    expect(politica).toMatch(/trusted-types tablero-logo;/)
+  })
+  it('los buscadores no la muestran ni la guardan (X-Robots-Tag, además del meta noindex)', () => {
+    expect(encabezados).toMatch(/X-Robots-Tag: noindex, nofollow, noarchive/)
+  })
   it('la página no tiene scripts escritos adentro (la política los bloquearía)', () => {
     const html = readFileSync(resolve(raiz, 'index.html'), 'utf8')
     const scripts = html.match(/<script\b[^>]*>/g) ?? []
     expect(scripts.length).toBeGreaterThan(0)
     for (const s of scripts) expect(s).toMatch(/\ssrc=/)
+  })
+})
+
+describe('logo con Trusted Types', () => {
+  it('solo acepta los dos dibujos del logo; cualquier otro texto se rechaza', async () => {
+    const { htmlDelLogo } = await import('../ui/Logo')
+    expect(() => htmlDelLogo('<img src=x onerror=alert(1)>')).toThrow('Solo se puede dibujar el logo')
   })
 })

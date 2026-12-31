@@ -10,7 +10,7 @@
 :root {
   --tinta: #111214;
   --grafito: #5B5F66;
-  --texto-3: #6B7078; /* contraste 4.5:1 sobre blanco y fondo (antes #8A8F98, 3.2:1) */
+  --texto-3: #646970; /* contraste 4.5:1 o más sobre blanco, fondo, columnas y hover (axe, 31/12; antes #6B7078) */
   --borde: #E6E7E9;
   --borde-suave: #F0F1F2;
   --fondo: #F7F7F5;
@@ -494,7 +494,7 @@ kbd { font: 11px/1 inherit; padding: 4px 6px; border-radius: 5px; border: 1px so
   color-scheme: dark;
   --tinta: #ECECEA;
   --grafito: #A6AAB1;
-  --texto-3: #7E838C;
+  --texto-3: #8C9199; /* 4.5:1 o más sobre todas las superficies oscuras (antes #7E838C, 4.2:1 en hover) */
   --borde: #2B2E33;
   --borde-suave: #222428;
   --fondo: #0F1012;
@@ -988,3 +988,7 @@ body.arrastrando-tarjeta, body.arrastrando-tarjeta * { cursor: grabbing !importa
 .tabla-control { display: grid; gap: 6px 12px; align-items: center; font-size: 13px; }
 .tabla-control .num { text-align: right; font-variant-numeric: tabular-nums; }
 .fila.fila-control { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+
+/* Texto solo para lectores de pantalla (no se ve, pero se lee). En celular, el nombre del botón Buscar. */
+.solo-lector { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (max-width: 760px) { .solo-lector-celular { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; } }

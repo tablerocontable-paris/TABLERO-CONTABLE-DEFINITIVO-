@@ -34,7 +34,7 @@ jobs:
       DATABASE_URL: postgres://postgres:pruebas@localhost:5432/postgres
       DESTINO: ${{ inputs.destino }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Simulacro (hoy -> destino -> hoy, con datos)
@@ -55,7 +55,7 @@ jobs:
             echo
             echo "Descargá **vuelta-sql** (abajo). Cómo se aplica: VERSIONES.md → Volver a una versión estable."
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vuelta-sql
           path: vuelta.sql

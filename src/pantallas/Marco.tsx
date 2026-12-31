@@ -63,7 +63,7 @@ export function Marco({ contadorHoy, activo, seccion, titulo, acciones, estilo, 
           <div className="titulos"><span className="sobretitulo">{seccion}{ENTORNO === 'prueba' && <span className="marca-entorno-celular">Prueba</span>}</span><h1>{titulo}</h1></div>
           <div className="acciones">
             {acciones}
-            <button className="boton-buscar" onClick={() => setBuscando(true)} aria-label="Buscar"><Icono n="buscar" t={16} /><span className="solo-compu">Buscar</span><kbd className="solo-compu">Ctrl K</kbd></button>
+            <button className="boton-buscar" onClick={() => setBuscando(true)} aria-keyshortcuts="Control+K"><Icono n="buscar" t={16} /><span className="solo-lector-celular">Buscar</span><kbd className="solo-compu" aria-hidden="true">Ctrl K</kbd></button>
             <button className="btn btn-primario" onClick={() => setCreando(true)} aria-label="Nueva tarea"><Icono n="mas" t={16} /><span className="solo-compu">Nueva tarea</span></button>
           </div>
         </header>

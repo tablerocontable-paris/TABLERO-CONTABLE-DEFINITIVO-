@@ -1,0 +1,21 @@
+name: Revisión de paquetes nuevos
+
+# En cada PR mira los paquetes que se agregan o cambian (package-lock.json y acciones de GitHub) y frena el cambio
+# si alguno tiene una falla de seguridad conocida de gravedad moderada o más.
+# Gratis en repositorios públicos.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          comment-summary-in-pr: never

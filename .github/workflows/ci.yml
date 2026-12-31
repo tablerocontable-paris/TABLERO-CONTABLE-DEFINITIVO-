@@ -18,8 +18,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -55,12 +55,12 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Migraciones y pruebas
         env:
           DATABASE_URL: postgres://postgres:pruebas@localhost:5432/postgres
         run: bash supabase/tests/correr_pruebas.sh
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
       - name: Documentación de la API al día (docs/API.md) y todo con descripción
@@ -73,18 +73,52 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Orden de las migraciones
         env:
           RAMA_BASE: origin/${{ github.base_ref }}
         run: bash scripts/verificar_migraciones.sh "$RAMA_BASE"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Revisión de las migraciones nuevas (Squawk)
+        # Lo que puede trabar o romper la base con tablas grandes. Reglas y cómo anotar una excepción: .squawk.toml.
+        env:
+          RAMA_BASE: origin/${{ github.base_ref }}
+        run: |
+          nuevas=$(git diff --name-only --diff-filter=A "$(git merge-base "$RAMA_BASE" HEAD)" HEAD -- 'supabase/migrations/*.sql')
+          if [ -z "$nuevas" ]; then echo "Sin migraciones nuevas."; exit 0; fi
+          npx --yes squawk-cli@2.77.0 --reporter gcc $nuevas
       - name: Historial de modificaciones (CAMBIOS.md)
         if: github.actor != 'dependabot[bot]'
         env:
           RAMA_BASE: origin/${{ github.base_ref }}
         run: bash scripts/verificar_cambios.sh "$RAMA_BASE"
+
+  lighthouse:
+    # Lighthouse en cada cambio: velocidad, accesibilidad y buenas prácticas de la página de ingreso armada como en
+    # producción. Frena si baja de los mínimos de lighthouserc.json. El informe queda como archivo adjunto.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx vite build
+      - name: Lighthouse (3 corridas, se toma la del medio)
+        run: npx --yes @lhci/cli@0.18.0 autorun
+      - name: Informe de Lighthouse
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse
+          path: .lighthouseci
+          retention-days: 14
 
   compatibilidad:
     # La página que está publicada (la de la rama de destino) contra la base con las migraciones nuevas de este cambio.
@@ -94,10 +128,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
       - name: ¿Trae migraciones nuevas?
@@ -122,8 +156,8 @@ jobs:
       matrix:
         navegador: [chromium, firefox, webkit]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -134,9 +168,14 @@ jobs:
         env:
           CI: "true"
         run: bash e2e/correr.sh --project=flujos-${{ matrix.navegador }} --project=pantallas-${{ matrix.navegador }}-*
+      - name: Accesibilidad (axe) y pruebas de imagen
+        if: matrix.navegador == 'chromium'
+        env:
+          CI: "true"
+        run: bash e2e/correr.sh --project=calidad-chromium
       - name: Informe de Playwright
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-${{ matrix.navegador }}
           path: |

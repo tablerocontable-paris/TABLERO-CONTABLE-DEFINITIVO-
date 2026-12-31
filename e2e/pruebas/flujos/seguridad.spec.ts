@@ -137,16 +137,25 @@ test('API: más de 30 comentarios por minuto se frenan', async ({ request, area 
 
 test('la página carga con la política de contenido estricta y sin errores de seguridad en la consola', async ({ page, area }) => {
   const avisos: string[] = []
-  page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) avisos.push(m.text()) })
+  page.on('console', m => { if (/Content Security Policy|Refused to|TrustedHTML|Trusted Type/i.test(m.text())) avisos.push(m.text()) })
   page.on('pageerror', e => avisos.push(String(e)))
   const r = await page.goto('/')
   const h = r!.headers()
   expect(h['content-security-policy']).toContain("script-src 'self'")
+  expect(h['content-security-policy']).toContain("require-trusted-types-for 'script'")
+  expect(h['x-robots-tag']).toBe('noindex, nofollow, noarchive')
   expect(h['x-frame-options']).toBe('DENY')
   expect(h['x-content-type-options']).toBe('nosniff')
   await entrar(page, correoDe('jefe', area))
   for (const p of ['tablero', 'cierre', 'equipo', 'admin', 'catalogo']) { await page.evaluate(x => { location.hash = `#/${x}` }, p); await page.waitForTimeout(600) }
   expect(avisos).toEqual([])
+  // Donde el navegador tiene Trusted Types, escribir HTML a mano en la página se rechaza (un script inyectado no puede).
+  const rechazado = await page.evaluate(() => {
+    if (!('trustedTypes' in window)) return 'sin trusted types'
+    try { document.createElement('div').innerHTML = '<img src=x onerror=alert(1)>'; return 'aceptado' } catch { return 'rechazado' }
+  })
+  expect(['rechazado', 'sin trusted types']).toContain(rechazado)
+  avisos.length = 0
 })
 
 test('un empleado que entra a una pantalla de jefe por la dirección no ve datos de jefe', async ({ page, area }) => {

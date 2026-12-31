@@ -23,7 +23,8 @@ export default defineConfig<Opciones>({
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
-  expect: { timeout: 10_000 },
+  expect: { timeout: 10_000, toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: 'disabled', caret: 'hide' } },
+  snapshotPathTemplate: '{testDir}/{testFileDir}/imagenes/{arg}{ext}',
   reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: '../e2e-informe' }]] : [['list']],
   use: {
     baseURL: 'http://localhost:8000',
@@ -38,6 +39,13 @@ export default defineConfig<Opciones>({
       testMatch: /flujos\/.*\.spec\.ts/,
       use: { ...n.uso, viewport: { width: 1366, height: 768 }, area: n.area },
     })),
+    // Calidad: accesibilidad (axe) y pruebas de imagen. Las imágenes de referencia son de Chromium en Linux
+    // (el contenedor de Playwright): en otro navegador o sistema cambian las letras y no se comparan.
+    {
+      name: 'calidad-chromium',
+      testMatch: /calidad\/.*\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 }, area: 'Pantallas' },
+    },
     ...navegadores.flatMap(n => equipos.map(e => ({
       name: `pantallas-${n.nombre}-${e.nombre}`,
       testMatch: /pantallas\.spec\.ts/,
