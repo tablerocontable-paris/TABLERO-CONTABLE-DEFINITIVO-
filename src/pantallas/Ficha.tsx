@@ -14,6 +14,7 @@ import { Avatar, ChipEstado, EtiquetaEmpresa, InsigniaMesAnterior, Progreso } fr
 import { Icono } from '../ui/Icono'
 import { Ventana, VentanaTexto, useSalida } from '../ui/Ventana'
 import { BloqueEvidencia, BloqueFirmas, Partidas, plata, usePartidas, type ControlDefinicion, type Partida } from './FichaControl'
+import { irTarea } from '../lib/ruta'
 
 export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: string; cerrar: () => void; alCambiar: () => void; cronometroEn: string | null }) {
   const { saliendo, salir: cerrar } = useSalida(cerrarYa, 220)
@@ -138,10 +139,18 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
     return false
   }
 
-  async function terminar() {
+  /** Botón de un clic: terminar y, si se pide, abrir la próxima tarea propia abierta (la que vence primero). */
+  async function terminar(seguir = false) {
     if (!saldosGuardados()) return
     const ok = await hacer(() => acciones.terminar(t!.id), undefined, d => { if (d === 'terminada') festejar(); else avisar('Pasó a revisión') })
-    if (ok) setTimeout(cerrar, 700)
+    if (!ok) return
+    if (!seguir) { setTimeout(cerrar, 700); return }
+    const abiertos = periodos.filter(p => p.estado === 'abierto').map(p => p.id)
+    const { data } = await supabase.from('tareas').select('id').eq('responsable_id', persona.id).in('estado', ['pendiente', 'en_curso'])
+      .in('periodo_id', abiertos).neq('id', t!.id).order('vence_el', { ascending: true, nullsFirst: false }).limit(1)
+    const proxima = (data as { id: string }[] | null)?.[0]?.id
+    if (proxima) setTimeout(() => irTarea(proxima), 700)
+    else { avisar('No te quedan tareas abiertas en el mes'); setTimeout(cerrar, 700) }
   }
 
   return (
@@ -268,7 +277,8 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
           <span style={{ flex: 1 }} />
           {t.permite_en_cero && <button className="btn btn-silencioso" disabled={ocupado} onClick={() => { if (saldosGuardados()) setVentana('cero') }}>Terminar en cero</button>}
           {!conRevision && <button className="btn btn-secundario" disabled={ocupado} onClick={() => { if (saldosGuardados()) setVentana('revision') }}><Icono n="revision" t={16} />Pedir revisión</button>}
-          <button className="btn btn-primario" disabled={ocupado} onClick={terminar}><Icono n="tilde" t={16} />{conRevision ? 'Terminar y pasar a revisión' : 'Terminar'}</button>
+          <button className="btn btn-secundario" disabled={ocupado} onClick={() => void terminar(true)} title="Termina esta tarea y abre la próxima tuya que vence primero">{conRevision ? 'A revisión y seguir' : 'Terminar y seguir'}</button>
+          <button className="btn btn-primario" disabled={ocupado} onClick={() => void terminar()}><Icono n="tilde" t={16} />{conRevision ? 'Terminar y pasar a revisión' : 'Terminar'}</button>
         </>)}
         {puedoRevisar && (<>
           <span className="texto-2" style={{ alignSelf: 'center' }}>Te toca revisarla.</span><span style={{ flex: 1 }} />
