@@ -30,7 +30,8 @@ describe('Reporte de gestión: cuentas', () => {
   })
   it('el Excel tiene una hoja por indicador y no lleva el detalle por persona', () => {
     const hojas = hojasExcel(REPORTE, id => id === 'pa' ? 'PARIS AUTOS' : 'PARIS MOTOR')
-    expect(hojas.map(h => h.nombre)).toEqual(['Resumen', 'Cumplimiento', 'Por equipo', 'Impuestos', 'Atrasos', 'Cierre para fábrica', 'Conciliaciones', 'Calidad', 'Kaizen', 'Horas'])
+    expect(hojas.map(h => h.nombre)).toEqual(['Resumen', 'Cumplimiento', 'Por equipo', 'Impuestos', 'Impuestos fuera de término', 'Atrasos', 'Más atrasadas', 'Cierre para fábrica', 'Conciliaciones', 'Partidas abiertas', 'Calidad', 'Calidad por empresa', 'Kaizen', 'Efecto de las mejoras', 'Horas'])
+    expect(hojas.every(h => h.filas.every(f => f.length === h.columnas.length))).toBe(true)
     expect(JSON.stringify(hojas)).not.toContain('Persona Uno')
     expect(hojas[1]!.filas.some(f => f[1] === 'PARIS MOTOR' && f[7] === 25)).toBe(true)
   })

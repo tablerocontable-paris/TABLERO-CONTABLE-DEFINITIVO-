@@ -6,6 +6,8 @@ import { VERSION } from '../lib/registro'
 import { ENTORNO } from '../config'
 import { compararConBase, MIGRACION, TEXTO_COMPATIBILIDAD } from '../lib/version'
 import { Marco } from './Marco'
+import { IndicesSugeridos } from './IndicesSugeridos'
+import { VelocidadReal } from './VelocidadReal'
 
 interface Alerta { tipo: string; titulo: string; detalle: string; abierta_el: string; cerrada_el: string | null }
 interface Falla { tipo: string; mensaje: string; detalle: string | null; pantalla: string | null; version: string | null; navegador: string | null; veces: number; personas: number; quienes: string | null; ultima_vez: string }
@@ -124,6 +126,10 @@ export function Estado() {
               </div>
             )}
           </section>
+
+          <VelocidadReal />
+
+          <IndicesSugeridos />
 
           {compararConBase(estado.ultima_migracion) === 'base_atrasada' && (
             <div className="aviso-linea" role="alert">A la base le faltan migraciones: la página espera la {MIGRACION} y la base tiene la {estado.ultima_migracion}. Aplicalas en orden (PUBLICAR.md).</div>

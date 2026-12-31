@@ -9,7 +9,7 @@ import {
   hallazgosPorTipo, hojasExcel, horasPorEmpresa, horasPorEquipo, horasTexto, impuestosPorEmpresa, indicadores, nombreMes, pctATiempo,
   pctTexto, pesos, rangoDe, textoRango, type Atajo, type Rango, type Reporte,
 } from '../lib/reporte'
-import { armarXlsx, bajarArchivo, TIPO_XLSX } from '../lib/xlsx'
+import { crearLibro, descargar } from '../lib/excel'
 import { Apiladas, Barras, Columnas, Divergente } from '../ui/graficos'
 import { Logo } from '../ui/Logo'
 import { Icono } from '../ui/Icono'
@@ -33,7 +33,7 @@ export function Reportes() {
     const { data, error } = await supabase.rpc('reporte_de_gestion', { p_area: areaId, p_desde: rango.desde, p_hasta: rango.hasta })
     setCargando(false)
     if (error) { avisar(textoError(error), 'error'); return }
-    setReporte(data as Reporte)
+    setReporte(data as unknown as Reporte)
   }, [areaId, rango, avisar])
   useEffect(() => { if (puede) cargar() }, [cargar, puede])
 
@@ -51,7 +51,7 @@ export function Reportes() {
   const nombreArchivo = reporte ? `Reporte de gestión - ${reporte.area} - ${textoRango(reporte)}` : 'Reporte de gestión'
   const exportarExcel = () => {
     if (!reporte) return
-    bajarArchivo(`${nombreArchivo}.xlsx`, armarXlsx(hojasExcel(reporte, empresa)), TIPO_XLSX)
+    descargar(crearLibro(hojasExcel(reporte, empresa)), `${nombreArchivo}.xlsx`)
     avisar('Excel descargado.', 'ok')
   }
   const exportarPdf = () => {

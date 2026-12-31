@@ -18,6 +18,7 @@ export const ATAJOS: { teclas: string[]; texto: string }[] = [
   ...IR_A.map(i => ({ teclas: ['G', i.tecla.toUpperCase()], texto: `Ir a ${i.texto}` })),
   { teclas: ['Alt', '→'], texto: 'Tablero: mover la tarjeta elegida a la columna de la derecha' },
   { teclas: ['Alt', '←'], texto: 'Tablero: mover la tarjeta elegida a la columna de la izquierda' },
+  { teclas: ['X'], texto: 'Tablero: elegir la tarjeta para cambiar varias juntas' },
   { teclas: ['Ctrl', 'Enter'], texto: 'Guardar un comentario o un formulario' },
   { teclas: ['Esc'], texto: 'Cerrar la ficha o la ventana abierta' },
 ]

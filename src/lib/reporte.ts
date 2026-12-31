@@ -1,7 +1,7 @@
 /** Reporte de gestión para dirección: tipos de lo que devuelve `reporte_de_gestion`, rangos de meses, indicadores
  *  principales y las hojas del Excel. Sin pantallas: lo usan la pantalla Reportes y sus pruebas.
  *  Lo que se exporta va por empresa y por equipo; el detalle por persona es solo para la pantalla. */
-import type { Celda, Hoja } from './xlsx'
+import type { Columna, HojaXlsx } from './excel'
 import { MESES } from './fechas'
 
 export interface Cumplimiento { anio: number; mes: number; empresa_id: string | null; total: number; terminadas: number; a_tiempo: number; tarde: number; vencidas: number; sin_fecha: number }
@@ -148,14 +148,17 @@ export const pctTexto = (p: number | null) => p === null ? 'sin datos' : `${p.to
 export const fechaCorta = (iso: string | null) => { if (!iso) return ''; const [a, m, d] = iso.slice(0, 10).split('-'); return `${d}/${m}/${a}` }
 export const pesos = (n: number) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 })
 
-// --- Excel --------------------------------------------------------------------------------------------------------
-/** Hojas del Excel: una por indicador, con los mismos números que la pantalla. Sin detalle por persona. */
-export function hojasExcel(r: Reporte, empresa: (id: string | null) => string): Hoja[] {
-  const titulo = (t: string): Celda[][] => [[`${t} · ${r.area} · ${textoRango(r)}`], [`Generado el ${fechaCorta(r.generado_el)} desde el tablero de tareas`], []]
+// --- Excel ---------------------------------------------------------------------------------------------------------
+/** Hojas del Excel: una tabla por hoja (encabezado, filtro y primera fila fija), con los mismos números que la pantalla.
+ *  Sin detalle por persona. La primera hoja dice de qué área y período es. */
+export function hojasExcel(r: Reporte, empresa: (id: string | null) => string): HojaXlsx[] {
   const mes = (x: { anio: number; mes: number }) => nombreMes(x.anio, x.mes)
+  const c = (titulo: string, ancho = 14, tipo?: Columna['tipo']): Columna => ({ titulo, ancho, tipo })
+  const horas = (min: number) => Math.round(min / 6) / 10
   const k = indicadores(r)
   return [
-    { nombre: 'Resumen', anchos: [44, 18, 18], filas: [...titulo('Reporte de gestión'), ['Indicador', 'Valor', 'Sobre'],
+    { nombre: 'Resumen', columnas: [c('Indicador', 46), c('Valor', 22), c('Sobre', 12)], filas: [
+      ['Área', r.area, null], ['Período', textoRango(r), null], ['Generado el', fechaCorta(r.generado_el), null],
       ['Tareas hechas a tiempo (%)', k.aTiempo, k.medidas],
       ['Vencimientos impositivos en término', k.impuestosEnTermino, k.impuestosMedidos],
       ['Tareas vencidas sin terminar', k.vencidasSinTerminar, null],
@@ -163,42 +166,36 @@ export function hojasExcel(r: Reporte, empresa: (id: string | null) => string): 
       ['Cierres para fábrica a tiempo', k.cierresATiempo, k.cierresMedidos],
       ['Conciliaciones cerradas', k.conciliacionesCerradas, k.conciliaciones],
       ['Partidas de conciliación abiertas', k.partidasAbiertas, null],
-      ['Hallazgos (corregidos)', k.hallazgos, k.hallazgosCorregidos],
-      ['Mejoras adoptadas (propuestas)', k.mejorasAdoptadas, k.mejorasPropuestas],
-      ['Horas registradas', Math.round(k.minutos / 6) / 10, null]] },
-    { nombre: 'Cumplimiento', anchos: [16, 26, 10, 12, 10, 10, 10, 12], filas: [...titulo('Cumplimiento a tiempo'),
-      ['Mes', 'Empresa', 'Tareas', 'Terminadas', 'A tiempo', 'Tarde', 'Vencidas', '% a tiempo'],
-      ...r.cumplimiento.map(c => [mes(c), empresa(c.empresa_id), c.total, c.terminadas, c.a_tiempo, c.tarde, c.vencidas, pctATiempo(c)])] },
-    { nombre: 'Por equipo', anchos: [30, 10, 12, 10, 10, 10, 12], filas: [...titulo('Cumplimiento por equipo'),
-      ['Equipo', 'Tareas', 'Terminadas', 'A tiempo', 'Tarde', 'Vencidas', '% a tiempo'],
-      ...r.equipos.map(e => [e.equipo, e.total, e.terminadas, e.a_tiempo, e.tarde, e.vencidas, pctATiempo(e)])] },
-    { nombre: 'Impuestos', anchos: [26, 16, 30, 12, 12, 10, 12], filas: [...titulo('Vencimientos impositivos'),
-      ['Empresa', 'Organismo', 'Impuesto', 'En término', 'Fuera', 'Vencidas', 'Pendientes'],
-      ...r.impuestos.map(i => [empresa(i.empresa_id), i.organismo, i.impuesto, i.en_termino, i.fuera, i.vencidas, i.pendientes]),
-      [], ['Empresa', 'Organismo', 'Impuesto', 'Período', 'Vencimiento', 'Presentado', 'Situación'],
-      ...r.impuestos_fuera.map(i => [empresa(i.empresa_id), i.organismo, i.impuesto, i.periodo_fiscal, fechaCorta(i.vencimiento), fechaCorta(i.terminada), i.situacion === 'vencida' ? 'Sin presentar' : 'Fuera de término'])] },
-    { nombre: 'Atrasos', anchos: [40, 26, 26, 12, 10], filas: [...titulo('Atrasos'),
-      ['Empresa', 'Vencidas hasta 7 días', 'De 8 a 30 días', 'Más de 30 días', 'Pasaron de mes', 'Siguen abiertas'],
-      ...r.atrasos.map(a => [empresa(a.empresa_id), a.hasta_7, a.de_8_a_30, a.mas_de_30, a.pasaron_de_mes, a.pasaron_y_siguen]),
-      [], ['Tarea', 'Empresa', 'Equipo', 'Vencía', 'Días'],
-      ...r.mas_atrasadas.map(a => [a.nombre, empresa(a.empresa_id), a.equipo, fechaCorta(a.vence_el), a.dias])] },
-    { nombre: 'Cierre para fábrica', anchos: [16, 26, 14, 14, 16, 18, 12], filas: [...titulo('Cierre para fábrica'),
-      ['Mes', 'Empresa', 'Fecha estimada', 'Terminado', 'Día hábil', 'Días contra estimada', 'Estado'],
-      ...r.cierres.map(c => [mes(c), empresa(c.empresa_id), fechaCorta(c.fecha_estimada), fechaCorta(c.ultima_terminada), c.dia_habil_cierre, c.dias_contra_estimada, ESTADO_CIERRE[c.estado]])] },
-    { nombre: 'Conciliaciones', anchos: [16, 26, 10, 14, 12, 10, 10], filas: [...titulo('Conciliaciones'),
-      ['Mes', 'Empresa', 'Total', 'Sin diferencia', 'Explicadas', 'Abiertas', 'Vencidas'],
-      ...r.conciliaciones.map(c => [mes(c), empresa(c.empresa_id), c.total, c.sin_diferencia, c.explicadas, c.abiertas, c.vencidas]),
-      [], ['Empresa', 'Partidas abiertas', 'Importe', 'Hasta 30 días', 'De 31 a 90', 'Más de 90'],
-      ...r.partidas_abiertas.map(p => [empresa(p.empresa_id), p.cantidad, Number(p.importe), p.hasta_30, p.de_31_a_90, p.mas_de_90])] },
-    { nombre: 'Calidad', anchos: [16, 18, 12, 12], filas: [...titulo('Hallazgos'),
-      ['Mes', 'Tipo', 'Hallazgos', 'Corregidos'],
-      ...r.hallazgos.map(h => [mes(h), TIPO_HALLAZGO[h.tipo] ?? h.tipo, h.cantidad, h.corregidos]),
-      [], ['Empresa', 'Hallazgos', 'Corregidos'], ...r.hallazgos_empresa.map(h => [empresa(h.empresa_id), h.cantidad, h.corregidos])] },
-    { nombre: 'Kaizen', anchos: [36, 14, 14, 14, 16, 16, 16, 16], filas: [...titulo('Mejora continua (Kaizen)'),
-      ['Mes', 'Propuestas', 'Adoptadas'], ...r.mejoras_mes.map(m => [mes(m), m.propuestas, m.adoptadas]),
-      [], ['Mejora', 'Adoptada', 'Tareas antes', 'Tareas después', 'Hallazgos antes', 'Hallazgos después', 'Minutos antes (prom.)', 'Minutos después (prom.)'],
-      ...r.mejoras_efecto.map(m => [m.titulo, fechaCorta(m.adoptada_el), m.antes_tareas, m.despues_tareas, m.antes_hallazgos, m.despues_hallazgos, m.antes_minutos, m.despues_minutos])] },
-    { nombre: 'Horas', anchos: [30, 26, 12], filas: [...titulo('Horas registradas con el cronómetro'),
-      ['Equipo', 'Empresa', 'Horas'], ...r.horas.map(h => [h.equipo, empresa(h.empresa_id), Math.round(h.minutos / 6) / 10])] },
+      ['Hallazgos (sobre: corregidos)', k.hallazgos, k.hallazgosCorregidos],
+      ['Mejoras adoptadas (sobre: propuestas)', k.mejorasAdoptadas, k.mejorasPropuestas],
+      ['Horas registradas', horas(k.minutos), null]] },
+    { nombre: 'Cumplimiento', columnas: [c('Mes', 16), c('Empresa', 26), c('Tareas', 10), c('Terminadas', 12), c('A tiempo', 10), c('Tarde', 10), c('Vencidas', 10), c('% a tiempo', 12)],
+      filas: r.cumplimiento.map(x => [mes(x), empresa(x.empresa_id), x.total, x.terminadas, x.a_tiempo, x.tarde, x.vencidas, pctATiempo(x)]) },
+    { nombre: 'Por equipo', columnas: [c('Equipo', 30), c('Tareas', 10), c('Terminadas', 12), c('A tiempo', 10), c('Tarde', 10), c('Vencidas', 10), c('% a tiempo', 12)],
+      filas: r.equipos.map(e => [e.equipo, e.total, e.terminadas, e.a_tiempo, e.tarde, e.vencidas, pctATiempo(e)]) },
+    { nombre: 'Impuestos', columnas: [c('Empresa', 26), c('Organismo', 16), c('Impuesto', 30), c('En término', 12), c('Fuera', 10), c('Vencidas', 10), c('Por vencer', 12)],
+      filas: r.impuestos.map(i => [empresa(i.empresa_id), i.organismo, i.impuesto, i.en_termino, i.fuera, i.vencidas, i.pendientes]) },
+    { nombre: 'Impuestos fuera de término', columnas: [c('Empresa', 26), c('Organismo', 16), c('Impuesto', 30), c('Período', 12), c('Vencía', 12, 'fecha'), c('Presentado', 12, 'fecha'), c('Situación', 18)],
+      filas: r.impuestos_fuera.map(i => [empresa(i.empresa_id), i.organismo, i.impuesto, i.periodo_fiscal, i.vencimiento, i.terminada, i.situacion === 'vencida' ? 'Sin presentar' : 'Fuera de término']) },
+    { nombre: 'Atrasos', columnas: [c('Empresa', 26), c('Vencidas hasta 7 días', 20), c('De 8 a 30 días', 16), c('Más de 30 días', 16), c('Pasaron de mes', 16), c('Siguen abiertas', 16)],
+      filas: r.atrasos.map(a => [empresa(a.empresa_id), a.hasta_7, a.de_8_a_30, a.mas_de_30, a.pasaron_de_mes, a.pasaron_y_siguen]) },
+    { nombre: 'Más atrasadas', columnas: [c('Tarea', 40), c('Empresa', 26), c('Equipo', 26), c('Vencía', 12, 'fecha'), c('Días', 8)],
+      filas: r.mas_atrasadas.map(a => [a.nombre, empresa(a.empresa_id), a.equipo, a.vence_el, a.dias]) },
+    { nombre: 'Cierre para fábrica', columnas: [c('Mes', 16), c('Empresa', 26), c('Fecha estimada', 14, 'fecha'), c('Terminado', 14, 'fecha'), c('Día hábil', 10), c('Días contra estimada', 18), c('Estado', 12)],
+      filas: r.cierres.map(x => [mes(x), empresa(x.empresa_id), x.fecha_estimada, x.ultima_terminada, x.dia_habil_cierre, x.dias_contra_estimada, ESTADO_CIERRE[x.estado]]) },
+    { nombre: 'Conciliaciones', columnas: [c('Mes', 16), c('Empresa', 26), c('Total', 10), c('Sin diferencia', 14), c('Explicadas', 12), c('Sin cerrar', 12), c('Vencidas', 10)],
+      filas: r.conciliaciones.map(x => [mes(x), empresa(x.empresa_id), x.total, x.sin_diferencia, x.explicadas, x.abiertas, x.vencidas]) },
+    { nombre: 'Partidas abiertas', columnas: [c('Empresa', 26), c('Partidas', 10), c('Importe', 16), c('Hasta 30 días', 14), c('De 31 a 90', 12), c('Más de 90', 12)],
+      filas: r.partidas_abiertas.map(p => [empresa(p.empresa_id), p.cantidad, Number(p.importe), p.hasta_30, p.de_31_a_90, p.mas_de_90]) },
+    { nombre: 'Calidad', columnas: [c('Mes', 16), c('Tipo', 18), c('Hallazgos', 12), c('Corregidos', 12)],
+      filas: r.hallazgos.map(h => [mes(h), TIPO_HALLAZGO[h.tipo] ?? h.tipo, h.cantidad, h.corregidos]) },
+    { nombre: 'Calidad por empresa', columnas: [c('Empresa', 26), c('Hallazgos', 12), c('Corregidos', 12)],
+      filas: r.hallazgos_empresa.map(h => [empresa(h.empresa_id), h.cantidad, h.corregidos]) },
+    { nombre: 'Kaizen', columnas: [c('Mes', 16), c('Propuestas', 12), c('Adoptadas', 12)],
+      filas: r.mejoras_mes.map(m => [mes(m), m.propuestas, m.adoptadas]) },
+    { nombre: 'Efecto de las mejoras', columnas: [c('Mejora', 36), c('Adoptada', 12, 'fecha'), c('Tareas antes', 12), c('Tareas después', 14), c('Hallazgos antes', 14), c('Hallazgos después', 16), c('Minutos antes (prom.)', 18), c('Minutos después (prom.)', 20)],
+      filas: r.mejoras_efecto.map(m => [m.titulo, m.adoptada_el, m.antes_tareas, m.despues_tareas, m.antes_hallazgos, m.despues_hallazgos, m.antes_minutos, m.despues_minutos]) },
+    { nombre: 'Horas', columnas: [c('Equipo', 30), c('Empresa', 26), c('Horas', 10)],
+      filas: r.horas.map(h => [h.equipo, empresa(h.empresa_id), horas(h.minutos)]) },
   ]
 }

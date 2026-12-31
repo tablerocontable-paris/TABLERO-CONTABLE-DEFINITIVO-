@@ -17,7 +17,7 @@ vi.mock('../lib/sesion', () => ({
     periodos: [{ id: 'dic', area_id: 'area', anio: 2026, mes: 12, estado: 'abierto' }] }),
 }))
 const bajadas: string[] = []
-vi.mock('../lib/xlsx', async (original) => ({ ...(await original<typeof import('../lib/xlsx')>()), bajarArchivo: (nombre: string) => { bajadas.push(nombre) } }))
+vi.mock('../lib/excel', async (original) => ({ ...(await original<typeof import('../lib/excel')>()), descargar: (_b: Blob, nombre: string) => { bajadas.push(nombre) } }))
 const { Reportes } = await import('./Reportes')
 afterEach(() => { cleanup(); bajadas.length = 0 })
 
