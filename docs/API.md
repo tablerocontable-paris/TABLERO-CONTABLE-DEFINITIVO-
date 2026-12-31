@@ -632,6 +632,7 @@ La página anota la velocidad real de la visita (LCP, INP, CLS, FCP, TTFB), hast
 - **Devuelve:** `integer`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `lib/supabase.ts`, `main.tsx`
+- **Definida en:** `20261231171000_base_para_crecer`
 
 ### `repartir_baja`
 
@@ -721,6 +722,7 @@ Administrador: percentil 75 de la velocidad real (LCP, INP, CLS, FCP, TTFB) por 
 - **Devuelve:** `TABLE(metrica text, equipo text, p75 numeric, medidas bigint, buenas_pct integer)`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `lib/supabase.ts`, `pantallas/VelocidadReal.tsx`
+- **Definida en:** `20261231171000_base_para_crecer`
 
 ### `verificar_instructivo`
 
