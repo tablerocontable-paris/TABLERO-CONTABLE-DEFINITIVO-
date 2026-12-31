@@ -6,8 +6,8 @@ import { ir } from '../lib/ruta'
 import { useAvisos } from '../ui/avisos'
 import { ambiente, varsAmbiente } from '../lib/ambientes'
 import { estadoVisible, estaAbierta, periodoEnCurso, textoVence } from '../lib/estados'
-import { diasEntre, duracion, fechaLarga, hoyISO, mayuscula, nombreMes, saludo } from '../lib/fechas'
-import type { CierreEmpresa, Tarea } from '../lib/tipos'
+import { cuandoVence, diasEntre, duracion, fechaLarga, hoyISO, mayuscula, nombreMes, saludo } from '../lib/fechas'
+import type { CierreEmpresa, CobroPendiente, Tarea } from '../lib/tipos'
 import { ChipEstado, EtiquetaEmpresa, FiltroEmpresas, InsigniaMesAnterior, Progreso } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
 import { Marco } from './Marco'
@@ -33,6 +33,11 @@ export function Hoy({ tareaAbierta }: { tareaAbierta: string | null }) {
   })
 
   useEffect(() => { filtro ? sessionStorage.setItem('tablero.filtroEmpresa', filtro) : sessionStorage.removeItem('tablero.filtroEmpresa') }, [filtro])
+  // Cobros de facturaciones terminadas (de cualquier mes) que todavía no se tildaron.
+  const [cobros, setCobros] = useState<CobroPendiente[]>([])
+  const cargarCobros = () => { acciones.cobrosPorSeguir().then(({ data }) => setCobros((data ?? []) as CobroPendiente[])) }
+  useEffect(cargarCobros, [])
+  const recargarTodo = () => { recargar(); cargarCobros() }
   useEffect(() => {
     if (!periodo) return
     consultaCierres(periodo.id).then(({ data }) => setCierres((data ?? []) as CierreEmpresa[]))
@@ -79,6 +84,12 @@ export function Hoy({ tareaAbierta }: { tareaAbierta: string | null }) {
         : tareas.length === 0 ? <div className="lista"><div className="vacio"><strong>No tenés tareas en el mes abierto.</strong><span>{rol === 'jefe' ? 'Las tareas de tu equipo están en el Tablero, con "Todo el área".' : 'Cuando tu jefe te asigne tareas, aparecen acá.'}</span></div></div>
         : (
           <div className="cascada" style={{ display: 'grid', gap: 20 }} key={filtro ?? 'todas'}>
+            {cobros.length > 0 && (
+              <SeccionPlegable id="cobros" titulo="Cobros por seguir" cuenta={cobros.length} ayuda="facturaciones terminadas sin cobrar" indice={0}
+                plegada={plegadas.has('cobros')} alternar={() => alternar('cobros')}>
+                <ListaCobros cobros={cobros} hoy={hoy} abierta={tareaAbierta} />
+              </SeccionPlegable>
+            )}
             {grupos.map((g, gi) => g.tareas.length > 0 && (
               <SeccionPlegable key={g.id} id={g.id} titulo={g.titulo} cuenta={g.tareas.length} ayuda={g.ayuda} indice={gi}
                 plegada={plegadas.has(g.id)} alternar={() => alternar(g.id)}>
@@ -88,7 +99,7 @@ export function Hoy({ tareaAbierta }: { tareaAbierta: string | null }) {
           </div>
         )}
 
-      {tareaAbierta && <Ficha id={tareaAbierta} cerrar={() => ir('hoy')} alCambiar={recargar} cronometroEn={cronometro?.tarea_id ?? null} />}
+      {tareaAbierta && <Ficha id={tareaAbierta} cerrar={() => ir('hoy')} alCambiar={recargarTodo} cronometroEn={cronometro?.tarea_id ?? null} />}
     </Marco>
   )
 }
@@ -148,6 +159,31 @@ function Lista({ tareas, avance, hoy, abierta, yo, nombres }: { tareas: Tarea[];
             </span>
             <span className="col-progreso">{a && <Progreso hechos={a.hechos} total={a.total} />}</span>
             <span className={`vence ${est === 'vencida' ? 'tarde' : ''}`}>{textoVence(t, hoy)}</span>
+            <Icono n="flecha" t={16} className="ir" />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function ListaCobros({ cobros, hoy, abierta }: { cobros: CobroPendiente[]; hoy: string; abierta: string | null }) {
+  const { empresaPorId } = useSesion()
+  return (
+    <div className="lista">
+      {cobros.map(c => {
+        const emp = c.empresa_id ? empresaPorId.get(c.empresa_id) : undefined
+        const tarde = !!c.vence_el && c.vence_el < hoy
+        return (
+          <button key={c.tarea_id} className={`fila ${abierta === c.tarea_id ? 'seleccionada' : ''}`} onClick={() => ir('hoy', c.tarea_id)}>
+            <span className="franja" style={{ background: ambiente(emp?.color).color }} aria-hidden="true" />
+            <span className="insignia">Por cobrar</span>
+            <span className="nombre">
+              <strong>{c.nombre}</strong>
+              <span className="meta"><EtiquetaEmpresa empresa={emp} /><span style={{ textTransform: 'capitalize' }}>{c.mes_nombre}</span></span>
+            </span>
+            <span className="col-progreso" />
+            <span className={`vence ${tarde ? 'tarde' : ''}`}>{c.vence_el ? cuandoVence(c.vence_el, hoy) : 'Sin fecha'}</span>
             <Icono n="flecha" t={16} className="ir" />
           </button>
         )

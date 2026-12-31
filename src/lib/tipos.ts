@@ -51,7 +51,11 @@ export interface Tarea {
 export interface Paso {
   id: string; tarea_id: string; orden: number; texto: string; es_control: boolean
   pide_respaldo: boolean; hecho: boolean; hecho_el: string | null; ruta_respaldo: string | null
+  /** Paso de cobro de una facturación: opcional, se tilda aunque la tarea esté terminada. */
+  es_cobro?: boolean; vence_el?: string | null
 }
+/** Facturación terminada con el cobro sin tildar (pantalla Hoy). */
+export interface CobroPendiente { tarea_id: string; nombre: string; empresa_id: string | null; responsable_id: string; terminada_el: string | null; vence_el: string | null; mes_nombre: string }
 export interface Comentario { id: string; tarea_id: string; autor_id: string; texto: string; creado_el: string; personas: { nombre: string } | null }
 export interface Conciliacion { tarea_id: string; saldo_libros: number | null; saldo_otra_fuente: number | null; diferencia: number; explicacion: string | null; actualizada_el?: string }
 export interface Tiempo { id: string; tarea_id: string; persona_id: string; inicio: string; fin: string | null }

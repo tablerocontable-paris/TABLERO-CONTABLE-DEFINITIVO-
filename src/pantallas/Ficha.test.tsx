@@ -75,6 +75,25 @@ describe('Ficha', () => {
     expect(prompt).not.toHaveBeenCalled()
   })
 
+  it('facturación terminada: el cobro va aparte, no cuenta en el checklist y se tilda igual', async () => {
+    falso = crearFalso({
+      tareas_con_mes: [tarea({ nombre: 'FACTURACION INCENTIVOS', estado: 'terminada', resultado: 'con_movimiento', terminada_el: '2026-12-31T15:00:00Z' })],
+      tareas_pasos: [
+        { id: 'p1', tarea_id: 't1', orden: 1, texto: 'Emitir factura', es_control: false, pide_respaldo: false, hecho: true, hecho_el: '2026-12-31T14:00:00Z', ruta_respaldo: null, es_cobro: false, vence_el: null },
+        { id: 'pc', tarea_id: 't1', orden: 999, texto: 'COBRADO', es_control: false, pide_respaldo: false, hecho: false, hecho_el: null, ruta_respaldo: null, es_cobro: true, vence_el: '2027-01-15' },
+      ],
+    })
+    abrir()
+    await screen.findByText('FACTURACION INCENTIVOS')
+    const casillas = await screen.findAllByRole('checkbox')
+    expect(casillas).toHaveLength(2)
+    expect((casillas[0] as HTMLInputElement).disabled).toBe(true) // el checklist común de una tarea terminada no se toca
+    expect((casillas[1] as HTMLInputElement).disabled).toBe(false) // el cobro sí
+    expect(screen.getByText(/opcional, no frena el terminar/)).toBeTruthy()
+    fireEvent.click(casillas[1]!)
+    await waitFor(() => expect(falso.llamadas.find(l => l.fn === 'marcar_cobro')?.args).toEqual({ p_tarea: 't1', p_cobrado: true }))
+  })
+
   it('conciliación: 1234.56 se toma como 1.234,56 (no como 123.456)', async () => {
     falso = crearFalso({ tareas_con_mes: [tarea({ tipo: 'conciliacion' })], conciliaciones: [] })
     abrir()

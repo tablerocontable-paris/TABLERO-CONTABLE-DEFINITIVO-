@@ -45,7 +45,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
     if (!data) { setNoExiste(true); return }
     const tarea = data as Tarea
     const [p, c, k, i, ev, aj] = await Promise.all([
-      supabase.from('tareas_pasos').select('id, tarea_id, orden, texto, es_control, pide_respaldo, hecho, hecho_el, ruta_respaldo').eq('tarea_id', id).order('orden'),
+      supabase.from('tareas_pasos').select('id, tarea_id, orden, texto, es_control, pide_respaldo, hecho, hecho_el, ruta_respaldo, es_cobro, vence_el').eq('tarea_id', id).order('orden'),
       supabase.from('comentarios').select('id, tarea_id, autor_id, texto, creado_el, personas(nombre)').eq('tarea_id', id).order('creado_el'),
       tarea.tipo === 'conciliacion' ? supabase.from('conciliaciones').select('tarea_id, saldo_libros, saldo_otra_fuente, diferencia, explicacion, actualizada_el').eq('tarea_id', id).maybeSingle() : Promise.resolve({ data: null }),
       tarea.tarea_tipo_id ? supabase.from('tareas_tipo').select('instructivo, riesgo, pide_ruta_papel, pide_asiento, tolerancia').eq('id', tarea.tarea_tipo_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -102,7 +102,10 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   // solo ve las tareas de su equipo, así que con el rol alcanza para mostrar los botones; la base lo vuelve a validar.
   const puedoGestionar = mesAbierto && (rol === 'jefe' || (rol === 'supervisor' && t.responsable_id !== persona.id))
   const reabrirTexto = avisoAlReabrir(rol, t.responsable_id === persona.id)
-  const hechos = pasos.filter(p => p.hecho).length
+  // El paso de cobro de una facturación va aparte: no frena el terminar y se tilda aunque la tarea esté terminada.
+  const comunes = pasos.filter(p => !p.es_cobro)
+  const cobro = t.resultado === 'en_cero' || t.estado === 'anulada' ? undefined : pasos.find(p => p.es_cobro)
+  const hechos = comunes.filter(p => p.hecho).length
   const corriendo = cronometroEn === t.id
 
   async function tildar(p: Paso, ruta: string | null = null) {
@@ -113,6 +116,15 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
     if (error) { avisar(textoError(error), 'error'); setPasos(ps => ps.map(x => x.id === p.id ? { ...x, hecho: p.hecho } : x)); return }
     if (t!.estado === 'pendiente') { await cargar() }
     alCambiar()
+  }
+
+  async function tildarCobro(p: Paso) {
+    if (!puedoTrabajar) return
+    setPasos(ps => ps.map(x => x.id === p.id ? { ...x, hecho: !p.hecho, hecho_el: !p.hecho ? new Date().toISOString() : null } : x))
+    const { error } = await acciones.marcarCobro(t!.id, !p.hecho)
+    if (error) { avisar(textoError(error), 'error'); setPasos(ps => ps.map(x => x.id === p.id ? { ...x, hecho: p.hecho, hecho_el: p.hecho_el } : x)); return }
+    if (!p.hecho) avisar('Cobro registrado')
+    await cargar(); alCambiar()
   }
 
   /** Antes de terminar (o pasar a revisión) una conciliación, lo escrito en los saldos tiene que estar guardado. */
@@ -160,17 +172,32 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
 
         {t.resultado === 'en_cero' && <div className="resultado-cero"><strong>Terminada en cero.</strong> {t.motivo_en_cero}</div>}
 
-        {pasos.length > 0 && (
+        {comunes.length > 0 && (
           <div className="bloque">
-            <div className="bloque-titulo">Checklist <Progreso hechos={hechos} total={pasos.length} /></div>
+            <div className="bloque-titulo">Checklist <Progreso hechos={hechos} total={comunes.length} /></div>
             <div className="checklist">
-              {pasos.map(p => (
+              {comunes.map(p => (
                 <label key={p.id} className={`paso ${p.hecho ? 'hecho' : ''}`}>
                   <input type="checkbox" checked={p.hecho} disabled={!abierta || !puedoTrabajar} onChange={() => tildar(p)} />
                   <span className="caja"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
                   <span className="paso-texto">{p.texto}{p.pide_respaldo && <span className="texto-3"> · pide respaldo</span>}{p.ruta_respaldo && <span className="texto-3"> · {p.ruta_respaldo}</span>}</span>
                 </label>
               ))}
+            </div>
+          </div>
+        )}
+
+        {cobro && (
+          <div className="bloque">
+            <div className="bloque-titulo"><Icono n="calendario" t={16} />Cobro <span className="texto-3">· opcional, no frena el terminar</span></div>
+            <div className="checklist">
+              <label className={`paso ${cobro.hecho ? 'hecho' : ''}`}>
+                <input type="checkbox" checked={cobro.hecho} disabled={!puedoTrabajar || ocupado} onChange={() => tildarCobro(cobro)} />
+                <span className="caja"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+                <span className="paso-texto">Cobrado{cobro.hecho && cobro.hecho_el ? <span className="texto-3"> · el {fechaHora(cobro.hecho_el)}</span>
+                  : cobro.vence_el ? <span className={cobro.vence_el < hoyISO() ? 'texto-alerta' : 'texto-3'}> · {cuandoVence(cobro.vence_el).toLowerCase()}</span>
+                  : <span className="texto-3"> · al terminar la facturación, el cobro vence a los 15 días</span>}</span>
+              </label>
             </div>
           </div>
         )}

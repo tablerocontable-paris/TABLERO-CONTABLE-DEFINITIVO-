@@ -12,7 +12,7 @@ y que nada quede sin descripción. Índice de dónde está definida cada funció
 - **Errores:** las funciones responden con un mensaje en castellano para mostrar tal cual (`textoError` en `src/lib/supabase.ts`). Código `42501` = no tiene permiso; `23505`/`23P01` = repetido o superpuesto; `hint = conflicto` = otra persona guardó mientras tanto.
 - Sin sesión no se puede usar nada (ninguna función ni tabla está abierta al rol anónimo).
 
-## Funciones que usa la página (53)
+## Funciones que usa la página (55)
 
 ### `agregar_partida`
 
@@ -22,7 +22,7 @@ Agrega una partida que explica la diferencia de una conciliación (fecha, compro
 - **Devuelve:** `uuid`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/FichaControl.tsx`
-- **Definida en:** `20261231150000_control_y_auditoria`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `anular_tarea`
 
@@ -71,7 +71,7 @@ Pantalla Calendario: vencimientos impositivos, Ganancias, cierres de mes y de ej
 - **Recibe:** `p_desde date, p_hasta date`
 - **Devuelve:** `TABLE(tipo text, fecha date, hasta date, titulo text, detalle text, empresa_id uuid, persona_id uuid, ref uuid)`
 - **Quién:** con sesión; la función controla el rol
-- **La usa:** `App.tsx`, `lib/navegacion.ts`, `lib/supabase.ts`, `pantallas/Calendario.tsx`
+- **La usa:** `App.tsx`, `lib/navegacion.ts`, `lib/supabase.ts`, `pantallas/Calendario.tsx`, `pantallas/Ficha.tsx`
 - **Definida en:** `20261229210752_calendario_y_avisos`
 
 ### `cambiar_membresia`
@@ -112,7 +112,7 @@ Cierra una partida abierta desde la conciliación del mes abierto de la misma cu
 - **Devuelve:** `void`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/FichaControl.tsx`
-- **Definida en:** `20261231150000_control_y_auditoria`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `cerrar_periodo`
 
@@ -124,6 +124,16 @@ Cierre de un mes que confirma el jefe desde la pantalla Cierre. No antes de fin 
 - **La usa:** `pantallas/Cierre.tsx`
 - **Definida en:** `20261228203655_cierre_de_mes_seguro`
 
+### `cobros_por_seguir`
+
+Mis facturaciones terminadas con el cobro sin tildar, de cualquier mes, por vencimiento del cobro (pantalla Hoy).
+
+- **Recibe:** nada
+- **Devuelve:** `TABLE(tarea_id uuid, nombre text, empresa_id uuid, responsable_id uuid, terminada_el timestamp with time zone, vence_el date, mes_nombre text)`
+- **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
+- **La usa:** `lib/datos.ts`
+- **Definida en:** `20261231151253_cobro_en_el_checklist`
+
 ### `completar_analisis`
 
 Cierra un análisis de cinco porqués (jefe o supervisor): guarda los porqués y la causa, y crea la mejora que sale de él.
@@ -132,7 +142,7 @@ Cierra un análisis de cinco porqués (jefe o supervisor): guarda los porqués y
 - **Devuelve:** `uuid`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/Control.tsx`
-- **Definida en:** `20261231150000_control_y_auditoria`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `corregir_hallazgo`
 
@@ -262,7 +272,7 @@ Jefe del área: tolerancia de las conciliaciones (pesos) y porcentaje de la revi
 - **Devuelve:** `void`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/AjustesArea.tsx`
-- **Definida en:** `20261231150000_control_y_auditoria`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `guardar_checklist`
 
@@ -272,7 +282,7 @@ Reemplaza el checklist de una definición del catálogo; las tareas abiertas que
 - **Devuelve:** `integer`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** ninguna pantalla todavía
-- **Definida en:** `20261230161157_roles_y_aislamiento`
+- **Definida en:** `20261231151253_cobro_en_el_checklist`
 
 ### `guardar_conciliacion`
 
@@ -292,7 +302,7 @@ Guarda la evidencia de una tarea: ruta del archivo del papel de trabajo del mes 
 - **Devuelve:** `void`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/FichaControl.tsx`
-- **Definida en:** `20261231150000_control_y_auditoria`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `guardar_tarea_tipo`
 
@@ -302,7 +312,7 @@ Guarda una definición del catálogo y su checklist juntos (jefe o supervisor). 
 - **Devuelve:** `integer`
 - **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
 - **La usa:** `pantallas/Catalogo.tsx`
-- **Definida en:** `20261231150000_control_y_auditoria`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `hallazgos_repetidos`
 
@@ -312,7 +322,7 @@ Hallazgos del mismo tipo en la misma definición y empresa durante tres meses se
 - **Devuelve:** `TABLE(tipo tipo_hallazgo, empresa_id uuid, tarea_tipo_id uuid, definicion text, meses_seguidos integer, desde_anio smallint, desde_mes smallint, hasta_anio smallint, hasta_mes smallint)`
 - **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
 - **La usa:** `pantallas/Control.tsx`
-- **Definida en:** `20261231150000_control_y_auditoria`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `historial_de_cambios`
 
@@ -344,6 +354,16 @@ Pasa una tarea a En curso (el responsable o su reemplazo).
 - **La usa:** `lib/datos.ts`
 - **Definida en:** `20261226191202_reglas_de_trabajo`
 
+### `marcar_cobro`
+
+Tilda o destilda el paso de cobro de una facturación, aunque la tarea esté terminada o su mes cerrado.
+
+- **Recibe:** `p_tarea uuid, p_cobrado boolean`
+- **Devuelve:** `void`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `lib/datos.ts`
+- **Definida en:** `20261231151253_cobro_en_el_checklist`
+
 ### `marcar_paso`
 
 Tilda o destilda un paso del checklist, con la ruta del respaldo si el paso lo pide.
@@ -352,7 +372,7 @@ Tilda o destilda un paso del checklist, con la ruta del respaldo si el paso lo p
 - **Devuelve:** `void`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `lib/datos.ts`
-- **Definida en:** `20261229180038_validaciones_y_api`
+- **Definida en:** `20261231151253_cobro_en_el_checklist`
 
 ### `marcar_urgente`
 
@@ -382,7 +402,7 @@ Partidas de una conciliación: las cargadas en ella y las que siguen abiertas de
 - **Devuelve:** `TABLE(id uuid, fecha date, comprobante text, descripcion text, importe numeric, tipo tipo_partida, dias integer, de_este_mes boolean, explica boolean, cerrada_el date, cerrada_aca boolean, asiento_sugerido text)`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/FichaControl.tsx`
-- **Definida en:** `20261231150000_control_y_auditoria`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `pedir_revision`
 
@@ -412,7 +432,7 @@ Quita una partida cargada por error, solo en la conciliación donde se cargó y 
 - **Devuelve:** `void`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/FichaControl.tsx`
-- **Definida en:** `20261231150000_control_y_auditoria`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `reabrir_tarea`
 
@@ -452,7 +472,7 @@ Resultado de una revisión por muestreo (quien la tiene asignada, el supervisor 
 - **Devuelve:** `void`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/Control.tsx`
-- **Definida en:** `20261231150000_control_y_auditoria`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `repartir_baja`
 
@@ -502,7 +522,7 @@ Hallazgos por mes de la tarea, tipo, empresa y definición (últimos meses, hast
 - **Devuelve:** `TABLE(anio smallint, mes smallint, tipo tipo_hallazgo, empresa_id uuid, tarea_tipo_id uuid, definicion text, cantidad bigint, sin_corregir bigint)`
 - **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
 - **La usa:** `pantallas/Control.tsx`
-- **Definida en:** `20261231150000_control_y_auditoria`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `terminar_en_cero`
 
@@ -551,11 +571,11 @@ No las puede llamar la página. Las corren las tareas automáticas de la base (p
 | Función | Qué hace | Quién | Definida en |
 |---|---|---|---|
 | `abrir_meses_automatico()` | Automática (todos los días, 00:30): abre el mes en curso de cada área desde el catálogo. Si un área ya tiene el mes cerrado, la saltea. | solo el servidor (clave secreta) | `20261228203655_cierre_de_mes_seguro` |
-| `avisar_partidas_viejas()` | Automática (todos los días, 8:10): avisa una sola vez al supervisor de cada partida de conciliación abierta hace más de 100 días, con el asiento sugerido. | solo el servidor (clave secreta) | `20261231150000_control_y_auditoria` |
+| `avisar_partidas_viejas()` | Automática (todos los días, 8:10): avisa una sola vez al supervisor de cada partida de conciliación abierta hace más de 100 días, con el asiento sugerido. | solo el servidor (clave secreta) | `20261231151724_control_y_auditoria` |
 | `cerrar_meses_vencidos()` | Automática (día 1, 00:20): cierra los meses ya terminados de cada área; lo sin terminar pasa al mes siguiente marcado con su mes de origen. Avisa si falla. | solo el servidor (clave secreta) | `20261229171850_auditoria_backend` |
 | `copia_de_respaldo()` | Solo el respaldo nocturno (clave secreta): copia completa de las tablas, la lista de migraciones y el latido del respaldo. | solo el servidor (clave secreta) | `20261229205806_monitoreo_y_alertas` |
 | `correos_por_enviar(p_limite integer)` | Solo el servidor de correo (cuando se encienda): avisos que piden correo y todavía no salieron. | solo el servidor (clave secreta) | `20261229210752_calendario_y_avisos` |
-| `elegir_muestras_automatico()` | Automática (todas las noches, 23:30): elige al azar las tareas terminadas del día para la revisión por muestreo y avisa a quien revisa. | solo el servidor (clave secreta) | `20261231150000_control_y_auditoria` |
+| `elegir_muestras_automatico()` | Automática (todas las noches, 23:30): elige al azar las tareas terminadas del día para la revisión por muestreo y avisa a quien revisa. | solo el servidor (clave secreta) | `20261231151724_control_y_auditoria` |
 | `generar_avisos_calendario(p_hoy date)` | Automática (8 de la mañana): recordatorios de calendario a la Bandeja de cada uno, según los días que eligió. | solo el servidor (clave secreta) | `20261229210752_calendario_y_avisos` |
 | `marcar_correo_enviado(p_aviso uuid)` | Solo el servidor de correo: marca un aviso como enviado. | solo el servidor (clave secreta) | `20261229180257_baja_y_reparto` |
 
@@ -656,7 +676,7 @@ Todas con seguridad por fila. "Desde la página" es lo que permite el rol con se
 - **`tareas`:** `id` uuid, `periodo_id` uuid, `area_id` uuid, `tarea_tipo_id` uuid?, `programacion_id` uuid?, `nombre` text, `detalle` text?, `tipo` tipo_tarea, `empresa_id` uuid?, `sucursal_id` uuid?, `unidad_id` uuid?, `responsable_id` uuid, `revisor_id` uuid?, `peso` smallint, `urgente` boolean, `doble_firma` boolean, `permite_en_cero` boolean, `ruta_papel` text?, `estado` estado_tarea, `resultado` resultado_tarea?, `motivo_en_cero` text?, `vence_el` date?, `origen` origen_tarea, `tarea_origen_id` uuid?, `periodo_origen_id` uuid?, `esperando_a` text?, `esperando_desde` timestamp with time zone?, `iniciada_el` timestamp with time zone?, `terminada_el` timestamp with time zone?, `terminada_por` uuid?, `estado_al_cierre` estado_tarea?, `creada_por` uuid?, `creada_el` timestamp with time zone, `seguimiento_de` uuid?, `evidencia_ruta` text?, `asiento_quiter` text?
 - **`tareas_con_mes`:** `id` uuid?, `periodo_id` uuid?, `area_id` uuid?, `tarea_tipo_id` uuid?, `programacion_id` uuid?, `nombre` text?, `detalle` text?, `tipo` tipo_tarea?, `empresa_id` uuid?, `sucursal_id` uuid?, `unidad_id` uuid?, `responsable_id` uuid?, `revisor_id` uuid?, `peso` smallint?, `urgente` boolean?, `doble_firma` boolean?, `permite_en_cero` boolean?, `ruta_papel` text?, `estado` estado_tarea?, `resultado` resultado_tarea?, `motivo_en_cero` text?, `vence_el` date?, `origen` origen_tarea?, `tarea_origen_id` uuid?, `periodo_origen_id` uuid?, `esperando_a` text?, `esperando_desde` timestamp with time zone?, `iniciada_el` timestamp with time zone?, `terminada_el` timestamp with time zone?, `terminada_por` uuid?, `estado_al_cierre` estado_tarea?, `creada_por` uuid?, `creada_el` timestamp with time zone?, `anio` smallint?, `mes` smallint?, `mes_nombre` text?, `de_otro_mes` boolean?, `mes_origen_nombre` text?, `mes_trabajo_id` uuid?, `mes_trabajo_nombre` text?, `pasos_total` integer?, `pasos_hechos` integer?, `minutos` numeric?
 - **`tareas_origen_vencimiento`:** `tarea_id` uuid?, `organismo` text?, `impuesto` text?, `periodo_fiscal` date?, `vencimiento_oficial` date?, `fuente` text?
-- **`tareas_pasos`:** `id` uuid, `tarea_id` uuid, `orden` smallint, `texto` text, `es_control` boolean, `pide_respaldo` boolean, `hecho` boolean, `hecho_por` uuid?, `hecho_el` timestamp with time zone?, `ruta_respaldo` text?
+- **`tareas_pasos`:** `id` uuid, `tarea_id` uuid, `orden` smallint, `texto` text, `es_control` boolean, `pide_respaldo` boolean, `hecho` boolean, `hecho_por` uuid?, `hecho_el` timestamp with time zone?, `ruta_respaldo` text?, `es_cobro` boolean?, `vence_el` date?
 - **`tareas_tipo`:** `id` uuid, `area_id` uuid, `nombre` text, `tipo` tipo_tarea, `instructivo` text?, `minutos_estandar` integer?, `peso` smallint, `doble_firma` boolean, `permite_en_cero` boolean, `ruta_papel` text?, `version` integer, `activa` boolean, `creada_el` timestamp with time zone, `vence_con_organismo` text?, `vence_con_impuesto` text?, `seguimiento_cobro_dias` smallint?, `riesgo` riesgo_tarea, `pide_ruta_papel` boolean, `pide_asiento` boolean, `tolerancia` numeric(18,2)?
 - **`tareas_tipo_pasos`:** `id` uuid, `tarea_tipo_id` uuid, `orden` smallint, `texto` text, `es_control` boolean, `pide_respaldo` boolean
 - **`tiempos`:** `id` uuid, `tarea_id` uuid, `persona_id` uuid, `inicio` timestamp with time zone, `fin` timestamp with time zone?

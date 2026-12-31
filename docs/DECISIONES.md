@@ -98,11 +98,16 @@ Las decisiones de fondo del tablero: qué se decidió, cuándo, por qué y quié
 - **Decisión:** el jefe del área es también administrador: parametriza todo y tiene todos los permisos. "Estado del sistema" queda solo para administradores.
 - **vale:** "el administrador y el jefe es lo mismo, va a ser mi jefe el que parametrice todo y tenga todos los permisos".
 
-### D-18b · 31/12/2026 · Cada facturación terminada abre su seguimiento del cobro
+### D-18b · 31/12/2026 · Cada facturación terminada abre su seguimiento del cobro (**Reemplazada** por D-18c)
 - **Decisión:** al terminar con factura una tarea de facturación (definiciones "FACTURACION..." del catálogo), se crea sola la tarea "SEGUIMIENTO COBRO - ..." para la misma persona y empresa, que vence a los 15 días corridos de terminada la factura, o el hábil anterior. En cero (sin factura) no se crea. Con doble firma, nace cuando el revisor aprueba. Un solo seguimiento por factura, aunque se reabra.
 - **Por qué:** seguir y rastrear el cobro de todas las facturaciones, no solo la del Fideicomiso.
 - **vale:** el 15/12, "empezar a ponerle un vencimiento para que me recuerdes de seguir y rastrear su pago, en todas las facturaciones"; el 31/12, "quiero que automaticamente cuando termino una tarea de facturacion me asigné un vencimiento de 15/20 días como mucho para seguir el pago".
 - **Dónde se ve:** `tareas_tipo.seguimiento_cobro_dias`, `tareas.seguimiento_de`, migración `seguimiento_de_cobro_completo`, pruebas en `supabase/tests/18_pruebas_seguimiento_cobro.sql`.
+
+### D-18c · 31/12/2026 · El cobro es un paso opcional del checklist de la facturación (reemplaza a D-18b)
+- **Decisión:** no hay tarea aparte. Cada facturación (definiciones "FACTURACION...") lleva al final de su checklist el paso "COBRADO": no frena el terminar ni cuenta en el avance. Al terminarla con factura, ese paso vence a los 15 días corridos (o el hábil anterior). Se tilda aunque la tarea esté terminada y aunque su mes ya esté cerrado: es lo único que se puede cambiar de un mes cerrado (D-13), y queda en el historial. En cero no hay cobro. Los cobros sin tildar se ven en Hoy, en "Cobros por seguir".
+- **vale:** "debería ser algo estandar la fecha de 15 días, con un checklist con parametro diferente al checklist comun [...] en facturacion debería ser un check opcional que deja cerrar la tarea pero marcarla cuando se cobra por mas cerrada que esté la tarea."
+- **Dónde se ve:** `tareas_pasos.es_cobro` y `vence_el`, `marcar_cobro()`, `cobros_por_seguir()`, migración `cobro_en_el_checklist`, la ficha y Hoy; pruebas en `supabase/tests/18_pruebas_seguimiento_cobro.sql` y `src/pantallas/Ficha.test.tsx`.
 
 ## Tecnología y arquitectura
 
