@@ -10,7 +10,7 @@ Cada línea es un cambio unido a `main` (con su número de PR en GitHub, donde e
 
 ## 31/12/2026
 
-- Vencimientos de IIBB San Luis de los anticipos 11 y 12 de 2026 (vencen en enero y febrero de 2027), de la Ley Impositiva 2026 de San Luis, art. 27; las DDJJ de enero ya no nacen sin fecha. Migración `20261231141820_iibb_san_luis_anticipos_11_12`.
+- Vencimientos de IIBB San Luis de los anticipos 11 y 12 de 2026 (#34) (vencen en enero y febrero de 2027), de la Ley Impositiva 2026 de San Luis, art. 27; las DDJJ de enero ya no nacen sin fecha. Migración `20261231141820_iibb_san_luis_anticipos_11_12`.
 
 ## 30/12/2026
 
