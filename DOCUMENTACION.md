@@ -11,6 +11,7 @@ Todo lo escrito sobre el tablero, ordenado por lo que uno quiere saber. Empezá 
 | Por qué se decidió hacerlo así | [docs/DECISIONES.md](docs/DECISIONES.md) |
 | Quién hizo qué dentro del tablero (una tarea, un cierre, una baja) | Pantalla **Historial de cambios** (jefe y administrador), menú Área |
 | Qué hacer si algo deja de andar | [INCIDENTES.md](INCIDENTES.md) |
+| Qué escribir después de una caída (sin culpables) | [docs/ANALISIS_DE_CAIDAS.md](docs/ANALISIS_DE_CAIDAS.md) |
 | Qué se controla solo y qué hay que revisar cada mes | [MANTENIMIENTO.md](MANTENIMIENTO.md) |
 | Dónde corre, cuánto cuesta (nada) y los límites de los planes gratis | [PUBLICAR.md](PUBLICAR.md) |
 | Cómo se recuperan los datos si se pierden | [supabase/RESPALDO.md](supabase/RESPALDO.md) |

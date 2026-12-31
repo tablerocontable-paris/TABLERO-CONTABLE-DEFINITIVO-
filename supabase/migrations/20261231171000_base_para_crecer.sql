@@ -293,3 +293,61 @@ begin
     perform cron.schedule('tablero-revisar-indices', '0 9 1 * *', 'select privado.revisar_indices()');
   end if;
 end $$;
+
+-- 7. Velocidad que ve la gente (Core Web Vitals reales, como Google y Vercel) ---------------------------------------
+-- La página manda, de cada visita, cuánto tardó en dibujarse (LCP), en responder a un toque (INP), cuánto se movió
+-- (CLS), el primer dibujo (FCP) y la primera respuesta (TTFB). Sin datos de la persona más que quién es.
+create table if not exists privado.velocidad_pagina (
+  id bigint generated always as identity primary key,
+  creada_el timestamptz not null default now(),
+  persona_id uuid,
+  metrica text not null check (metrica in ('LCP', 'INP', 'CLS', 'FCP', 'TTFB')),
+  valor numeric not null check (valor >= 0 and valor < 600000),
+  pantalla text not null check (length(pantalla) <= 40),
+  equipo text not null check (equipo in ('celular', 'compu')),
+  version text check (length(version) <= 40)
+);
+create index if not exists velocidad_pagina_creada_el on privado.velocidad_pagina (creada_el);
+alter table privado.velocidad_pagina enable row level security;
+revoke all on privado.velocidad_pagina from public, anon, authenticated;
+comment on table privado.velocidad_pagina is 'Velocidad real de la página en cada visita (Core Web Vitals). Se borra a los 30 días.';
+create trigger limite_por_minuto before insert on privado.velocidad_pagina for each row execute function privado.limitar_frecuencia('60');
+
+create or replace function public.registrar_velocidad(p_metricas jsonb) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare v_persona uuid := privado.persona_actual(); m jsonb; v_n integer := 0;
+begin
+  if v_persona is null then raise exception 'Necesitás ingresar.' using errcode = '42501'; end if;
+  if jsonb_typeof(p_metricas) <> 'array' or jsonb_array_length(p_metricas) > 10 then
+    raise exception 'Hasta 10 medidas por envío.' using errcode = '22023';
+  end if;
+  for m in select * from jsonb_array_elements(p_metricas) loop
+    insert into privado.velocidad_pagina (persona_id, metrica, valor, pantalla, equipo, version)
+    values (v_persona, m ->> 'metrica', round((m ->> 'valor')::numeric, 3), left(coalesce(m ->> 'pantalla', ''), 40),
+            case when m ->> 'equipo' = 'celular' then 'celular' else 'compu' end, left(m ->> 'version', 40));
+    v_n := v_n + 1;
+  end loop;
+  if random() < 0.02 then delete from privado.velocidad_pagina where creada_el < now() - interval '30 days'; end if;
+  return v_n;
+end $$;
+revoke all on function public.registrar_velocidad(jsonb) from public, anon;
+grant execute on function public.registrar_velocidad(jsonb) to authenticated;
+comment on function public.registrar_velocidad(jsonb) is 'La página anota la velocidad real de la visita (LCP, INP, CLS, FCP, TTFB), hasta 10 medidas por envío.';
+
+-- Para el administrador: el percentil 75 de cada medida (lo que usa Google para decir si una página es rápida).
+create or replace function public.velocidad_real(p_dias integer default 7)
+returns table (metrica text, equipo text, p75 numeric, medidas bigint, buenas_pct integer)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not privado.es_admin() then raise exception 'Solo los administradores.' using errcode = '42501'; end if;
+  return query
+  select v.metrica, v.equipo, round((percentile_cont(0.75) within group (order by v.valor))::numeric, 3), count(*),
+         round(100.0 * count(*) filter (where v.valor <= case v.metrica when 'LCP' then 2500 when 'INP' then 200 when 'CLS' then 0.1 when 'FCP' then 1800 else 800 end) / count(*))::integer
+    from privado.velocidad_pagina v
+   where v.creada_el >= now() - make_interval(days => least(greatest(coalesce(p_dias, 7), 1), 30))
+   group by v.metrica, v.equipo
+   order by v.equipo, array_position(array['LCP', 'INP', 'CLS', 'FCP', 'TTFB'], v.metrica);
+end $$;
+revoke all on function public.velocidad_real(integer) from public, anon;
+grant execute on function public.velocidad_real(integer) to authenticated;
+comment on function public.velocidad_real(integer) is 'Administrador: percentil 75 de la velocidad real (LCP, INP, CLS, FCP, TTFB) por equipo, y cuántas visitas fueron buenas.';

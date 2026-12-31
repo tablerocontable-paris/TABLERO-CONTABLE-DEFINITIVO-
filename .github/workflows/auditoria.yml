@@ -76,6 +76,7 @@ jobs:
             echo "- [ ] **Supabase** (Advisors > Security y Performance): sin avisos rojos nuevos."
             echo "- [ ] **Índices sugeridos** (Estado del sistema): si la revisión del día 1 sugiere uno que baje mucho el costo de una consulta frecuente, pedirlo como migración."
             echo "- [ ] **Espacio**: la base por debajo de 400 MB (Estado del sistema)."
+            echo "- [ ] **Metas del mes** (MANTENIMIENTO.md): disponibilidad de Better Stack 99,5 % o más (presupuesto de errores sin gastar más de la mitad) y velocidad que ve la gente dentro de la meta (Estado del sistema). Si no, análisis sin culpables."
             echo "- [ ] **Monitoreo**: en Better Stack el monitor está activo (Up) y en Actions > Monitoreo las corridas están en verde, sin un aviso de caída abierto sin explicación."
             if [ $((m % 3)) = 1 ]; then
               echo

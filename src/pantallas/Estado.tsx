@@ -7,6 +7,7 @@ import { ENTORNO } from '../config'
 import { compararConBase, MIGRACION, TEXTO_COMPATIBILIDAD } from '../lib/version'
 import { Marco } from './Marco'
 import { IndicesSugeridos } from './IndicesSugeridos'
+import { VelocidadReal } from './VelocidadReal'
 
 interface Alerta { tipo: string; titulo: string; detalle: string; abierta_el: string; cerrada_el: string | null }
 interface Falla { tipo: string; mensaje: string; detalle: string | null; pantalla: string | null; version: string | null; navegador: string | null; veces: number; personas: number; quienes: string | null; ultima_vez: string }
@@ -125,6 +126,8 @@ export function Estado() {
               </div>
             )}
           </section>
+
+          <VelocidadReal />
 
           <IndicesSugeridos />
 

@@ -68,6 +68,33 @@ Cada alerta avisa **una sola vez** en la Bandeja de los administradores mientras
 - Menores y mayores los une una persona: si el PR está en verde, abrir prueba después de unirlo y revisar el ingreso y una pantalla con datos. Si una mayor rompe algo, se cierra el PR y se pide la corrección aparte.
 - **Avisos de seguridad:** encender en Settings → Advanced Security → "Dependabot alerts" y "Dependabot security updates". Así llegan PR de seguridad apenas se publica una falla, sin esperar al lunes.
 
+## Metas (SLO) y presupuesto de errores
+
+Como Google y Atlassian: una meta con número, para saber cuándo frenar lo nuevo y ocuparse de la estabilidad.
+
+| Qué | Meta | Cómo se mide |
+|---|---|---|
+| **Disponibilidad** de la página y la base | 99,5 % de cada mes | Better Stack (cada 3 minutos) |
+| **Velocidad** que ve la gente: dibujar lo principal (LCP) | 2,5 s o menos en el 75 % de las visitas | Estado del sistema → Velocidad que ve la gente |
+| **Velocidad**: responder a un toque (INP) | 200 ms o menos en el 75 % de las visitas | Ídem |
+| **Velocidad**: lo que se mueve al cargar (CLS) | 0,1 o menos en el 75 % de las visitas | Ídem |
+| **Fallas de la pantalla** | Ninguna falla repetida sin explicar más de 7 días | Estado del sistema → Fallas |
+
+- **Presupuesto de errores:** el 0,5 % que falta para el 100 %, unas **3 horas y 40 minutos de caída por mes**. Se mira en Better Stack (Monitors → el monitor → Availability del mes).
+- **Si se gastó más de la mitad** (1 h 50 min) antes de fin de mes: se frenan los cambios nuevos que no sean arreglos hasta entender la causa, y se escribe el análisis sin culpables ([docs/ANALISIS_DE_CAIDAS.md](docs/ANALISIS_DE_CAIDAS.md)).
+- **Si se gastó entero:** solo arreglos hasta el mes siguiente, y la auditoría mensual revisa qué cambiar.
+- Con 15 personas y planes gratis, 99,5 % es una meta realista (Supabase y Cloudflare no garantizan más en el plan gratis). Para producción con 300 personas se revisa en la revisión anual.
+
+### Página de estado (Better Stack)
+
+Una página pública con el estado del tablero y su historial de caídas, como status.github.com. El plan gratis de Better Stack incluye una. **La crea el dueño de la cuenta** (vale), porque es en su cuenta:
+
+1. Better Stack → **Status pages** → **Create status page**.
+2. Nombre: «Tablero Grupo París»; subdominio: el que se quiera (queda `https://<subdominio>.betteruptime.com`).
+3. **Add resource** → elegir el monitor de la página (y el del ingreso, si está) con nombres simples: «Tablero» y «Ingreso».
+4. **Settings → Privacy:** elegir si la ve cualquiera o solo con contraseña (recomendado: con contraseña mientras sea prueba).
+5. Pasar la dirección para sumarla al pie de la página de ingreso y a INCIDENTES.md.
+
 ## Escáneres y controles en cada cambio
 
 Además de las pruebas de siempre (`ci.yml`), cada PR pasa por estos controles. Todos gratis por ser un repositorio público.

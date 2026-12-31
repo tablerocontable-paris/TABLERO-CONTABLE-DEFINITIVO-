@@ -12,7 +12,7 @@ y que nada quede sin descripción. Índice de dónde está definida cada funció
 - **Errores:** las funciones responden con un mensaje en castellano para mostrar tal cual (`textoError` en `src/lib/supabase.ts`). Código `42501` = no tiene permiso; `23505`/`23P01` = repetido o superpuesto; `hint = conflicto` = otra persona guardó mientras tanto.
 - Sin sesión no se puede usar nada (ninguna función ni tabla está abierta al rol anónimo).
 
-## Funciones que usa la página (72)
+## Funciones que usa la página (74)
 
 ### `agregar_partida`
 
@@ -92,6 +92,7 @@ Buscador (Ctrl + K): nombre, detalle, comentarios y pasos de las tareas que la p
 - **Devuelve:** `TABLE(id uuid, nombre text, empresa_id uuid, mes_nombre text, periodo_id uuid, estado text, donde text, fragmento text, puntaje real)`
 - **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
 - **La usa:** `lib/supabase.ts`, `ui/Buscador.tsx`
+- **Definida en:** `20261231171000_base_para_crecer`
 
 ### `calendario`
 
@@ -111,6 +112,7 @@ Cambia hasta 200 tareas juntas (urgente, no urgente, en curso, pendiente o reasi
 - **Devuelve:** `integer`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/Tablero.tsx`
+- **Definida en:** `20261231171000_base_para_crecer`
 
 ### `cambiar_interruptor`
 
@@ -120,6 +122,7 @@ El jefe del área (o el administrador) prende o apaga una función para el área
 - **Devuelve:** `void`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/FuncionesArea.tsx`
+- **Definida en:** `20261231171000_base_para_crecer`
 
 ### `cambiar_membresia`
 
@@ -319,6 +322,7 @@ Filas para descargar a Excel: las tareas de esos meses (o las elegidas) que la p
 - **Devuelve:** `TABLE(mes text, empresa text, tarea text, responsable text, estado text, vence date, terminada date, pasos_hechos integer, pasos_total integer, minutos integer, peso smallint, urgente boolean, origen text)`
 - **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
 - **La usa:** `lib/supabase.ts`, `pantallas/Tablero.tsx`
+- **Definida en:** `20261231171000_base_para_crecer`
 
 ### `fijar_peso`
 
@@ -508,6 +512,7 @@ Qué funciones tengo prendidas en esta área (persona, si no área, si no el val
 - **Devuelve:** `jsonb`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `lib/interruptores.ts`, `lib/supabase.ts`
+- **Definida en:** `20261231171000_base_para_crecer`
 
 ### `ordenar_la_semana`
 
@@ -619,6 +624,15 @@ Resultado de una revisión por muestreo (quien la tiene asignada, el supervisor 
 - **La usa:** `pantallas/Control.tsx`
 - **Definida en:** `20261231151724_control_y_auditoria`
 
+### `registrar_velocidad`
+
+La página anota la velocidad real de la visita (LCP, INP, CLS, FCP, TTFB), hasta 10 medidas por envío.
+
+- **Recibe:** `p_metricas jsonb`
+- **Devuelve:** `integer`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `lib/supabase.ts`, `main.tsx`
+
 ### `repartir_baja`
 
 Reparte lo que tenía una persona dada de baja. Cada reparto queda en reasignaciones_baja y en el historial.
@@ -657,6 +671,7 @@ Administrador: índices sugeridos en la última revisión mensual (consulta, vec
 - **Devuelve:** `TABLE(revisada_el timestamp with time zone, consulta text, llamadas bigint, ms_total numeric, mejora_pct integer, indices text[])`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `lib/supabase.ts`, `pantallas/IndicesSugeridos.tsx`
+- **Definida en:** `20261231171000_base_para_crecer`
 
 ### `tareas_de_ausencia`
 
@@ -697,6 +712,15 @@ Termina una tarea si tiene el checklist completo (con doble firma, pasa a revisi
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `lib/datos.ts`
 - **Definida en:** `20261228193432_primera_ronda_correcciones`
+
+### `velocidad_real`
+
+Administrador: percentil 75 de la velocidad real (LCP, INP, CLS, FCP, TTFB) por equipo, y cuántas visitas fueron buenas.
+
+- **Recibe:** `p_dias integer`
+- **Devuelve:** `TABLE(metrica text, equipo text, p75 numeric, medidas bigint, buenas_pct integer)`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `lib/supabase.ts`, `pantallas/VelocidadReal.tsx`
 
 ### `verificar_instructivo`
 

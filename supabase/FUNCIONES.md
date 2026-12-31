@@ -2,7 +2,7 @@
 
 Generado por `node scripts/indice_funciones.mjs` a partir de `supabase/migrations`. No se edita a mano: GitHub verifica que esté al día.
 
-Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (214 objetos; 53 se definieron más de una vez).
+Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (216 objetos; 53 se definieron más de una vez).
 
 ## Funciones
 
@@ -209,6 +209,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.reasignar_tarea` | `20261230142722_logica_de_negocio` | 4 (antes: reglas_de_trabajo, auditoria_backend, validaciones_y_api) |
 | `public.registrar_error` | `20261229205806_monitoreo_y_alertas` | 1 |
 | `public.registrar_muestreo` | `20261231151724_control_y_auditoria` | 1 |
+| `public.registrar_velocidad` | `20261231171000_base_para_crecer` | 1 |
 | `public.repartir_baja` | `20261229180257_baja_y_reparto` | 1 |
 | `public.revisar_tarea` | `20261229180038_validaciones_y_api` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, primera_ronda_correcciones) |
 | `public.revision_de_accesos` | `20261229205806_monitoreo_y_alertas` | 1 |
@@ -217,6 +218,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.tendencia_hallazgos` | `20261231151724_control_y_auditoria` | 1 |
 | `public.terminar_en_cero` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
 | `public.terminar_tarea` | `20261228193432_primera_ronda_correcciones` | 2 (antes: reglas_de_trabajo) |
+| `public.velocidad_real` | `20261231171000_base_para_crecer` | 1 |
 | `public.verificar_instructivo` | `20261231153751_cierre_y_mejora_continua` | 1 |
 | `public.version_base` | `20261230164213_version_de_la_base` | 1 |
 | `public.volver_a_pendiente` | `20261228193432_primera_ronda_correcciones` | 1 |

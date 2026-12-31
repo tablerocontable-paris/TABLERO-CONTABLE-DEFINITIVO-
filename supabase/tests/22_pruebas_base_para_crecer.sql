@@ -131,6 +131,20 @@ begin
   e := pg_temp.error_de(u_j, 'select count(*) from public.sugerencias_de_indices()');
   perform pg_temp.ok(e like 'Solo los administradores%', '6. las sugerencias las ve solo el administrador');
   perform pg_temp.ok(pg_temp.error_de(u_adm, 'select count(*) from public.sugerencias_de_indices()') is null, '6. el administrador sí');
+
+  -- 7. Velocidad real ------------------------------------------------------------------------------------------------
+  n := pg_temp.cuenta_de(u_e, $q$select public.registrar_velocidad('[{"metrica":"LCP","valor":1800,"pantalla":"hoy","equipo":"compu"},{"metrica":"LCP","valor":3200,"pantalla":"tablero","equipo":"compu"},{"metrica":"INP","valor":120,"pantalla":"hoy","equipo":"celular"},{"metrica":"CLS","valor":0.02,"pantalla":"hoy","equipo":"compu"}]'::jsonb)$q$);
+  perform pg_temp.ok(n = 4, '7. la página anota la velocidad de la visita');
+  e := pg_temp.error_de(u_e, $q$select public.registrar_velocidad('[{"metrica":"OTRA","valor":1,"pantalla":"hoy","equipo":"compu"}]'::jsonb)$q$);
+  perform pg_temp.ok(e is not null, '7. una medida desconocida se rechaza');
+  e := pg_temp.error_de(u_e, $q$select public.registrar_velocidad((select jsonb_agg(jsonb_build_object('metrica','LCP','valor',1,'pantalla','hoy','equipo','compu')) from generate_series(1, 11)))$q$);
+  perform pg_temp.ok(e like 'Hasta 10 medidas%', '7. más de 10 por envío se rechaza');
+  e := pg_temp.error_de(u_e, 'select count(*) from public.velocidad_real()');
+  perform pg_temp.ok(e like 'Solo los administradores%', '7. el resumen lo ve solo el administrador');
+  perform pg_temp.ok(pg_temp.texto_de(u_adm, $q$select p75::text || '|' || medidas || '|' || buenas_pct from public.velocidad_real() where metrica = 'LCP' and equipo = 'compu'$q$) = '2850.000|2|50',
+    '7. el administrador ve el percentil 75 y cuántas visitas fueron buenas');
+  e := pg_temp.error_de(u_e, 'select count(*) from privado.velocidad_pagina');
+  perform pg_temp.ok(e like 'permission denied%', '7. nadie de la página lee la tabla de velocidad');
 end $$;
 
 -- 5. Tiempos máximos del rol de la página
