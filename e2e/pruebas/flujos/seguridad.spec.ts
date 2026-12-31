@@ -123,6 +123,26 @@ test('API: los textos raros se guardan tal cual (sin inyección SQL) y las búsq
   }
 })
 
+test('API: el mismo cambio repetido con la misma clave se hace una sola vez (idempotencia)', async ({ request, area }) => {
+  const t = await accesoDe(request, correoDe('uno', area))
+  const [a] = await leer<{ id: string }>(`areas?nombre=eq.Contabilidad%20${area}&select=id`)
+  const nombre = `Una sola vez ${area} ${Date.now()}`
+  const clave = crypto.randomUUID()
+  const pedir = () => request.post('/rest/v1/rpc/crear_tarea_suelta', {
+    headers: { ...con(t), 'X-Client-Info': `tablero-paris; accion=${clave}` }, data: { p_area: a.id, p_nombre: nombre } })
+  const r1 = await pedir()
+  expect(r1.ok(), await r1.text()).toBe(true)
+  const r2 = await pedir()
+  expect(r2.status()).toBe(409)
+  expect((await r2.json()).message).toBe('ya_aplicada')
+  expect(await leer(`tareas?nombre=eq.${encodeURIComponent(nombre)}&select=id`)).toHaveLength(1)
+  // Con otra clave es otro cambio
+  const r3 = await request.post('/rest/v1/rpc/crear_tarea_suelta', {
+    headers: { ...con(t), 'X-Client-Info': `tablero-paris; accion=${crypto.randomUUID()}` }, data: { p_area: a.id, p_nombre: nombre } })
+  expect(r3.ok(), await r3.text()).toBe(true)
+  expect(await leer(`tareas?nombre=eq.${encodeURIComponent(nombre)}&select=id`)).toHaveLength(2)
+})
+
 test('API: más de 30 comentarios por minuto se frenan', async ({ request, area }) => {
   const t = await accesoDe(request, correoDe('dos', area))
   const [dos] = await leer<{ id: string }>(`personas?correo=eq.${correoDe('dos', area)}&select=id`)

@@ -14,10 +14,38 @@ describe('cómo habla el front con la base', () => {
     const r = await fetchTablero(URL_DATOS, { method: 'GET' })
     expect(r.status).toBe(200); expect(f).toHaveBeenCalledTimes(2)
   })
-  it('una función (POST) que se corta no se repite: pudo haber llegado', async () => {
+  it('un cambio lleva su clave única; si se corta la red se repite una vez con la misma clave', async () => {
+    const f = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(resp(200))
+    vi.stubGlobal('fetch', f)
+    const r = await fetchTablero('https://x.supabase.co/rest/v1/rpc/terminar_tarea', { method: 'POST', body: '{}', headers: { 'X-Client-Info': 'tablero-paris' } })
+    expect(r.status).toBe(200); expect(f).toHaveBeenCalledTimes(2)
+    const info = (i: number) => new Headers(f.mock.calls[i]![1].headers).get('X-Client-Info')!
+    expect(info(0)).toMatch(/^tablero-paris; accion=[0-9a-f-]{36}$/)
+    expect(info(1)).toBe(info(0))
+  })
+  it('si la base contesta "ya aplicada" (el primero había llegado), se toma como hecho', async () => {
+    const f = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ code: 'PT409', message: 'ya_aplicada' }), { status: 409 }))
+    vi.stubGlobal('fetch', f)
+    const r = await fetchTablero('https://x.supabase.co/rest/v1/rpc/terminar_tarea', { method: 'POST', body: '{}' })
+    expect(r.status).toBe(200); expect(await r.json()).toBeNull()
+  })
+  it('cada cambio tiene su propia clave; las lecturas y las funciones que solo leen no llevan', async () => {
+    const f = vi.fn().mockResolvedValue(resp(200))
+    vi.stubGlobal('fetch', f)
+    await fetchTablero('https://x.supabase.co/rest/v1/comentarios', { method: 'POST', body: '{}' })
+    await fetchTablero('https://x.supabase.co/rest/v1/comentarios', { method: 'POST', body: '{}' })
+    await fetchTablero(URL_DATOS, { method: 'GET' })
+    await fetchTablero('https://x.supabase.co/rest/v1/rpc/calendario', { method: 'POST', body: '{}' })
+    const info = (i: number) => new Headers(f.mock.calls[i]![1]?.headers).get('X-Client-Info')
+    expect(info(0)).not.toBe(info(1))
+    expect(info(2) ?? '').not.toMatch(/accion=/)
+    expect(info(3) ?? '').not.toMatch(/accion=/)
+  })
+  it('una función que solo lee y se corta por la red no se repite', async () => {
     const f = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
     vi.stubGlobal('fetch', f)
-    await expect(fetchTablero('https://x.supabase.co/rest/v1/rpc/terminar_tarea', { method: 'POST', body: '{}' })).rejects.toThrow()
+    await expect(fetchTablero('https://x.supabase.co/rest/v1/rpc/calendario', { method: 'POST', body: '{}' })).rejects.toThrow()
     expect(f).toHaveBeenCalledTimes(1)
   })
   it('acceso vencido: renueva y repite una vez con el token nuevo', async () => {

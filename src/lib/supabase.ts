@@ -42,21 +42,50 @@ export function cambiaDatos(url: string, metodo: string): boolean {
   return !rpc || !SOLO_LEEN.has(rpc[1]!)
 }
 
+/** Clave única de una acción (idempotencia, como Stripe y Mercado Pago). */
+export function nuevaClave(): string {
+  const c = globalThis.crypto as Crypto & { randomUUID?: () => string }
+  if (typeof c.randomUUID === 'function') return c.randomUUID()
+  const b = c.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6]! & 0x0f) | 0x40; b[8] = (b[8]! & 0x3f) | 0x80
+  const h = Array.from(b, (x: number) => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+/** La clave viaja en X-Client-Info ("tablero-paris; accion=<uuid>"): ese encabezado ya lo permite Supabase. */
+export function conClave(headers: Headers, clave = nuevaClave()): Headers {
+  const info = headers.get('X-Client-Info') ?? 'tablero-paris'
+  if (!/accion=/.test(info)) headers.set('X-Client-Info', `${info}; accion=${clave}`)
+  return headers
+}
+/** ¿La base cortó el pedido porque ya lo había hecho (mismo pedido repetido con la misma clave)? */
+async function yaAplicada(r: Response): Promise<boolean> {
+  if (r.status !== 409) return false
+  try { return (await r.clone().json() as { message?: string }).message === 'ya_aplicada' } catch { return false }
+}
+
 /** Cómo habla la pantalla con la base:
  *  - Lecturas (GET): si se corta la red, reintenta una vez antes de mostrar el error.
+ *  - Cambios (funciones que escriben, altas, cambios y bajas): cada uno lleva su clave única. Si se corta la red,
+ *    se repite una vez con la misma clave: si el primero había llegado, la base contesta "ya aplicada" y se toma
+ *    como hecho; si no había llegado, se hace ahora. Nunca se hace dos veces (ver migración clave_por_accion).
  *  - Acceso vencido (401) en datos o funciones: renueva el acceso y repite una vez (con 401 la base no hizo nada,
- *    así que repetir no duplica). Si no se puede renovar, cierra la sesión y el ingreso explica por qué.
- *  - Una función (POST) que se corta por la red no se repite: pudo haber llegado y no hay que hacerla dos veces. */
-export async function fetchTablero(entrada: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+ *    así que repetir no duplica). Si no se puede renovar, cierra la sesión y el ingreso explica por qué. */
+export async function fetchTablero(entrada: RequestInfo | URL, initOriginal?: RequestInit): Promise<Response> {
   const url = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : entrada.url
-  const metodo = (init?.method ?? (entrada instanceof Request ? entrada.method : 'GET')).toUpperCase()
+  const metodo = (initOriginal?.method ?? (entrada instanceof Request ? entrada.method : 'GET')).toUpperCase()
   const esDatos = url.includes('/rest/v1/')
+  const lee = metodo === 'GET' || metodo === 'HEAD'
+  const escribe = esDatos && !lee && cambiaDatos(url, metodo)
+  const init: RequestInit | undefined = escribe
+    ? { ...initOriginal, headers: conClave(new Headers(initOriginal?.headers ?? (entrada instanceof Request ? entrada.headers : undefined))) }
+    : initOriginal
   let r: Response
   try { r = await fetch(entrada, init) } catch (e) {
-    if (!esDatos || (metodo !== 'GET' && metodo !== 'HEAD')) throw e
+    if (!esDatos || (!lee && !escribe)) throw e
     await espera(700)
     r = await fetch(entrada, init)
   }
+  if (escribe && await yaAplicada(r)) r = new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } })
   if (esDatos && (r.status >= 500 || r.status === 404) && !url.includes('/rpc/registrar_error')) anotarRespuesta(url, metodo, r.status)
   if (esDatos && r.ok && cambiaDatos(url, metodo)) vaciarCache()
   if (r.status !== 401 || !esDatos) return r

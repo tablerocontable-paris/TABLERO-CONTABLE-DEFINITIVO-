@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { startTransition, useCallback, useEffect, useOptimistic, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useSesion } from '../lib/sesion'
 import { supabase, textoError } from '../lib/supabase'
 import { useAvisos } from '../ui/avisos'
@@ -10,7 +10,7 @@ import { Icono } from '../ui/Icono'
 import { NuevaTarea } from './NuevaTarea'
 import { Vacio } from '../ui/piezas'
 
-interface Nota { id: string; texto: string; tarea_id: string | null; creado_el: string }
+interface Nota { id: string; texto: string; tarea_id: string | null; creado_el: string; guardando?: boolean }
 
 /** Anotador rápido: lo que te dicen una vez y no querés perder. Después lo pasás a tarea. */
 export function Anotador() {
@@ -28,11 +28,17 @@ export function Anotador() {
   }, [persona.id, avisar])
   useEffect(() => { cargar() }, [cargar])
 
+  // La nota aparece al instante (useOptimistic, como Linear); si la base no la guarda, se va y el texto vuelve al campo.
+  const [vista, agregarVista] = useOptimistic(notas, (l: Nota[] | null, n: Nota) => [n, ...(l ?? [])])
   async function anotar(e?: FormEvent) {
-    e?.preventDefault(); if (!texto.trim()) return
-    const { error } = await supabase.from('anotador').insert({ persona_id: persona.id, texto: texto.trim() })
-    if (error) { avisar(textoError(error), 'error'); return }
-    setTexto(''); ref.current?.focus(); cargar()
+    e?.preventDefault(); const t = texto.trim(); if (!t) return
+    setTexto(''); ref.current?.focus()
+    await new Promise<void>(listo => startTransition(async () => {
+      agregarVista({ id: `nueva-${Date.now()}`, texto: t, tarea_id: null, creado_el: new Date().toISOString(), guardando: true })
+      const { error } = await supabase.from('anotador').insert({ persona_id: persona.id, texto: t })
+      if (error) { avisar(textoError(error), 'error'); setTexto(x => x || t) } else await cargar()
+      listo()
+    }))
   }
   async function pasarATarea(n: Nota, tareaId: string) {
     setPasando(null)
@@ -45,8 +51,8 @@ export function Anotador() {
     if (error) avisar(textoError(error), 'error'); else cargar()
   }
 
-  const pendientes = (notas ?? []).filter(n => !n.tarea_id)
-  const pasadas = (notas ?? []).filter(n => n.tarea_id)
+  const pendientes = (vista ?? []).filter(n => !n.tarea_id)
+  const pasadas = (vista ?? []).filter(n => n.tarea_id)
   return (
     <Marco activo="anotador" seccion={areaNombre} titulo="Anotador">
       <form className="anotador-caja entra-marcado" onSubmit={e => { e.preventDefault(); void enviar(() => anotar()) }}>
@@ -62,12 +68,12 @@ export function Anotador() {
         <div className="lista cascada">
           {notas && pendientes.length === 0 && <Vacio titulo="No tenés nada anotado sin pasar." texto="Escribí arriba lo que te acuerdes al pasar. Después, con un toque, lo pasás a tarea." />}
           {pendientes.map((n, i) => (
-            <div key={n.id} className="nota" style={{ '--i': i } as CSSProperties}>
-              <div className="nota-texto"><p>{n.texto}</p><span className="texto-3">{fechaHora(n.creado_el)}</span></div>
-              <div className="fila-botones">
+            <div key={n.id} className={`nota ${n.guardando ? 'guardando' : ''}`} style={{ '--i': i } as CSSProperties} aria-busy={n.guardando || undefined}>
+              <div className="nota-texto"><p>{n.texto}</p><span className="texto-3">{n.guardando ? 'Guardando…' : fechaHora(n.creado_el)}</span></div>
+              {!n.guardando && <div className="fila-botones">
                 <button className="btn btn-silencioso btn-chico" onClick={() => borrar(n)}>Borrar</button>
                 <button className="btn btn-secundario btn-chico" onClick={() => setPasando(n)}><Icono n="flecha" t={14} />Pasar a tarea</button>
-              </div>
+              </div>}
             </div>
           ))}
         </div>
