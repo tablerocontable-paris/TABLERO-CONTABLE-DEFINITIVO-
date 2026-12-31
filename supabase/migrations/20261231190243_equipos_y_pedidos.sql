@@ -309,16 +309,21 @@ revoke all on function public.guardar_turno_pedidos(uuid, uuid[]) from public, a
 grant execute on function public.guardar_turno_pedidos(uuid, uuid[]) to authenticated;
 comment on function public.guardar_turno_pedidos(uuid, uuid[]) is 'Jefe del área: quiénes reciben por turno los pedidos nuevos, en orden (vacío: sin turno).';
 
+-- La tabla de pedidos es chica (en prueba, vacía): agregar las referencias y el control de una vez no traba nada.
 alter table public.pedidos
+  -- squawk-ignore adding-foreign-key-constraint
   add column tipo_id uuid references public.tipos_pedido(id),
+  -- squawk-ignore adding-foreign-key-constraint
   add column responsable_id uuid references public.personas(id),
   add column vence_el date,
   add column motivo text check (motivo is null or length(motivo) <= 500),
+  -- squawk-ignore adding-foreign-key-constraint
   add column duplicado_de uuid references public.pedidos(id),
   add column pospuesto_hasta date,
   add column clasificado_el timestamptz,
   add column avisado_vence_el date,
   add column avisado_vencido_el date,
+  -- squawk-ignore constraint-missing-not-valid
   add check (duplicado_de is null or duplicado_de <> id);
 comment on column public.pedidos.tipo_id is 'Tipo de pedido: fija el plazo de respuesta.';
 comment on column public.pedidos.responsable_id is 'A quién le toca responder: lo pone el turno al entrar, o el jefe o un supervisor.';
