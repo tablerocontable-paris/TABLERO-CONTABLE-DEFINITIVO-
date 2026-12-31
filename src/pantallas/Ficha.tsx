@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { startTransition, useCallback, useEffect, useOptimistic, useRef, useState, type FormEvent } from 'react'
 import { esConflicto, supabase, textoError } from '../lib/supabase'
 import { useSesion } from '../lib/sesion'
 import { acciones, avisoAlReabrir, CAMPOS_TAREA, useCubro, useMiembros } from '../lib/datos'
@@ -22,6 +22,8 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   const [t, setT] = useState<Tarea | null>(null)
   const [pasos, setPasos] = useState<Paso[]>([])
   const [comentarios, setComentarios] = useState<Comentario[]>([])
+  // El comentario aparece al instante (useOptimistic); si la base no lo guarda, se va y el texto vuelve al campo.
+  const [comentariosVista, agregarComentarioVista] = useOptimistic(comentarios, (l: Comentario[], c: Comentario) => [...l, c])
   const [instructivo, setInstructivo] = useState<string | null>(null)
   const [paraRevisar, setParaRevisar] = useState<string | null>(null)
   const leido = useRef(false)
@@ -244,15 +246,15 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
         <div className="bloque">
           <div className="bloque-titulo"><Icono n="comentario" t={16} />Comentarios</div>
           <div className="comentarios">
-            {comentarios.length === 0 && <span className="texto-3">Todavía no hay comentarios.</span>}
-            {comentarios.map(c => (
-              <div key={c.id} className="comentario entra-medio">
+            {comentariosVista.length === 0 && <span className="texto-3">Todavía no hay comentarios.</span>}
+            {comentariosVista.map(c => (
+              <div key={c.id} className={`comentario entra-medio ${c.id.startsWith('nuevo-') ? 'guardando' : ''}`} aria-busy={c.id.startsWith('nuevo-') || undefined}>
                 <Avatar nombre={c.personas?.nombre ?? '?'} t={28} />
-                <div className="cuerpo"><span>{c.personas?.nombre} · {fechaHora(c.creado_el)}</span><p>{c.texto}</p></div>
+                <div className="cuerpo"><span>{c.personas?.nombre} · {c.id.startsWith('nuevo-') ? 'Enviando…' : fechaHora(c.creado_el)}</span><p>{c.texto}</p></div>
               </div>
             ))}
           </div>
-          <NuevoComentario tareaId={t.id} alAgregar={cargar} />
+          <NuevoComentario tareaId={t.id} alAgregar={cargar} mostrar={agregarComentarioVista} />
         </div>
       </div>
 
@@ -358,18 +360,20 @@ function Panel({ cerrar, estilo, saliendo, children }: { cerrar: () => void; est
   </>)
 }
 
-function NuevoComentario({ tareaId, alAgregar }: { tareaId: string; alAgregar: () => void }) {
+function NuevoComentario({ tareaId, alAgregar, mostrar }: { tareaId: string; alAgregar: () => Promise<void> | void; mostrar: (c: Comentario) => void }) {
   const { persona } = useSesion()
   const { avisar } = useAvisos()
   const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
-  async function enviar(e: FormEvent) {
-    e.preventDefault(); if (!texto.trim()) return
-    setEnviando(true)
-    const { error } = await supabase.from('comentarios').insert({ tarea_id: tareaId, autor_id: persona.id, texto: texto.trim() })
-    setEnviando(false)
-    if (error) { avisar(textoError(error), 'error'); return }
-    setTexto(''); alAgregar()
+  function enviar(e: FormEvent) {
+    e.preventDefault(); const t = texto.trim(); if (!t || enviando) return
+    setEnviando(true); setTexto('')
+    startTransition(async () => {
+      mostrar({ id: `nuevo-${Date.now()}`, tarea_id: tareaId, autor_id: persona.id, texto: t, creado_el: new Date().toISOString(), personas: { nombre: persona.nombre } })
+      const { error } = await supabase.from('comentarios').insert({ tarea_id: tareaId, autor_id: persona.id, texto: t })
+      if (error) { avisar(textoError(error), 'error'); setTexto(x => x || t) } else await alAgregar()
+      setEnviando(false)
+    })
   }
   return (
     <form onSubmit={enviar} style={{ display: 'grid', gap: 8 }}>
