@@ -8,7 +8,7 @@ import type { Tarea } from '../lib/tipos'
 import { Marco } from './Marco'
 import { Ficha } from './Ficha'
 import { useGlobo } from '../ui/Globo'
-import { ChipEstado, EtiquetaEmpresa } from '../ui/piezas'
+import { ChipEstado, EtiquetaEmpresa, Vacio } from '../ui/piezas'
 
 const DIAS = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
 /** Mapa del mes: cuánta carga vence cada día y por persona, para planificar los cierres. */
@@ -48,7 +48,7 @@ export function Mapa({ tareaAbierta }: { tareaAbierta: string | null }) {
       </div>
     )
   }
-  if (!p) return <Marco activo="mapa" seccion={areaNombre} titulo="Mapa del mes"><div className="vacio">No hay mes abierto.</div></Marco>
+  if (!p) return <Marco activo="mapa" seccion={areaNombre} titulo="Mapa del mes"><Vacio titulo="No hay mes abierto." texto="El mes se abre solo el día 1. Mientras tanto, lo de cada día está en Hoy." accion={{ texto: 'Ir a Hoy', hacer: () => ir('hoy') }} /></Marco>
   return (
     <Marco activo="mapa" seccion={areaNombre} titulo="Mapa del mes" alCrear={recargar}>
       <p className="texto-2">Cada cuadro muestra los puntos de las tareas que vencen ese día; pasá el cursor por encima para ver cuáles son. Las tareas sin fecha, o que vencen en otro mes (por ejemplo, las que vienen sin terminar de un mes anterior), quedan en la última columna.</p>

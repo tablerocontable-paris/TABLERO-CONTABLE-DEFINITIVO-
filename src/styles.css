@@ -992,3 +992,25 @@ body.arrastrando-tarjeta, body.arrastrando-tarjeta * { cursor: grabbing !importa
 /* Texto solo para lectores de pantalla (no se ve, pero se lee). En celular, el nombre del botón Buscar. */
 .solo-lector { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @media (max-width: 760px) { .solo-lector-celular { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; } }
+
+/* Aviso con botón (Deshacer): texto y botón en una fila. */
+.aviso-flotante.con-accion { display: flex; align-items: center; gap: 14px; padding-right: 8px; }
+.aviso-accion { background: none; border: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+.aviso-accion:hover, .aviso-accion:focus-visible { background: color-mix(in srgb, var(--blanco) 16%, transparent); }
+
+/* Mover una tarjeta sin mouse: botón ⋯ arriba a la derecha (se ve al pasar o con el foco; siempre en pantallas táctiles). */
+.tarjeta-caja { position: relative; display: grid; }
+.tarjeta-mover { position: absolute; top: 6px; right: 6px; opacity: 0; transition: opacity 120ms ease; background: var(--blanco); }
+.tarjeta-caja:hover .tarjeta-mover, .tarjeta-caja:focus-within .tarjeta-mover, .tarjeta-mover[aria-expanded='true'] { opacity: 1; }
+@media (hover: none) { .tarjeta-mover { opacity: 1; } }
+.menu-mover { position: fixed; z-index: 40; min-width: 180px; }
+.vacio-filtros { margin: 8px 0 0; }
+
+/* Atajos de teclado ("?") */
+.lista-atajos { display: grid; gap: 2px; margin: 0 0 12px; }
+.atajo { display: grid; grid-template-columns: minmax(130px, auto) 1fr; gap: 14px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--borde-suave); }
+.atajo dt { white-space: nowrap; }
+.atajo dd { margin: 0; color: var(--grafito); }
+.atajo kbd, .menu-kbd { font: 500 12px/1 var(--letra, inherit); padding: 3px 6px; border: 1px solid var(--borde-fuerte); border-bottom-width: 2px; border-radius: 5px; background: var(--superficie-2); color: var(--tinta); }
+.atajo-luego { color: var(--texto-3); font-size: 12px; }
+.menu-kbd { margin-left: auto; }

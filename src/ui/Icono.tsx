@@ -39,6 +39,8 @@ const P: Record<string, string> = {
   reabrir: 'M4 12a8 8 0 1 0 2.3-5.6M4 5v4h4',
   revision: 'M9 12.5l2 2 4-4.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
   persona: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20c.8-3.6 3.8-6 7.5-6s6.7 2.4 7.5 6',
+  puntos: 'M6 12h.01M12 12h.01M18 12h.01',
+  teclado: 'M3 7h18v10H3zM7 10.5h.01M10.5 10.5h.01M14 10.5h.01M17.5 10.5h.01M8 14h8',
 }
 export type NombreIcono = keyof typeof P
 export function Icono({ n, t = 18, className }: { n: NombreIcono; t?: number; className?: string }) {

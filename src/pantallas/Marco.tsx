@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useSesion } from '../lib/sesion'
 import { ir } from '../lib/ruta'
 import { Logo } from '../ui/Logo'
@@ -6,6 +6,7 @@ import { Icono } from '../ui/Icono'
 import { Avatar } from '../ui/piezas'
 import { Buscador } from '../ui/Buscador'
 import { Tutorial } from '../ui/Tutorial'
+import { useAtajos, VentanaAtajos } from '../ui/Atajos'
 import { NuevaTarea } from './NuevaTarea'
 import { ENTORNO } from '../config'
 import { useTema, type Tema } from '../lib/tema'
@@ -25,6 +26,9 @@ export function Marco({ contadorHoy, activo, seccion, titulo, acciones, estilo, 
   const [creando, setCreando] = useState(false)
   const [buscando, setBuscando] = useState(false)
   const [mas, setMas] = useState(false)
+  const [atajos, setAtajos] = useState(false)
+  useEffect(() => { const f = () => setCreando(true); addEventListener('tablero:nueva', f); return () => removeEventListener('tablero:nueva', f) }, [])
+  useAtajos({ ayuda: useCallback(() => setAtajos(true), []), nueva: useCallback(() => setCreando(true), []), ir: useCallback((p: string) => ir(p), []) })
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setBuscando(true) } }
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
@@ -54,7 +58,7 @@ export function Marco({ contadorHoy, activo, seccion, titulo, acciones, estilo, 
           ))}
         </nav>
         <div className="lateral-pie">
-          <MenuPersona nombre={persona.nombre} detalle={`${ROL_TEXTO[rol]}${persona.es_admin ? ' · Administrador' : ''}`} repasar={repasarTareas} />
+          <MenuPersona nombre={persona.nombre} detalle={`${ROL_TEXTO[rol]}${persona.es_admin ? ' · Administrador' : ''}`} repasar={repasarTareas} atajos={() => setAtajos(true)} />
           <button className="btn btn-silencioso btn-salir" onClick={salir} title="Cerrar sesión"><Icono n="salir" t={16} /><span>Cerrar sesión</span></button>
         </div>
       </aside>
@@ -87,6 +91,7 @@ export function Marco({ contadorHoy, activo, seccion, titulo, acciones, estilo, 
       )}
       {creando && <NuevaTarea cerrar={() => setCreando(false)} alCrear={(id) => { setCreando(false); alCrear?.(); ir(activo, id) }} />}
       {buscando && <Buscador items={visibles} cerrar={() => setBuscando(false)} />}
+      {atajos && <VentanaAtajos cerrar={() => setAtajos(false)} />}
       {activo === 'hoy' && <Tutorial />}
     </div>
   )
@@ -130,7 +135,7 @@ function SelectorArea({ actual, nombre, areas, elegir }: { actual: string; nombr
 }
 
 /** Menú de la persona: tema, cuestionario de tareas y recorrido guiado. */
-function MenuPersona({ nombre, detalle, repasar }: { nombre: string; detalle: string; repasar: () => void }) {
+function MenuPersona({ nombre, detalle, repasar, atajos }: { nombre: string; detalle: string; repasar: () => void; atajos: () => void }) {
   const [abierto, setAbierto] = useState(false)
   const ref = useCerrarAfuera<HTMLDivElement>(abierto, () => setAbierto(false))
   return (
@@ -145,6 +150,7 @@ function MenuPersona({ nombre, detalle, repasar }: { nombre: string; detalle: st
           <div className="menu-seccion"><span className="texto-3">Tema</span><ElegirTema /></div>
           <button role="menuitem" className="menu-item" onClick={() => { setAbierto(false); repasar() }}><Icono n="persona" t={16} />Mis tareas, tiempos y pesos</button>
           <button role="menuitem" className="menu-item" onClick={() => { setAbierto(false); ir('hoy'); setTimeout(() => dispatchEvent(new Event('tablero:tutorial')), 300) }}><Icono n="ayuda" t={16} />Ver el recorrido guiado</button>
+          <button role="menuitem" className="menu-item" onClick={() => { setAbierto(false); atajos() }}><Icono n="teclado" t={16} />Atajos de teclado<kbd className="menu-kbd">?</kbd></button>
         </div>
       )}
     </div>

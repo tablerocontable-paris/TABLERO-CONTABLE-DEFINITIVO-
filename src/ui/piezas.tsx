@@ -117,3 +117,16 @@ export function CampoFecha({ etiqueta, valor, deshabilitado, guardar }: { etique
         onBlur={() => { if (fechaParaGuardar(local) === undefined) setLocal(valor) }} /></label>
   )
 }
+
+/** Pantalla o lista vacía que dice qué hacer (como Atlassian y GitHub): qué pasa, por qué y, si se puede, el botón para empezar. */
+export function Vacio({ titulo, texto, accion, rol }: { titulo: string; texto?: string; accion?: { texto: string; hacer: () => void }; rol?: 'alert' }) {
+  return (
+    <div className="vacio" role={rol}>
+      <strong>{titulo}</strong>
+      {texto && <span>{texto}</span>}
+      {accion && <button className="btn btn-secundario btn-chico vacio-accion" onClick={accion.hacer}>{accion.texto}</button>}
+    </div>
+  )
+}
+/** Abre "Nueva tarea" desde cualquier pantalla (lo escucha el marco). */
+export const abrirNuevaTarea = () => dispatchEvent(new Event('tablero:nueva'))

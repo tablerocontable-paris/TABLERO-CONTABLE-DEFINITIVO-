@@ -90,12 +90,21 @@ test('el jefe cambia a quién le toca un caso del catálogo, su vencimiento y lo
   const uno = await idPersona(correoDe('uno', area))
   expect((await leer(`tareas?area_id=eq.${a}&nombre=eq.Facturaci%C3%B3n%20por%20objetivo&responsable_id=eq.${uno}&select=id`)).length).toBeGreaterThan(0)
 
-  // Quitar el caso: no se abre más
-  page.once('dialog', d => d.accept())
+  // Quitar el caso: sin "¿Seguro?", se quita al momento y el aviso trae Deshacer
+  const activa = async () => (await leer<{ activa: boolean }>(
+    `programaciones?select=activa,tareas_tipo!inner(area_id,nombre)&tareas_tipo.area_id=eq.${a}&tareas_tipo.nombre=eq.Facturaci%C3%B3n%20por%20objetivo`))[0]!.activa
+  let alerta = false
+  page.on('dialog', d => { alerta = true; void d.dismiss() })
   await page.getByRole('button', { name: 'Cambiar' }).first().click()
   await page.getByRole('button', { name: 'Quitar este caso' }).click()
-  await expect.poll(async () => (await leer<{ activa: boolean }>(
-    `programaciones?select=activa,tareas_tipo!inner(area_id,nombre)&tareas_tipo.area_id=eq.${a}&tareas_tipo.nombre=eq.Facturaci%C3%B3n%20por%20objetivo`))[0].activa).toBe(false)
+  await expect.poll(activa).toBe(false)
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect.poll(activa).toBe(true)
+  // Y quitado de nuevo, queda quitado: no se abre más
+  await page.getByRole('button', { name: 'Cambiar' }).first().click()
+  await page.getByRole('button', { name: 'Quitar este caso' }).click()
+  await expect.poll(activa).toBe(false)
+  expect(alerta).toBe(false)
 })
 
 test('un supervisor no ve "Cambiar" en los casos del catálogo', async ({ page, area }) => {

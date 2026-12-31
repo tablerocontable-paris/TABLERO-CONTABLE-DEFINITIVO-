@@ -7,7 +7,7 @@ import { useEnvio } from '../lib/envio'
 import { diasEntre, fechaConAnio, fechaCorta, hoyISO } from '../lib/fechas'
 import { estadoVisible } from '../lib/estados'
 import type { EstadoTarea } from '../lib/tipos'
-import { ChipEstado, EtiquetaEmpresa } from '../ui/piezas'
+import { ChipEstado, EtiquetaEmpresa, Vacio } from '../ui/piezas'
 import { errorRango } from '../lib/texto'
 import { Marco } from './Marco'
 import { Ventana } from '../ui/Ventana'
@@ -48,7 +48,7 @@ export function Ausencias() {
       <section className="seccion">
         <div className="seccion-titulo"><h2>Ausencias vigentes y próximas</h2><span className="texto-3">· quien reemplaza ve y trabaja las tareas mientras dure; abrí cada una para ver cuáles toma</span></div>
         <div className="lista">
-          {vigentes.length === 0 && <div className="vacio">No hay ausencias vigentes ni próximas.</div>}
+          {vigentes.length === 0 && <Vacio titulo="No hay ausencias vigentes ni próximas." texto="Cargá vacaciones o licencias con tiempo: las tareas de esos días pasan solas a quien reemplaza." />}
           {vigentes.map(a => <FilaAusencia key={a.id} a={a} hoy={hoy} nombre={nombre} quitar={gestiona ? () => quitar('ausencias', a.id) : undefined} contarAlAbrir />)}
         </div>
         {pasadas.length > 0 && (
@@ -61,7 +61,7 @@ export function Ausencias() {
       <section className="seccion">
         <div className="seccion-titulo"><h2>Traspasos de cartera</h2><span className="texto-3">· definitivos o temporales; el mes nuevo ya se arma con el nuevo responsable</span></div>
         <div className="lista">
-          {tras.length === 0 && <div className="vacio">No hay traspasos vigentes.</div>}
+          {tras.length === 0 && <Vacio titulo="No hay traspasos vigentes." texto="Un traspaso pasa una tarea mensual a otra persona por un tiempo, sin cambiar quién la tiene a cargo." />}
           {tras.map(t => <div key={t.id} className="nota"><div className="nota-texto"><p>De <strong>{nombre(t.de_id)}</strong> a <strong>{nombre(t.a_id)}</strong></p>
             <span className="texto-3">Desde el {fechaCorta(t.desde)}{t.hasta ? ` hasta el ${fechaCorta(t.hasta)}` : ' · definitivo'} · {t.programacion_id ? 'una tarea' : 'toda la cartera'}</span></div>
             {gestiona && <button className="btn btn-silencioso btn-chico" onClick={() => quitar('traspasos', t.id)}>Quitar</button>}</div>)}
