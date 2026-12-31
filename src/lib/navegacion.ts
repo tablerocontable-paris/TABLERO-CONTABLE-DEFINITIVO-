@@ -16,6 +16,7 @@ const MENU: readonly ItemNav[] = [
   { id: 'calendario', texto: 'Calendario', icono: 'calendario', grupo: 'Equipo' },
   { id: 'ausencias', texto: 'Ausencias y traspasos', icono: 'historial', grupo: 'Equipo' },
   { id: 'resumen', texto: 'Resumen', icono: 'tablero', solo: ['jefe'], grupo: 'Jefe' },
+  { id: 'reportes', texto: 'Reportes', icono: 'reporte', solo: ['jefe'], tambienAdmin: true, grupo: 'Jefe' },
   { id: 'carga', texto: 'Carga de trabajo', icono: 'historial', solo: ['jefe'], grupo: 'Jefe' },
   { id: 'bajas', texto: 'Bajas', icono: 'persona', solo: ['jefe'], tambienAdmin: true, grupo: 'Jefe' },
   { id: 'cierre', texto: 'Cierre', icono: 'cierre', grupo: 'Jefe' },

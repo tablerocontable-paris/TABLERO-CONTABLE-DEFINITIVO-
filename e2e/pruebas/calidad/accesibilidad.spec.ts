@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixture'
 import { abrir, correoDe, entrar } from '../../ayudas'
 
-const PANTALLAS = ['hoy', 'tablero', 'bandeja', 'pedidos', 'anotador', 'equipo', 'mapa', 'calendario', 'ausencias', 'resumen', 'carga', 'bajas', 'cierre', 'control', 'mejora', 'catalogo', 'accesos', 'mejoras', 'admin', 'historial', 'estado']
+const PANTALLAS = ['hoy', 'tablero', 'bandeja', 'pedidos', 'anotador', 'equipo', 'mapa', 'calendario', 'ausencias', 'resumen', 'reportes', 'carga', 'bajas', 'cierre', 'control', 'mejora', 'catalogo', 'accesos', 'mejoras', 'admin', 'historial', 'estado']
 
 async function fallas(page: Page, donde: string): Promise<string[]> {
   // Se mide con todo quieto: a mitad de una animación de entrada los colores todavía no son los finales.

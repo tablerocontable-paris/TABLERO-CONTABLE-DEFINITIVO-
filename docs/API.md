@@ -12,7 +12,7 @@ y que nada quede sin descripción. Índice de dónde está definida cada funció
 - **Errores:** las funciones responden con un mensaje en castellano para mostrar tal cual (`textoError` en `src/lib/supabase.ts`). Código `42501` = no tiene permiso; `23505`/`23P01` = repetido o superpuesto; `hint = conflicto` = otra persona guardó mientras tanto.
 - Sin sesión no se puede usar nada (ninguna función ni tabla está abierta al rol anónimo).
 
-## Funciones que usa la página (66)
+## Funciones que usa la página (67)
 
 ### `agregar_partida`
 
@@ -583,6 +583,16 @@ Reparte lo que tenía una persona dada de baja. Cada reparto queda en reasignaci
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/Bajas.tsx`
 - **Definida en:** `20261229180257_baja_y_reparto`
+
+### `reporte_de_gestion`
+
+Jefe: reporte de gestión de un rango de meses (hasta 24) para dirección: cumplimiento a tiempo, vencimientos impositivos, atrasos, cierre para fábrica, conciliaciones, hallazgos, Kaizen medido y horas, por empresa y por equipo. Solo lectura.
+
+- **Recibe:** `p_area uuid, p_desde date, p_hasta date`
+- **Devuelve:** `jsonb`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `lib/reporte.ts`, `pantallas/Reportes.tsx`
+- **Definida en:** `20261231190500_reporte_de_gestion`
 
 ### `revisar_tarea`
 
