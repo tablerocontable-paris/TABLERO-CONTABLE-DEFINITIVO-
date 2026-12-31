@@ -9,7 +9,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | Función | Versión vigente en | Veces definida |
 |---|---|---|
 | `privado.abrir_analisis_si_se_repite` | `20261231151724_control_y_auditoria` | 1 |
-| `privado.antes_de_cada_pedido` | `20261231170000_clave_por_accion` | 1 |
+| `privado.antes_de_cada_pedido` | `20261231170540_clave_por_accion` | 1 |
 | `privado.anular_firmas` | `20261231151724_control_y_auditoria` | 1 |
 | `privado.areas_que_dirijo` | `20261229171850_auditoria_backend` | 1 |
 | `privado.asiento_sugerido` | `20261231151724_control_y_auditoria` | 1 |
@@ -64,7 +64,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.jefe_del_acceso` | `20261226191037_quien_ve_que` | 1 |
 | `privado.la_cubro_hoy` | `20261226191037_quien_ve_que` | 1 |
 | `privado.limitar_frecuencia` | `20261229182628_seguridad_ingreso_y_limites` | 1 |
-| `privado.limpiar_claves_accion` | `20261231170000_clave_por_accion` | 1 |
+| `privado.limpiar_claves_accion` | `20261231170540_clave_por_accion` | 1 |
 | `privado.limpiar_texto` | `20261229205806_monitoreo_y_alertas` | 1 |
 | `privado.lista_partes` | `20261229180257_baja_y_reparto` | 1 |
 | `privado.mayuscula_inicial` | `20261229180038_validaciones_y_api` | 1 |
