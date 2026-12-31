@@ -70,9 +70,11 @@ function Capacidad({ nombre }: { nombre: (id: string) => string }) {
       <div className="bloque-titulo" id="capacidad">Capacidad contra carga, de hoy a fin de mes</div>
       <span className="texto-3">Horas disponibles: días hábiles menos ausencias, por las horas por semana. Carga: minutos estándar que le faltan a lo abierto que vence hasta fin de mes (o no tiene fecha). Lo que no tiene minutos estándar no suma: cargalos en el catálogo.</span>
       <div className="tabla-control" style={{ gridTemplateColumns: 'minmax(120px, 1fr) repeat(4, auto)' }} role="table" aria-label="Capacidad contra carga">
-        <span role="columnheader" className="texto-3">Persona</span><span role="columnheader" className="texto-3 num">Disponibles</span>
-        <span role="columnheader" className="texto-3 num">Carga</span><span role="columnheader" className="texto-3 num">Uso</span><span role="columnheader" className="texto-3">Horas por semana</span>
-        {filas.map(f => [
+        <div role="row" style={{ display: 'contents' }}>
+          <span role="columnheader" className="texto-3">Persona</span><span role="columnheader" className="texto-3 num">Disponibles</span>
+          <span role="columnheader" className="texto-3 num">Carga</span><span role="columnheader" className="texto-3 num">Uso</span><span role="columnheader" className="texto-3">Horas por semana</span>
+        </div>
+        {filas.map(f => <div key={f.persona_id} role="row" style={{ display: 'contents' }}>{[
           <span key={f.persona_id + 'n'} role="cell"><strong>{nombre(f.persona_id)}</strong>{f.dias_ausente > 0 && <span className="texto-3"> · {f.dias_ausente === 1 ? '1 día ausente' : `${f.dias_ausente} días ausente`}</span>}</span>,
           <span key={f.persona_id + 'd'} role="cell" className="num">{n(f.horas_disponibles)} h</span>,
           <span key={f.persona_id + 'c'} role="cell" className="num">{n(f.horas_carga)} h{f.sin_estandar > 0 && <span className="texto-3"> · {f.sin_estandar} sin estándar</span>}</span>,
@@ -81,7 +83,7 @@ function Capacidad({ nombre }: { nombre: (id: string) => string }) {
             ? <span className="fila-botones"><input className="input" style={{ width: 70 }} inputMode="decimal" aria-label={`Horas por semana de ${nombre(f.persona_id)}`} value={horas} onChange={e => setHoras(e.target.value)} />
                 <button className="btn btn-primario btn-chico" disabled={enviando} onClick={() => void enviar(() => guardar(f.persona_id))}>Guardar</button></span>
             : <button className="btn btn-silencioso btn-chico" onClick={() => { setEditando(f.persona_id); setHoras(String(f.horas_semana)) }}>{n(f.horas_semana)} h</button>}</span>,
-        ])}
+        ]}</div>)}
       </div>
     </section>
   )

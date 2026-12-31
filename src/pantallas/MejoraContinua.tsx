@@ -100,15 +100,15 @@ export function MejoraContinua() {
         <span className="texto-3">En qué día hábil del mes se terminó la última tarea de cierre, contra la fecha estimada. En riesgo: faltan dos días hábiles o menos y hay tareas abiertas.</span>
         {cierres.length === 0 ? <span className="texto-3">Sin tareas de cierre en los últimos meses.</span> : (
           <div className="tabla-control" style={{ gridTemplateColumns: 'minmax(80px, auto) minmax(120px, 1fr) repeat(3, auto)' }} role="table" aria-label="Duración del cierre">
-            <span role="columnheader" className="texto-3">Mes</span><span role="columnheader" className="texto-3">Empresa</span>
-            <span role="columnheader" className="texto-3">Estado</span><span role="columnheader" className="texto-3 num">Día hábil</span><span role="columnheader" className="texto-3 num">Contra lo estimado</span>
-            {cierres.map(c => [
+            <div role="row" style={{ display: 'contents' }}><span role="columnheader" className="texto-3">Mes</span><span role="columnheader" className="texto-3">Empresa</span>
+            <span role="columnheader" className="texto-3">Estado</span><span role="columnheader" className="texto-3 num">Día hábil</span><span role="columnheader" className="texto-3 num">Contra lo estimado</span></div>
+            {cierres.map(c => <div key={`${c.anio}${c.mes}${c.empresa_id}`} role="row" style={{ display: 'contents' }}>{[
               <span key={`${c.anio}${c.mes}${c.empresa_id}m`} role="cell" style={{ textTransform: 'capitalize' }}>{MESES[c.mes - 1]} {c.anio}</span>,
               <span key={`${c.anio}${c.mes}${c.empresa_id}e`} role="cell">{empresa(c.empresa_id)}</span>,
               <span key={`${c.anio}${c.mes}${c.empresa_id}s`} role="cell" className={c.estado === 'atrasado' || c.estado === 'en_riesgo' ? 'partida-vieja' : ''}>{ESTADO_CIERRE[c.estado]}{c.abiertas > 0 && ` · ${c.abiertas} abiertas`}</span>,
               <span key={`${c.anio}${c.mes}${c.empresa_id}d`} role="cell" className="num">{c.dia_habil_cierre ?? '·'}</span>,
               <span key={`${c.anio}${c.mes}${c.empresa_id}c`} role="cell" className="num">{c.dias_contra_estimada == null ? (c.fecha_estimada ? `estimada ${fecha(c.fecha_estimada)}` : 'sin fecha estimada') : c.dias_contra_estimada === 0 ? 'el día estimado' : c.dias_contra_estimada > 0 ? `${c.dias_contra_estimada} hábiles después` : `${-c.dias_contra_estimada} hábiles antes`}</span>,
-            ])}
+            ]}</div>)}
           </div>)}
       </section>}
 
