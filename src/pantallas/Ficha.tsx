@@ -329,6 +329,13 @@ function Reasignar({ t, cerrar, elegir, ocupado }: { t: Tarea; cerrar: () => voi
   const { persona, rol } = useSesion()
   const miembros = useMiembros()
   const [elegida, setElegida] = useState('')
+  // Capacidad contra carga hasta fin de mes: se ve al elegir, para no pasarle la tarea a quien ya no da abasto.
+  const [capacidad, setCapacidad] = useState<Map<string, { porcentaje: number | null; se_pasa: boolean }>>(new Map())
+  useEffect(() => {
+    supabase.rpc('capacidad_contra_carga', { p_area: t.area_id }).then(({ data }) =>
+      setCapacidad(new Map(((data ?? []) as { persona_id: string; porcentaje: number | null; se_pasa: boolean }[]).map(c => [c.persona_id, c]))))
+  }, [t.area_id])
+  const cap = (id: string) => { const c = capacidad.get(id); return c && c.porcentaje != null ? ` · ${c.porcentaje} % de su capacidad${c.se_pasa ? ' (se pasa)' : ''}` : '' }
   const equipo = new Set<string>([persona.id])
   if (rol !== 'jefe') {
     let sumo = true
@@ -341,8 +348,9 @@ function Reasignar({ t, cerrar, elegir, ocupado }: { t: Tarea; cerrar: () => voi
         <label className="campo"><span className="campo-etiqueta">Pasársela a</span>
           <select className="input" value={elegida} onChange={e => setElegida(e.target.value)} autoFocus>
             <option value="">Elegí una persona</option>
-            {opciones.map(m => <option key={m.persona_id} value={m.persona_id}>{m.personas?.nombre}</option>)}
+            {opciones.map(m => <option key={m.persona_id} value={m.persona_id}>{m.personas?.nombre}{cap(m.persona_id)}</option>)}
           </select></label>
+        {elegida && capacidad.get(elegida)?.se_pasa && <p className="texto-alerta" role="status">Con lo que ya tiene abierto hasta fin de mes, esta persona supera sus horas disponibles.</p>}
         <p className="texto-3">Solo cambia esta tarea de este mes. Si tenía el cronómetro en marcha, se corta. Para que cambie todos los meses, cambiá la tarea mensual en el catálogo.</p>
         <div className="fila-botones"><button type="button" className="btn btn-silencioso" onClick={cerrar}>Cancelar</button>
           <button className="btn btn-primario" disabled={!elegida || ocupado}>Reasignar</button></div>
