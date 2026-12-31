@@ -113,6 +113,17 @@ Además de las pruebas de siempre (`ci.yml`), cada PR pasa por estos controles. 
 - **Trusted Types:** la política de contenido no deja escribir HTML en la página salvo por la política `tablero-logo`, que solo acepta los dos dibujos del logo. Si algún día hace falta otra, se agrega con nombre en `public/_headers` y su prueba en `src/lib/seguridad.test.tsx`.
 - **Para que GitHub avise de paquetes con fallas apenas se publican** (sin esperar al lunes): Settings → Advanced Security → encender "Dependency graph" (sin esto la revisión de paquetes nuevos avisa y no corre), "Dependabot alerts", "Dependabot security updates" y "Private vulnerability reporting". Lo hace el dueño del repositorio. El escaneo de secretos y su bloqueo al subir ya están encendidos.
 
+## Tipos de la base
+
+`src/lib/base.types.ts` tiene los nombres y parámetros reales de las funciones, tablas y vistas de la base de prueba, generados por Supabase. `supabase.rpc(...)` y `supabase.from(...)` solo aceptan esos nombres: una función mal escrita, borrada o con un parámetro equivocado no compila (`npm run typecheck`). La lista de funciones que solo leen (`SOLO_LEEN`) también se controla.
+
+Después de cada migración aplicada en prueba hay que regenerarlos y guardarlos en la misma rama:
+
+- Con el conector de Supabase de Claude: "generar los tipos de TypeScript" del proyecto `twzklwjsrlkujjrexgyw`, y copiar el texto a `src/lib/base.types.ts` (dejando las dos líneas de comentario del principio).
+- O desde una compu con la CLI: `npx supabase gen types typescript --project-id twzklwjsrlkujjrexgyw > src/lib/base.types.ts`.
+
+Los valores aceptan `null` aunque el tipo generado no lo diga, porque Postgres los recibe así; lo que se controla es el nombre de la función y de cada parámetro.
+
 ## Auditorías periódicas
 
 | Cada | Qué | Quién |

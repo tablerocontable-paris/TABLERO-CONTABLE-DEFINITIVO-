@@ -1,5 +1,6 @@
 import { AuthClient } from '@supabase/auth-js'
 import { PostgrestClient } from '@supabase/postgrest-js'
+import type { Database, Json } from './base.types'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../config'
 import { anotarFalla } from './registro'
 import { vaciarCache } from './cache'
@@ -31,9 +32,9 @@ function anotarRespuesta(url: string, metodo: string, status: number) {
 }
 
 /** Funciones de la base que solo leen (van por POST, pero no cambian nada). */
-const SOLO_LEEN = new Set(['avance_del_mes', 'bajas_del_area', 'calendario', 'correos_por_enviar', 'estado_sistema', 'panel_baja',
+const SOLO_LEEN = new Set<string>((['avance_del_mes', 'bajas_del_area', 'calendario', 'correos_por_enviar', 'estado_sistema', 'panel_baja',
   'registrar_error', 'revision_de_accesos', 'tareas_de_ausencia', 'version_base',
-  'buscar_en_el_area', 'exportar_tareas', 'mis_interruptores', 'sugerencias_de_indices', 'registrar_velocidad', 'velocidad_real'])
+  'buscar_en_el_area', 'exportar_tareas', 'mis_interruptores', 'sugerencias_de_indices', 'registrar_velocidad', 'velocidad_real'] satisfies NombreFuncion[]))
 /** ¿Este pedido cambió algo en la base? Entonces lo guardado en memoria de cualquier pantalla puede estar viejo
  *  (por ejemplo, terminar una tarea en Hoy y pasar al Tablero): se vacía y cada pantalla vuelve a leer al abrirse.
  *  Una función nueva que solo lee y no está en la lista solo hace que se vuelva a leer de más, nunca de menos. */
@@ -127,10 +128,21 @@ async function fetchConAcceso(entrada: RequestInfo | URL, init?: RequestInit): P
 
 const rest = new PostgrestClient(new URL('rest/v1', base).href, { headers: CLIENTE, schema: 'public', fetch: fetchConAcceso })
 
+/** Nombres reales de la base (tipos generados): un nombre mal escrito o una función que ya no existe no compila. */
+type Publico = Database['public']
+export type NombreFuncion = keyof Publico['Functions']
+export type NombreTabla = keyof Publico['Tables'] | keyof Publico['Views']
+// Los nombres de los parámetros se controlan; los valores aceptan null (Postgres los recibe) y los jsonb cualquier dato.
+type Valor<T> = T | null | (Json extends T ? unknown : never)
+type ArgsDe<F extends NombreFuncion> = Publico['Functions'][F] extends { Args: infer A }
+  ? (A extends Record<string, unknown> ? { [K in keyof A]: Valor<A[K]> } : A) : never
+
 export const supabase = {
   auth,
-  from: (tabla: string) => rest.from(tabla),
-  rpc: rest.rpc.bind(rest) as PostgrestClient['rpc'],
+  from: (tabla: NombreTabla) => rest.from(tabla),
+  rpc: rest.rpc.bind(rest) as <F extends NombreFuncion>(
+    fn: F, args?: ArgsDe<F>, opciones?: Parameters<PostgrestClient['rpc']>[2],
+  ) => ReturnType<PostgrestClient['rpc']>,
 }
 
 /** ¿La base no guardó porque otra persona guardó lo mismo mientras la pantalla estaba abierta? */
