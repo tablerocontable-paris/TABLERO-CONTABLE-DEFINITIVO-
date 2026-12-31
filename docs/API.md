@@ -12,7 +12,17 @@ y que nada quede sin descripción. Índice de dónde está definida cada funció
 - **Errores:** las funciones responden con un mensaje en castellano para mostrar tal cual (`textoError` en `src/lib/supabase.ts`). Código `42501` = no tiene permiso; `23505`/`23P01` = repetido o superpuesto; `hint = conflicto` = otra persona guardó mientras tanto.
 - Sin sesión no se puede usar nada (ninguna función ni tabla está abierta al rol anónimo).
 
-## Funciones que usa la página (45)
+## Funciones que usa la página (55)
+
+### `agregar_partida`
+
+Agrega una partida que explica la diferencia de una conciliación (fecha, comprobante, descripción, importe con signo y tipo). Si la tarea estaba firmada, las firmas se caen.
+
+- **Recibe:** `p_tarea uuid, p_fecha date, p_comprobante text, p_descripcion text, p_importe numeric, p_tipo tipo_partida`
+- **Devuelve:** `uuid`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `pantallas/FichaControl.tsx`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `anular_tarea`
 
@@ -94,6 +104,16 @@ Quien revisa anota un error sobre una tarea, con su tipo (registración, imputac
 - **La usa:** `pantallas/Ficha.tsx`
 - **Definida en:** `20261229180038_validaciones_y_api`
 
+### `cerrar_partida`
+
+Cierra una partida abierta desde la conciliación del mes abierto de la misma cuenta, con la fecha en que se resolvió (desde el inicio de ese mes hasta hoy).
+
+- **Recibe:** `p_partida uuid, p_tarea uuid, p_fecha date`
+- **Devuelve:** `void`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `pantallas/FichaControl.tsx`
+- **Definida en:** `20261231151724_control_y_auditoria`
+
 ### `cerrar_periodo`
 
 Cierre de un mes que confirma el jefe desde la pantalla Cierre. No antes de fin de mes y en orden. El mes cerrado queda congelado. Devuelve cuántas tareas pasaron al mes siguiente.
@@ -113,6 +133,16 @@ Mis facturaciones terminadas con el cobro sin tildar, de cualquier mes, por venc
 - **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
 - **La usa:** `lib/datos.ts`
 - **Definida en:** `20261231151253_cobro_en_el_checklist`
+
+### `completar_analisis`
+
+Cierra un análisis de cinco porqués (jefe o supervisor): guarda los porqués y la causa, y crea la mejora que sale de él.
+
+- **Recibe:** `p_analisis uuid, p_porques text[], p_causa text, p_mejora text`
+- **Devuelve:** `uuid`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `pantallas/Control.tsx`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `corregir_hallazgo`
 
@@ -234,6 +264,16 @@ Abre un mes de un área desde el catálogo. Si ya existe no duplica nada. Devuel
 - **La usa:** ninguna pantalla todavía
 - **Definida en:** `20261229180038_validaciones_y_api`
 
+### `guardar_ajustes_area`
+
+Jefe del área: tolerancia de las conciliaciones (pesos) y porcentaje de la revisión por muestreo.
+
+- **Recibe:** `p_area uuid, p_tolerancia numeric, p_muestreo smallint`
+- **Devuelve:** `void`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `pantallas/AjustesArea.tsx`
+- **Definida en:** `20261231151724_control_y_auditoria`
+
 ### `guardar_checklist`
 
 Reemplaza el checklist de una definición del catálogo; las tareas abiertas que no tenían checklist lo reciben.
@@ -254,15 +294,35 @@ Guarda los saldos y la explicación de una conciliación. Si otra persona guard�
 - **La usa:** `lib/datos.ts`
 - **Definida en:** `20261230185828_integridad_y_concurrencia`
 
+### `guardar_evidencia`
+
+Guarda la evidencia de una tarea: ruta del archivo del papel de trabajo del mes y número de asiento de Quiter. Si cambia el asiento después de firmar, las firmas se caen.
+
+- **Recibe:** `p_tarea uuid, p_ruta text, p_asiento text`
+- **Devuelve:** `void`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `pantallas/FichaControl.tsx`
+- **Definida en:** `20261231151724_control_y_auditoria`
+
 ### `guardar_tarea_tipo`
 
-Guarda una definición del catálogo con su checklist, todo junto o nada. Si otra persona la cambió mientras estaba abierta, no pisa y avisa. Devuelve la versión nueva.
+Guarda una definición del catálogo y su checklist juntos (jefe o supervisor). Riesgo (lo fija el jefe; alto = doble firma), evidencia que pide y tolerancia de la conciliación (negativa = la del área). Con la versión que se abrió, no pisa a otro.
 
-- **Recibe:** `p_tarea_tipo uuid, p_instructivo text, p_peso smallint, p_minutos integer, p_ruta text, p_permite_en_cero boolean, p_doble_firma boolean, p_pasos text[], p_version integer`
+- **Recibe:** `p_tarea_tipo uuid, p_instructivo text, p_peso smallint, p_minutos integer, p_ruta text, p_permite_en_cero boolean, p_doble_firma boolean, p_pasos text[], p_version integer, p_riesgo riesgo_tarea, p_pide_ruta_papel boolean, p_pide_asiento boolean, p_tolerancia numeric`
 - **Devuelve:** `integer`
 - **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
 - **La usa:** `pantallas/Catalogo.tsx`
-- **Definida en:** `20261230185828_integridad_y_concurrencia`
+- **Definida en:** `20261231151724_control_y_auditoria`
+
+### `hallazgos_repetidos`
+
+Hallazgos del mismo tipo en la misma definición y empresa durante tres meses seguidos o más: un patrón, no un caso.
+
+- **Recibe:** `p_area uuid`
+- **Devuelve:** `TABLE(tipo tipo_hallazgo, empresa_id uuid, tarea_tipo_id uuid, definicion text, meses_seguidos integer, desde_anio smallint, desde_mes smallint, hasta_anio smallint, hasta_mes smallint)`
+- **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
+- **La usa:** `pantallas/Control.tsx`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `historial_de_cambios`
 
@@ -334,6 +394,16 @@ Todo lo que tenía a cargo una persona dada de baja (tareas, tareas mensuales, r
 - **La usa:** `lib/supabase.ts`, `pantallas/Bajas.tsx`
 - **Definida en:** `20261229180257_baja_y_reparto`
 
+### `partidas_de_conciliacion`
+
+Partidas de una conciliación: las cargadas en ella y las que siguen abiertas de meses anteriores de la misma cuenta, con días de antigüedad, si explican la diferencia del mes y el asiento sugerido (errores, o temporarias de más de 100 días).
+
+- **Recibe:** `p_tarea uuid`
+- **Devuelve:** `TABLE(id uuid, fecha date, comprobante text, descripcion text, importe numeric, tipo tipo_partida, dias integer, de_este_mes boolean, explica boolean, cerrada_el date, cerrada_aca boolean, asiento_sugerido text)`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `pantallas/FichaControl.tsx`
+- **Definida en:** `20261231151724_control_y_auditoria`
+
 ### `pedir_revision`
 
 Manda una tarea a revisión de otra persona (doble firma). Quien preparó no revisa.
@@ -353,6 +423,16 @@ Marca una tarea como Esperando a otro (con a quién y desde cuándo) y corta el 
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `lib/datos.ts`
 - **Definida en:** `20261230142722_logica_de_negocio`
+
+### `quitar_partida`
+
+Quita una partida cargada por error, solo en la conciliación donde se cargó y mientras esa tarea se pueda trabajar (queda en el historial).
+
+- **Recibe:** `p_partida uuid`
+- **Devuelve:** `void`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `pantallas/FichaControl.tsx`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `reabrir_tarea`
 
@@ -383,6 +463,16 @@ La pantalla anota una falla (sin correos, tokens ni claves), con topes por perso
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `lib/supabase.ts`, `main.tsx`
 - **Definida en:** `20261229205806_monitoreo_y_alertas`
+
+### `registrar_muestreo`
+
+Resultado de una revisión por muestreo (quien la tiene asignada, el supervisor o el jefe; nunca quien hizo la tarea). Con observaciones, avisa al responsable.
+
+- **Recibe:** `p_muestreo uuid, p_resultado text, p_nota text`
+- **Devuelve:** `void`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `pantallas/Control.tsx`
+- **Definida en:** `20261231151724_control_y_auditoria`
 
 ### `repartir_baja`
 
@@ -424,6 +514,16 @@ Qué tareas toma el reemplazo durante una ausencia, también las previstas de me
 - **La usa:** `lib/supabase.ts`, `pantallas/Ausencias.tsx`
 - **Definida en:** `20261230161157_roles_y_aislamiento`
 
+### `tendencia_hallazgos`
+
+Hallazgos por mes de la tarea, tipo, empresa y definición (últimos meses, hasta 24). Cada persona ve los de las tareas que puede ver.
+
+- **Recibe:** `p_area uuid, p_meses integer`
+- **Devuelve:** `TABLE(anio smallint, mes smallint, tipo tipo_hallazgo, empresa_id uuid, tarea_tipo_id uuid, definicion text, cantidad bigint, sin_corregir bigint)`
+- **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
+- **La usa:** `pantallas/Control.tsx`
+- **Definida en:** `20261231151724_control_y_auditoria`
+
 ### `terminar_en_cero`
 
 Termina una tarea sin movimiento con un motivo obligatorio, que queda en la tarea y como comentario.
@@ -464,20 +564,22 @@ Vuelve una tarea a Pendiente desde En curso o Esperando (por ejemplo, al mover l
 - **La usa:** `lib/datos.ts`
 - **Definida en:** `20261228193432_primera_ronda_correcciones`
 
-## Funciones automáticas y del servidor (6)
+## Funciones automáticas y del servidor (8)
 
 No las puede llamar la página. Las corren las tareas automáticas de la base (pg_cron) o el respaldo nocturno con la clave secreta.
 
 | Función | Qué hace | Quién | Definida en |
 |---|---|---|---|
 | `abrir_meses_automatico()` | Automática (todos los días, 00:30): abre el mes en curso de cada área desde el catálogo. Si un área ya tiene el mes cerrado, la saltea. | solo el servidor (clave secreta) | `20261228203655_cierre_de_mes_seguro` |
+| `avisar_partidas_viejas()` | Automática (todos los días, 8:10): avisa una sola vez al supervisor de cada partida de conciliación abierta hace más de 100 días, con el asiento sugerido. | solo el servidor (clave secreta) | `20261231151724_control_y_auditoria` |
 | `cerrar_meses_vencidos()` | Automática (día 1, 00:20): cierra los meses ya terminados de cada área; lo sin terminar pasa al mes siguiente marcado con su mes de origen. Avisa si falla. | solo el servidor (clave secreta) | `20261229171850_auditoria_backend` |
 | `copia_de_respaldo()` | Solo el respaldo nocturno (clave secreta): copia completa de las tablas, la lista de migraciones y el latido del respaldo. | solo el servidor (clave secreta) | `20261229205806_monitoreo_y_alertas` |
 | `correos_por_enviar(p_limite integer)` | Solo el servidor de correo (cuando se encienda): avisos que piden correo y todavía no salieron. | solo el servidor (clave secreta) | `20261229210752_calendario_y_avisos` |
+| `elegir_muestras_automatico()` | Automática (todas las noches, 23:30): elige al azar las tareas terminadas del día para la revisión por muestreo y avisa a quien revisa. | solo el servidor (clave secreta) | `20261231151724_control_y_auditoria` |
 | `generar_avisos_calendario(p_hoy date)` | Automática (8 de la mañana): recordatorios de calendario a la Bandeja de cada uno, según los días que eligió. | solo el servidor (clave secreta) | `20261229210752_calendario_y_avisos` |
 | `marcar_correo_enviado(p_aviso uuid)` | Solo el servidor de correo: marca un aviso como enviado. | solo el servidor (clave secreta) | `20261229180257_baja_y_reparto` |
 
-## Tablas y vistas (43)
+## Tablas y vistas (48)
 
 Todas con seguridad por fila. "Desde la página" es lo que permite el rol con sesión; además, cada regla por fila limita qué filas.
 
@@ -486,7 +588,9 @@ Todas con seguridad por fila. "Desde la página" es lo que permite el rol con se
 | `accesos` | Sitio y usuario. Nunca la clave: el tablero no guarda contraseñas. | lee, agrega, cambia | `App.tsx`, `lib/navegacion.ts`, `pantallas/Accesos.tsx`, `pantallas/Historial.tsx` |
 | `accesos_cambios` | Quién cambió la clave y cuándo. Avisa a los demás titulares. | lee, agrega | `pantallas/Accesos.tsx` |
 | `accesos_titulares` | Quiénes usan cada acceso. Cuando uno cambia la clave, se avisa a los demás. | lee, agrega, borra | — |
+| `ajustes_area` | Parámetros de control de cada área que fija el jefe: tolerancia de las conciliaciones y porcentaje de la revisión por muestreo. | lee | `pantallas/AjustesArea.tsx`, `pantallas/Ficha.tsx` |
 | `ajustes_correo` | Correo de los avisos. Apagado hasta que haya un servidor de correo propio. | nada | — |
+| `analisis_causa` | Cinco porqués: al tercer hallazgo del mismo tipo en una definición se abre un análisis corto que termina en una mejora. | lee | `pantallas/Control.tsx` |
 | `anotador` | Notas rápidas de cada persona (celular y compu). Con un toque se pasan a tarea. | lee, agrega, cambia, borra | `App.tsx`, `lib/navegacion.ts`, `pantallas/Anotador.tsx`, `pantallas/Marco.tsx`, `pantallas/NuevaTarea.tsx` |
 | `areas` | Áreas del grupo. Hoy Contabilidad; las demás se agregan como dato. | lee, agrega, cambia | `lib/sesion.tsx` |
 | `ausencias` | Quién falta y quién lo reemplaza. Sin motivo: no se guardan licencias médicas. | lee, agrega, cambia, borra | `App.tsx`, `lib/cubiertos.ts`, `lib/navegacion.ts`, `pantallas/Ausencias.tsx`, `pantallas/Calendario.tsx` |
@@ -501,21 +605,24 @@ Todas con seguridad por fila. "Desde la página" es lo que permite el rol con se
 | `dominios_permitidos` | Solo entran correos de estos dominios. | lee, agrega, cambia | `pantallas/Administracion.tsx` |
 | `empresas` | Empresas del grupo, con CUIT (su terminación fija los vencimientos), si cierran mes y su color. | lee, agrega, cambia | `lib/sesion.tsx` |
 | `feriados` | Feriados nacionales y de San Luis: corren vencimientos y fechas hábiles. | lee, agrega, cambia | — |
-| `firmas` | Firmas de una tarea con doble firma: quién preparó y quién revisó. Solo admite agregar. | lee | — |
+| `firmas` | Firmas de una tarea con doble firma: quién preparó y quién revisó. Solo admite agregar. | lee | `pantallas/FichaControl.tsx` |
+| `firmas_anuladas` | Firmas que se cayeron porque cambió un saldo o el asiento después de firmar. Solo admite agregar. | lee | — |
 | `hallazgos` | Errores que anota quien revisa, con su tipo. Alimentan el Kaizen. | lee | `pantallas/Ficha.tsx` |
 | `historial` | Cada alta, cambio y baja. Alta y baja: la fila completa. Cambio (desde el 29/12/2026): solo los campos que cambiaron, con su antes y su después. Nadie lo puede editar ni borrar. | lee | `App.tsx`, `lib/navegacion.ts`, `pantallas/Historial.tsx`, `pantallas/NuevaTarea.tsx` |
 | `historial_sellos` | Huellas (SHA-256) encadenadas del historial: cada sello cubre las filas desde_id < id <= hasta_id y arrastra la huella del anterior. Si una fila sellada se cambia o se borra, la huella deja de coincidir. Solo admite agregar. La copia nocturna a Drive se los lleva. | nada | — |
 | `marcas` | Marcas de cada empresa. | lee, agrega, cambia | — |
-| `mejoras` | Kaizen: propuestas de mejora del área y su seguimiento. | lee, agrega | `App.tsx`, `lib/navegacion.ts`, `pantallas/Mejoras.tsx` |
+| `mejoras` | Kaizen: propuestas de mejora del área y su seguimiento. | lee, agrega | `App.tsx`, `lib/navegacion.ts`, `pantallas/Control.tsx`, `pantallas/Mejoras.tsx` |
 | `membresias` | Rol de cada persona en cada área (jefe, supervisor o empleado), su jefe directo y desde/hasta cuándo. | lee | `lib/datos.ts`, `pantallas/Administracion.tsx` |
+| `muestreos` | Tareas terminadas que el tablero eligió al azar para revisar su evidencia, con el resultado de la revisión. | lee | `pantallas/Control.tsx` |
 | `obligaciones` | Impuestos y presentaciones de cada empresa (organismo e impuesto). | lee, agrega, cambia | — |
+| `partidas_conciliacion` | Partidas que explican la diferencia de una conciliación (libros menos la otra fuente). Las abiertas siguen apareciendo en la conciliación de la misma cuenta los meses siguientes hasta cerrarlas con su fecha. | lee | — |
 | `pedidos` | Pedidos de otras áreas a esta (o cargados a mano), con quién pidió, para cuándo y por dónde llegó. | lee, agrega | `App.tsx`, `lib/navegacion.ts`, `pantallas/Bienvenida.tsx`, `pantallas/Historial.tsx`, `pantallas/Pedidos.tsx` |
 | `periodos` | Meses de trabajo de cada área: abierto o cerrado, quién y cuándo cerró. Un mes cerrado no se reabre. | lee | `lib/sesion.tsx`, `pantallas/Cierre.tsx` |
 | `personas` | Personas que pueden entrar (con su correo real de la empresa), si son administradores y si están activas. | lee | `lib/sesion.tsx`, `pantallas/Administracion.tsx`, `pantallas/Estado.tsx`, `pantallas/Historial.tsx`, `pantallas/Tablero.tsx` |
 | `programaciones` | Tareas mensuales: qué definición del catálogo, de quién, de qué empresa, qué día vence y en qué meses. | lee, agrega, cambia | `pantallas/Bienvenida.tsx`, `pantallas/Catalogo.tsx` |
 | `reasignaciones_baja` | Quién repartió qué de una baja, a quién y cuándo. Solo admite agregar. | lee | — |
 | `sucursales` | Sucursales (San Luis, Villa Mercedes, Merlo, San Juan). | lee, agrega, cambia | — |
-| `tareas` | Cada tarea de un mes: una fila por vez, nunca se reinicia. Solo cambia con las funciones de la base. | lee | `pantallas/Ausencias.tsx`, `pantallas/Bajas.tsx`, `pantallas/Calendario.tsx`, `pantallas/Historial.tsx`, `pantallas/Mapa.tsx` |
+| `tareas` | Cada tarea de un mes: una fila por vez, nunca se reinicia. Solo cambia con las funciones de la base. | lee | `pantallas/Ausencias.tsx`, `pantallas/Bajas.tsx`, `pantallas/Calendario.tsx`, `pantallas/Ficha.tsx`, `pantallas/Historial.tsx`, `pantallas/Mapa.tsx` |
 | `tareas_con_mes` (vista) | Tareas con el nombre del mes; de_otro_mes marca las que pasaron sin terminar desde un mes anterior. | lee | `lib/datos.ts`, `pantallas/Ficha.tsx`, `ui/Buscador.tsx` |
 | `tareas_origen_vencimiento` (vista) | De qué impuesto y fecha oficial sale el vencimiento de cada tarea impositiva. | lee | — |
 | `tareas_pasos` | Checklist de una tarea del mes, con quién tildó cada paso y su respaldo. | lee | `pantallas/Ficha.tsx` |
@@ -532,7 +639,9 @@ Todas con seguridad por fila. "Desde la página" es lo que permite el rol con se
 - **`accesos`:** `id` uuid, `area_id` uuid, `empresa_id` uuid?, `sitio` text, `direccion` text?, `usuario` text?, `activo` boolean
 - **`accesos_cambios`:** `id` uuid, `acceso_id` uuid, `persona_id` uuid, `cambiado_el` timestamp with time zone
 - **`accesos_titulares`:** `acceso_id` uuid, `persona_id` uuid
+- **`ajustes_area`:** `area_id` uuid, `tolerancia_conciliacion` numeric(18,2), `muestreo_porcentaje` smallint, `actualizado_el` timestamp with time zone, `actualizado_por` uuid?
 - **`ajustes_correo`:** `una_sola` boolean, `activo` boolean, `remitente` text?, `actualizado_el` timestamp with time zone
+- **`analisis_causa`:** `id` uuid, `area_id` uuid, `tarea_tipo_id` uuid, `tipo` tipo_hallazgo, `abierto_el` timestamp with time zone, `porques` text[]?, `causa` text?, `mejora_id` uuid?, `hecho_por` uuid?, `hecho_el` timestamp with time zone?
 - **`anotador`:** `id` uuid, `persona_id` uuid, `texto` text, `tarea_id` uuid?, `creado_el` timestamp with time zone
 - **`areas`:** `id` uuid, `nombre` text, `activa` boolean, `creada_el` timestamp with time zone
 - **`ausencias`:** `id` uuid, `persona_id` uuid, `desde` date, `hasta` date, `reemplazo_id` uuid?, `creada_por` uuid?, `creada_el` timestamp with time zone
@@ -548,24 +657,27 @@ Todas con seguridad por fila. "Desde la página" es lo que permite el rol con se
 - **`empresas`:** `id` uuid, `nombre` text, `cuit` text?, `color` text?, `reporta_a_fabrica` boolean, `activa` boolean
 - **`feriados`:** `fecha` date, `alcance` alcance_feriado, `nombre` text
 - **`firmas`:** `id` uuid, `tarea_id` uuid, `persona_id` uuid, `tipo` tipo_firma, `firmada_el` timestamp with time zone
+- **`firmas_anuladas`:** `firma_id` uuid, `tarea_id` uuid, `motivo` text, `anulada_el` timestamp with time zone, `anulada_por` uuid?
 - **`hallazgos`:** `id` uuid, `tarea_id` uuid, `tipo` tipo_hallazgo, `detalle` text, `cargado_por` uuid, `cargado_el` timestamp with time zone, `corregido` boolean, `corregido_por` uuid?, `corregido_el` timestamp with time zone?
 - **`historial`:** `id` bigint, `cuando` timestamp with time zone, `quien_persona_id` uuid?, `quien_usuario` uuid?, `tabla` text, `fila_id` text?, `area_id` uuid?, `tarea_id` uuid?, `accion` text, `antes` jsonb?, `despues` jsonb?
 - **`historial_sellos`:** `id` bigint, `sellado_el` timestamp with time zone, `desde_id` bigint, `hasta_id` bigint, `filas` integer, `huella_anterior` text?, `huella` text
 - **`marcas`:** `id` uuid, `empresa_id` uuid, `nombre` text, `activa` boolean
 - **`mejoras`:** `id` uuid, `area_id` uuid, `propuesta_por` uuid, `titulo` text, `detalle` text?, `estado` estado_mejora, `creada_el` timestamp with time zone
 - **`membresias`:** `id` uuid, `persona_id` uuid, `area_id` uuid, `rol` rol_area, `jefe_directo_id` uuid?, `desde` date, `hasta` date?
+- **`muestreos`:** `id` uuid, `area_id` uuid, `tarea_id` uuid, `revisor_id` uuid, `elegida_el` timestamp with time zone, `resultado` text?, `nota` text?, `revisada_el` timestamp with time zone?, `revisada_por` uuid?
 - **`obligaciones`:** `id` uuid, `empresa_id` uuid, `organismo` text, `impuesto` text, `activa` boolean, `periodos` smallint[]?
+- **`partidas_conciliacion`:** `id` uuid, `area_id` uuid, `tarea_id` uuid, `programacion_id` uuid?, `fecha` date, `comprobante` text?, `descripcion` text, `importe` numeric(18,2), `tipo` tipo_partida, `cerrada_el` date?, `cerrada_en_tarea_id` uuid?, `cerrada_por` uuid?, `avisada_el` timestamp with time zone?, `creada_por` uuid?, `creada_el` timestamp with time zone
 - **`pedidos`:** `id` uuid, `area_origen_id` uuid?, `externo` text?, `area_destino_id` uuid, `canal` canal_pedido, `pedido_por_id` uuid?, `pedido_por_texto` text?, `detalle` text, `tarea_id` uuid?, `estado` estado_pedido, `creado_por` uuid, `creado_el` timestamp with time zone
 - **`periodos`:** `id` uuid, `area_id` uuid, `anio` smallint, `mes` smallint, `estado` estado_periodo, `abierto_el` timestamp with time zone, `cerrado_el` timestamp with time zone?, `cerrado_por` uuid?
 - **`personas`:** `id` uuid, `auth_user_id` uuid?, `nombre` text, `correo` text, `activa` boolean, `ve_todas_las_areas` boolean, `es_admin` boolean, `creada_por` uuid?, `creada_el` timestamp with time zone
 - **`programaciones`:** `id` uuid, `tarea_tipo_id` uuid, `empresa_id` uuid?, `sucursal_id` uuid?, `unidad_id` uuid?, `responsable_id` uuid, `revisor_id` uuid?, `regla` regla_fecha, `dia` smallint?, `obligacion_id` uuid?, `dias_antes` smallint, `meses` smallint[]?, `activa` boolean, `creada_el` timestamp with time zone, `referencia` text?, `peso` smallint?, `minutos_estandar` integer?, `peso_propuesto` smallint?, `peso_propuesto_por` uuid?
 - **`reasignaciones_baja`:** `id` bigint, `baja_id` uuid, `que` text, `objeto_id` uuid, `descripcion` text, `a_id` uuid, `por_id` uuid, `cuando` timestamp with time zone
 - **`sucursales`:** `id` uuid, `nombre` text, `alcance_feriados` alcance_feriado, `activa` boolean
-- **`tareas`:** `id` uuid, `periodo_id` uuid, `area_id` uuid, `tarea_tipo_id` uuid?, `programacion_id` uuid?, `nombre` text, `detalle` text?, `tipo` tipo_tarea, `empresa_id` uuid?, `sucursal_id` uuid?, `unidad_id` uuid?, `responsable_id` uuid, `revisor_id` uuid?, `peso` smallint, `urgente` boolean, `doble_firma` boolean, `permite_en_cero` boolean, `ruta_papel` text?, `estado` estado_tarea, `resultado` resultado_tarea?, `motivo_en_cero` text?, `vence_el` date?, `origen` origen_tarea, `tarea_origen_id` uuid?, `periodo_origen_id` uuid?, `esperando_a` text?, `esperando_desde` timestamp with time zone?, `iniciada_el` timestamp with time zone?, `terminada_el` timestamp with time zone?, `terminada_por` uuid?, `estado_al_cierre` estado_tarea?, `creada_por` uuid?, `creada_el` timestamp with time zone, `seguimiento_de` uuid?
+- **`tareas`:** `id` uuid, `periodo_id` uuid, `area_id` uuid, `tarea_tipo_id` uuid?, `programacion_id` uuid?, `nombre` text, `detalle` text?, `tipo` tipo_tarea, `empresa_id` uuid?, `sucursal_id` uuid?, `unidad_id` uuid?, `responsable_id` uuid, `revisor_id` uuid?, `peso` smallint, `urgente` boolean, `doble_firma` boolean, `permite_en_cero` boolean, `ruta_papel` text?, `estado` estado_tarea, `resultado` resultado_tarea?, `motivo_en_cero` text?, `vence_el` date?, `origen` origen_tarea, `tarea_origen_id` uuid?, `periodo_origen_id` uuid?, `esperando_a` text?, `esperando_desde` timestamp with time zone?, `iniciada_el` timestamp with time zone?, `terminada_el` timestamp with time zone?, `terminada_por` uuid?, `estado_al_cierre` estado_tarea?, `creada_por` uuid?, `creada_el` timestamp with time zone, `seguimiento_de` uuid?, `evidencia_ruta` text?, `asiento_quiter` text?
 - **`tareas_con_mes`:** `id` uuid?, `periodo_id` uuid?, `area_id` uuid?, `tarea_tipo_id` uuid?, `programacion_id` uuid?, `nombre` text?, `detalle` text?, `tipo` tipo_tarea?, `empresa_id` uuid?, `sucursal_id` uuid?, `unidad_id` uuid?, `responsable_id` uuid?, `revisor_id` uuid?, `peso` smallint?, `urgente` boolean?, `doble_firma` boolean?, `permite_en_cero` boolean?, `ruta_papel` text?, `estado` estado_tarea?, `resultado` resultado_tarea?, `motivo_en_cero` text?, `vence_el` date?, `origen` origen_tarea?, `tarea_origen_id` uuid?, `periodo_origen_id` uuid?, `esperando_a` text?, `esperando_desde` timestamp with time zone?, `iniciada_el` timestamp with time zone?, `terminada_el` timestamp with time zone?, `terminada_por` uuid?, `estado_al_cierre` estado_tarea?, `creada_por` uuid?, `creada_el` timestamp with time zone?, `anio` smallint?, `mes` smallint?, `mes_nombre` text?, `de_otro_mes` boolean?, `mes_origen_nombre` text?, `mes_trabajo_id` uuid?, `mes_trabajo_nombre` text?, `pasos_total` integer?, `pasos_hechos` integer?, `minutos` numeric?
 - **`tareas_origen_vencimiento`:** `tarea_id` uuid?, `organismo` text?, `impuesto` text?, `periodo_fiscal` date?, `vencimiento_oficial` date?, `fuente` text?
 - **`tareas_pasos`:** `id` uuid, `tarea_id` uuid, `orden` smallint, `texto` text, `es_control` boolean, `pide_respaldo` boolean, `hecho` boolean, `hecho_por` uuid?, `hecho_el` timestamp with time zone?, `ruta_respaldo` text?, `es_cobro` boolean?, `vence_el` date?
-- **`tareas_tipo`:** `id` uuid, `area_id` uuid, `nombre` text, `tipo` tipo_tarea, `instructivo` text?, `minutos_estandar` integer?, `peso` smallint, `doble_firma` boolean, `permite_en_cero` boolean, `ruta_papel` text?, `version` integer, `activa` boolean, `creada_el` timestamp with time zone, `vence_con_organismo` text?, `vence_con_impuesto` text?, `seguimiento_cobro_dias` smallint?
+- **`tareas_tipo`:** `id` uuid, `area_id` uuid, `nombre` text, `tipo` tipo_tarea, `instructivo` text?, `minutos_estandar` integer?, `peso` smallint, `doble_firma` boolean, `permite_en_cero` boolean, `ruta_papel` text?, `version` integer, `activa` boolean, `creada_el` timestamp with time zone, `vence_con_organismo` text?, `vence_con_impuesto` text?, `seguimiento_cobro_dias` smallint?, `riesgo` riesgo_tarea, `pide_ruta_papel` boolean, `pide_asiento` boolean, `tolerancia` numeric(18,2)?
 - **`tareas_tipo_pasos`:** `id` uuid, `tarea_tipo_id` uuid, `orden` smallint, `texto` text, `es_control` boolean, `pide_respaldo` boolean
 - **`tiempos`:** `id` uuid, `tarea_id` uuid, `persona_id` uuid, `inicio` timestamp with time zone, `fin` timestamp with time zone?
 - **`traspasos`:** `id` uuid, `de_id` uuid, `a_id` uuid, `desde` date, `hasta` date?, `programacion_id` uuid?, `creado_por` uuid?, `creado_el` timestamp with time zone

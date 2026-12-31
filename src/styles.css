@@ -981,3 +981,10 @@ body.arrastrando-tarjeta, body.arrastrando-tarjeta * { cursor: grabbing !importa
   .fila-equipo .num::before { content: attr(data-etiqueta); font-size: 10.5px; font-weight: 500; color: var(--texto-3); }
   .organigrama .nodo-equipo .fila-equipo .num:first-of-type { padding-left: 0; }
 }
+
+/* Partidas de la conciliación (pasados 60 días, en el color de vencida) */
+.partida-vieja { color: var(--estado-vencida); font-weight: 600; font-variant-numeric: tabular-nums; }
+.insignia-riesgo { background: var(--estado-vencida-fondo); color: var(--estado-vencida); }
+.tabla-control { display: grid; gap: 6px 12px; align-items: center; font-size: 13px; }
+.tabla-control .num { text-align: right; font-variant-numeric: tabular-nums; }
+.fila.fila-control { grid-template-columns: minmax(0, 1fr) auto auto auto; }

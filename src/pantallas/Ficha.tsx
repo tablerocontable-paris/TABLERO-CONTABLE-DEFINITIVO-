@@ -13,6 +13,7 @@ import type { Comentario, Conciliacion, Paso, Tarea } from '../lib/tipos'
 import { Avatar, ChipEstado, EtiquetaEmpresa, InsigniaMesAnterior, Progreso } from '../ui/piezas'
 import { Icono } from '../ui/Icono'
 import { Ventana, VentanaTexto, useSalida } from '../ui/Ventana'
+import { BloqueEvidencia, BloqueFirmas, Partidas, plata, usePartidas, type ControlDefinicion, type Partida } from './FichaControl'
 
 export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: string; cerrar: () => void; alCambiar: () => void; cronometroEn: string | null }) {
   const { saliendo, salir: cerrar } = useSalida(cerrarYa, 220)
@@ -22,6 +23,10 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   const [pasos, setPasos] = useState<Paso[]>([])
   const [comentarios, setComentarios] = useState<Comentario[]>([])
   const [instructivo, setInstructivo] = useState<string | null>(null)
+  const [control, setControl] = useState<ControlDefinicion | null>(null)
+  const [evidencia, setEvidencia] = useState<{ evidencia_ruta: string | null; asiento_quiter: string | null }>({ evidencia_ruta: null, asiento_quiter: null })
+  const [toleranciaArea, setToleranciaArea] = useState(0)
+  const [version, setVersion] = useState('')
   const [conc, setConc] = useState<Conciliacion | null>(null)
   const [noExiste, setNoExiste] = useState(false)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
@@ -31,6 +36,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
   // Saldos de la conciliación escritos y todavía sin guardar: la base termina con lo guardado, no con lo que se ve.
   const [concSinGuardar, setConcSinGuardar] = useState(false)
   const cubro = useCubro()
+  const { partidas, recargarPartidas } = usePartidas(t)
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('tareas_con_mes').select(CAMPOS_TAREA).eq('id', id).maybeSingle()
@@ -38,17 +44,26 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
     if (error) { setErrorCarga(textoError(error)); return }
     if (!data) { setNoExiste(true); return }
     const tarea = data as Tarea
-    const [p, c, k, i] = await Promise.all([
+    const [p, c, k, i, ev, aj] = await Promise.all([
       supabase.from('tareas_pasos').select('id, tarea_id, orden, texto, es_control, pide_respaldo, hecho, hecho_el, ruta_respaldo, es_cobro, vence_el').eq('tarea_id', id).order('orden'),
       supabase.from('comentarios').select('id, tarea_id, autor_id, texto, creado_el, personas(nombre)').eq('tarea_id', id).order('creado_el'),
       tarea.tipo === 'conciliacion' ? supabase.from('conciliaciones').select('tarea_id, saldo_libros, saldo_otra_fuente, diferencia, explicacion, actualizada_el').eq('tarea_id', id).maybeSingle() : Promise.resolve({ data: null }),
-      tarea.tarea_tipo_id ? supabase.from('tareas_tipo').select('instructivo').eq('id', tarea.tarea_tipo_id).maybeSingle() : Promise.resolve({ data: null }),
+      tarea.tarea_tipo_id ? supabase.from('tareas_tipo').select('instructivo, riesgo, pide_ruta_papel, pide_asiento, tolerancia').eq('id', tarea.tarea_tipo_id).maybeSingle() : Promise.resolve({ data: null }),
+      supabase.from('tareas').select('evidencia_ruta, asiento_quiter').eq('id', id).maybeSingle(),
+      tarea.tipo === 'conciliacion' ? supabase.from('ajustes_area').select('tolerancia_conciliacion').eq('area_id', tarea.area_id).maybeSingle() : Promise.resolve({ data: null }),
     ])
-    const fallo = [p, c, k, i].map(r => (r as { error?: unknown }).error).find(Boolean)
+    const fallo = [p, c, k, i, ev].map(r => (r as { error?: unknown }).error).find(Boolean)
     if (fallo) { setErrorCarga(`No se pudo leer toda la tarea (checklist, comentarios o instructivo): ${textoError(fallo)}`); return }
     setErrorCarga(null)
     setT(tarea); setPasos((p.data ?? []) as Paso[]); setComentarios((c.data ?? []) as unknown as Comentario[])
-    setConc((k.data as Conciliacion | null) ?? null); setInstructivo((i.data as { instructivo: string | null } | null)?.instructivo ?? null)
+    setConc((k.data as Conciliacion | null) ?? null)
+    const def = i.data as ({ instructivo: string | null } & Partial<ControlDefinicion>) | null
+    setInstructivo(def?.instructivo ?? null)
+    setControl(def && def.riesgo ? { riesgo: def.riesgo, pide_ruta_papel: !!def.pide_ruta_papel, pide_asiento: !!def.pide_asiento, tolerancia: def.tolerancia == null ? null : Number(def.tolerancia) } : null)
+    const e = ev.data as { evidencia_ruta: string | null; asiento_quiter: string | null } | null
+    setEvidencia({ evidencia_ruta: e?.evidencia_ruta ?? null, asiento_quiter: e?.asiento_quiter ?? null })
+    setToleranciaArea(Number((aj.data as { tolerancia_conciliacion: number } | null)?.tolerancia_conciliacion ?? 0))
+    setVersion(String(Date.now()))
   }, [id])
 
   useEffect(() => { setT(null); setNoExiste(false); setErrorCarga(null); cargar() }, [cargar])
@@ -133,6 +148,7 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
           <EtiquetaEmpresa empresa={emp} />
           <InsigniaMesAnterior t={t} />
           {t.urgente && <span className="insignia insignia-urgente">Urgente</span>}
+          {control?.riesgo === 'alto' && <span className="insignia insignia-riesgo">Riesgo alto</span>}
           <button className="btn btn-silencioso btn-icono" style={{ marginLeft: 'auto' }} onClick={cerrar} aria-label="Cerrar"><Icono n="cerrar" /></button>
         </div>
         <h2>{t.nombre}</h2>
@@ -186,7 +202,12 @@ export function Ficha({ id, cerrar: cerrarYa, alCambiar, cronometroEn }: { id: s
           </div>
         )}
 
-        {t.tipo === 'conciliacion' && <BloqueConciliacion t={t} conc={conc} editable={abierta && puedoTrabajar} alGuardar={cargar} sinGuardar={setConcSinGuardar} />}
+        {t.tipo === 'conciliacion' && <BloqueConciliacion t={t} conc={conc} editable={abierta && puedoTrabajar} alGuardar={() => { cargar(); recargarPartidas() }} sinGuardar={setConcSinGuardar}
+          tolerancia={control?.riesgo === 'alto' ? 0 : control?.tolerancia ?? toleranciaArea} partidas={partidas} />}
+
+        <BloqueEvidencia t={t} control={control} ruta={evidencia.evidencia_ruta} asiento={evidencia.asiento_quiter} editable={abierta && puedoTrabajar} alGuardar={() => { cargar(); alCambiar() }} />
+
+        {(t.doble_firma || t.estado === 'terminada') && <BloqueFirmas t={t} version={version} />}
 
         {t.ruta_papel && <div className="bloque"><div className="bloque-titulo"><Icono n="carpeta" t={16} />Papel de trabajo</div>
           <div className="fila-botones"><code className="instructivo" style={{ flex: 1 }}>{t.ruta_papel}</code>
@@ -354,13 +375,18 @@ function NuevoComentario({ tareaId, alAgregar }: { tareaId: string; alAgregar: (
 
 const pesos = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-function BloqueConciliacion({ t, conc, editable, alGuardar, sinGuardar }: { t: Tarea; conc: Conciliacion | null; editable: boolean; alGuardar: () => void; sinGuardar: (s: boolean) => void }) {
+function BloqueConciliacion({ t, conc, editable, alGuardar, sinGuardar, tolerancia, partidas }: { t: Tarea; conc: Conciliacion | null; editable: boolean; alGuardar: () => void; sinGuardar: (s: boolean) => void; tolerancia: number; partidas: Partida[] }) {
   const { avisar } = useAvisos()
   const [libros, setLibros] = useState(conc?.saldo_libros != null ? pesos.format(conc.saldo_libros) : '')
   const [otra, setOtra] = useState(conc?.saldo_otra_fuente != null ? pesos.format(conc.saldo_otra_fuente) : '')
   const [expl, setExpl] = useState(conc?.explicacion ?? '')
   const l = aImporte(libros), o = aImporte(otra)
   const dif = l !== null && o !== null && !Number.isNaN(l) && !Number.isNaN(o) ? Math.round((l - o) * 100) / 100 : null
+  // Lo que explican las partidas (las de este mes y las abiertas de meses anteriores de la misma cuenta).
+  const explicado = Math.round(partidas.filter(p => p.explica).reduce((s, p) => s + p.importe, 0) * 100) / 100
+  const resto = dif === null ? null : Math.round((dif - explicado) * 100) / 100
+  const cuadrada = resto !== null && resto === 0
+  const dentro = resto !== null && Math.abs(resto) <= tolerancia
   // ¿Lo escrito difiere de lo guardado? (la base guarda con 2 decimales)
   const igual = (a: number | null, b: number | null | undefined) => (a === null ? b == null : b != null && !Number.isNaN(a) && Math.round(a * 100) === Math.round(Number(b) * 100))
   const sucio = editable && (!igual(l, conc?.saldo_libros) || !igual(o, conc?.saldo_otra_fuente) || (expl.trim() || null) !== (conc?.explicacion ?? null))
@@ -382,9 +408,12 @@ function BloqueConciliacion({ t, conc, editable, alGuardar, sinGuardar }: { t: T
       <div className="conciliacion">
         <label className="campo"><span className="campo-etiqueta">Saldo según libros</span><input inputMode="decimal" value={libros} disabled={!editable} onChange={e => setLibros(e.target.value)} placeholder="0,00" /></label>
         <label className="campo"><span className="campo-etiqueta">Saldo según la otra fuente</span><input inputMode="decimal" value={otra} disabled={!editable} onChange={e => setOtra(e.target.value)} placeholder="0,00" /></label>
-        <div className={`diferencia ${dif === null ? '' : dif === 0 ? 'cero' : 'distinta'}`}><span>Diferencia</span><strong>{dif === null ? '—' : `$ ${pesos.format(dif)}`}</strong></div>
-        {dif !== null && dif !== 0 && <label className="campo" style={{ gridColumn: '1 / -1' }}><span className="campo-etiqueta">Explicación de la diferencia</span>
-          <textarea value={expl} disabled={!editable} onChange={e => setExpl(e.target.value)} rows={2} placeholder="La tarea no termina con diferencia sin explicar." /></label>}
+        <div className={`diferencia ${dif === null ? '' : cuadrada ? 'cero' : 'distinta'}`}><span>Diferencia{cuadrada && ' · Cuadrada'}</span><strong>{dif === null ? '—' : `$ ${pesos.format(dif)}`}</strong></div>
+        {dif !== null && explicado !== 0 && <p className="texto-3" style={{ gridColumn: '1 / -1', margin: 0 }}>Explicado por partidas: {plata(explicado)} · Sin explicar: {plata(resto ?? 0)}</p>}
+        {dif !== null && !cuadrada && dentro && <p className="texto-3" style={{ gridColumn: '1 / -1', margin: 0 }}>Dentro de la tolerancia de {plata(tolerancia)}: se puede terminar sin explicación.</p>}
+        <Partidas t={t} editable={editable} partidas={partidas} alCambiar={alGuardar} />
+        {dif !== null && !cuadrada && !dentro && <label className="campo" style={{ gridColumn: '1 / -1' }}><span className="campo-etiqueta">Explicación de la diferencia</span>
+          <textarea value={expl} disabled={!editable} onChange={e => setExpl(e.target.value)} rows={2} placeholder={tolerancia > 0 ? `Lo que las partidas no explican y pasa de ${plata(tolerancia)} hay que explicarlo.` : 'La tarea no termina con diferencia sin explicar.'} /></label>}
       </div>
       {editable && <div className="fila-botones" style={{ justifyContent: 'flex-end' }}><button className="btn btn-secundario btn-chico" disabled={enviando} onClick={() => void enviar(guardar)}>Guardar saldos</button></div>}
     </div>
