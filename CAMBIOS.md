@@ -10,6 +10,7 @@ Cada línea es un cambio unido a `main` (con su número de PR en GitHub, donde e
 
 ## 31/12/2026
 
+- El cobro de cada facturación pasa a ser un paso opcional de su checklist: "COBRADO" no frena el terminar, vence a los 15 días de terminada la factura y se tilda aunque la tarea esté terminada o su mes cerrado; la ficha lo muestra aparte y Hoy suma "Cobros por seguir". Ya no se crea la tarea aparte. Migración `20261231151253_cobro_en_el_checklist`.
 - Seguimiento del cobro de cada facturación: al terminar una tarea de facturación con factura se crea sola "SEGUIMIENTO COBRO - ...", que vence a los 15 días como máximo, con su checklist y aviso en la Bandeja; en cero no se crea. Migraciones `20261231143938_seguimiento_de_cobro` (registro vacío, quedó anotado sin contenido en prueba) y `20261231144022_seguimiento_de_cobro_completo`.
 - Vencimientos de IIBB San Luis de los anticipos 11 y 12 de 2026 (#34) (vencen en enero y febrero de 2027), de la Ley Impositiva 2026 de San Luis, art. 27; las DDJJ de enero ya no nacen sin fecha. Migración `20261231141820_iibb_san_luis_anticipos_11_12`.
 

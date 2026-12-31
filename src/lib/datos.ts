@@ -137,6 +137,9 @@ export async function todasLasTareas(filtrar: (q: ConsultaTareas) => ConsultaTar
 export const acciones = {
   iniciar: (id: string) => supabase.rpc('iniciar_tarea', { p_tarea: id }),
   marcarPaso: (id: string, hecho: boolean, ruta?: string | null) => supabase.rpc('marcar_paso', { p_paso: id, p_hecho: hecho, p_ruta_respaldo: ruta ?? null }),
+  /** Cobro de una facturación: se tilda aunque la tarea esté terminada o su mes cerrado. */
+  marcarCobro: (tarea: string, cobrado: boolean) => supabase.rpc('marcar_cobro', { p_tarea: tarea, p_cobrado: cobrado }),
+  cobrosPorSeguir: () => supabase.rpc('cobros_por_seguir'),
   esperar: (id: string, aQuien: string) => supabase.rpc('poner_esperando', { p_tarea: id, p_a_quien: aQuien }),
   /** `leidaEl`: la hora del último guardado que tenía la pantalla ('-infinity' si no había saldos). Si otra persona guardó
    *  después, la base no pisa y avisa con sus saldos (error con hint 'conflicto'). */
