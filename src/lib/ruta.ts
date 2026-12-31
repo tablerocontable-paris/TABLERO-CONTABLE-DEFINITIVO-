@@ -22,6 +22,8 @@ export function ir(pantalla: string, tarea?: string | null) {
   if (doc.startViewTransition && !tarea && !location.hash.includes('/t/')) doc.startViewTransition(() => { location.hash = destino })
   else location.hash = destino
 }
+/** Abre otra tarea en la pantalla en la que se está. */
+export function irTarea(tarea: string) { ir(leer().pantalla, tarea) }
 /** Abre el reparto de una baja (o la lista de bajas, sin id). */
 export function irBaja(id: string | null) {
   const destino = id ? `#/bajas/b/${id}` : '#/bajas'
