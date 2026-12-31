@@ -1,6 +1,5 @@
 // Tipos de la base de prueba (twzklwjsrlkujjrexgyw), generados por Supabase. No editar a mano:
 // después de cada migración, regenerarlos (ver MANTENIMIENTO.md, "Tipos de la base").
-
 export type Json =
   | string
   | number
@@ -408,6 +407,8 @@ export type Database = {
           motivo: string
           persona_id: string
           pide_correo: boolean
+          pospuesto_hasta: string | null
+          pospuesto_por_novedad: boolean
           tarea_id: string | null
         }
         ComputedFields: never
@@ -421,6 +422,8 @@ export type Database = {
           motivo: string
           persona_id: string
           pide_correo?: boolean
+          pospuesto_hasta?: string | null
+          pospuesto_por_novedad?: boolean
           tarea_id?: string | null
         }
         Update: {
@@ -433,6 +436,8 @@ export type Database = {
           motivo?: string
           persona_id?: string
           pide_correo?: boolean
+          pospuesto_hasta?: string | null
+          pospuesto_por_novedad?: boolean
           tarea_id?: string | null
         }
         Relationships: [
@@ -3677,6 +3682,10 @@ export type Database = {
         Args: { p_a_quien: string; p_tarea: string }
         Returns: undefined
       }
+      posponer_aviso: {
+        Args: { p_aviso: string; p_hasta?: string; p_por_novedad?: boolean }
+        Returns: undefined
+      }
       quitar_objetivo: { Args: { p_objetivo: string }; Returns: undefined }
       quitar_partida: { Args: { p_partida: string }; Returns: undefined }
       reabrir_tarea: {
@@ -4034,3 +4043,4 @@ export const Constants = {
     },
   },
 } as const
+

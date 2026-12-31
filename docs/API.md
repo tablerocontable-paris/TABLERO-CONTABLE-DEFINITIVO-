@@ -12,7 +12,7 @@ y que nada quede sin descripción. Índice de dónde está definida cada funció
 - **Errores:** las funciones responden con un mensaje en castellano para mostrar tal cual (`textoError` en `src/lib/supabase.ts`). Código `42501` = no tiene permiso; `23505`/`23P01` = repetido o superpuesto; `hint = conflicto` = otra persona guardó mientras tanto.
 - Sin sesión no se puede usar nada (ninguna función ni tabla está abierta al rol anónimo).
 
-## Funciones que usa la página (86)
+## Funciones que usa la página (87)
 
 ### `agregar_partida`
 
@@ -664,6 +664,16 @@ Marca una tarea como Esperando a otro (con a quién y desde cuándo) y corta el 
 - **La usa:** `lib/datos.ts`
 - **Definida en:** `20261230142722_logica_de_negocio`
 
+### `posponer_aviso`
+
+Pospone un aviso propio hasta una fecha o hasta que llegue otro de la misma tarea; sin fecha ni novedad, lo vuelve a mostrar.
+
+- **Recibe:** `p_aviso uuid, p_hasta date, p_por_novedad boolean`
+- **Devuelve:** `void`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `pantallas/Bandeja.tsx`
+- **Definida en:** `20261231190853_posponer_avisos`
+
 ### `quitar_objetivo`
 
 Jefe: quita un objetivo (queda en el historial).
@@ -965,7 +975,7 @@ Todas con seguridad por fila. "Desde la página" es lo que permite el rol con se
 - **`anotador`:** `id` uuid, `persona_id` uuid, `texto` text, `tarea_id` uuid?, `creado_el` timestamp with time zone
 - **`areas`:** `id` uuid, `nombre` text, `activa` boolean, `creada_el` timestamp with time zone
 - **`ausencias`:** `id` uuid, `persona_id` uuid, `desde` date, `hasta` date, `reemplazo_id` uuid?, `creada_por` uuid?, `creada_el` timestamp with time zone
-- **`avisos`:** `id` uuid, `persona_id` uuid, `motivo` text, `tarea_id` uuid?, `creado_el` timestamp with time zone, `leido_el` timestamp with time zone?, `enviado_correo_el` timestamp with time zone?, `baja_id` uuid?, `pide_correo` boolean, `clave` text?
+- **`avisos`:** `id` uuid, `persona_id` uuid, `motivo` text, `tarea_id` uuid?, `creado_el` timestamp with time zone, `leido_el` timestamp with time zone?, `enviado_correo_el` timestamp with time zone?, `baja_id` uuid?, `pide_correo` boolean, `clave` text?, `pospuesto_hasta` date?, `pospuesto_por_novedad` boolean
 - **`avisos_calendario`:** `persona_id` uuid, `impuestos` smallint?, `ganancias` smallint?, `cierre_mes` smallint?, `cierre_ejercicio` smallint?, `ausencias` smallint?, `actualizado_el` timestamp with time zone
 - **`bajas`:** `id` uuid, `persona_id` uuid, `area_id` uuid, `rol` rol_area, `jefe_directo_id` uuid?, `dada_por` uuid?, `dada_el` timestamp with time zone, `efectiva_el` date, `notas` text[], `repartida_el` timestamp with time zone?
 - **`calendario_fiscal`:** `id` uuid, `organismo` text, `impuesto` text, `periodo` date, `terminacion` smallint, `fecha` date, `fuente` text, `consultado_el` date
