@@ -12,7 +12,7 @@ import { irBaja } from '../lib/ruta'
 import { avisarCambioBajas } from '../lib/datos'
 import { ordenEs } from '../lib/texto'
 import { olvidarCache } from '../lib/cache'
-import { AjustesArea } from './AjustesArea'
+import { AjustesArea, AjustesEquipo } from './AjustesArea'
 import { FuncionesArea } from './FuncionesArea'
 
 interface Fila { persona_id: string; rol: Rol; jefe_directo_id: string | null; desde: string; personas: { nombre: string; correo: string; activa: boolean; auth_user_id: string | null } | null }
@@ -66,6 +66,7 @@ export function Administracion() {
           ))}
         </div>
         <AjustesArea areaId={areaId} />
+        <AjustesEquipo areaId={areaId} />
         {rol === 'jefe' || persona.es_admin ? <FuncionesArea areaId={areaId} /> : null}
       </>)}
       {alta && <VentanaAlta filas={filas ?? []} dominios={dominios} esAdmin={persona.es_admin} cerrar={() => setAlta(false)} listo={() => { setAlta(false); cargar() }} />}

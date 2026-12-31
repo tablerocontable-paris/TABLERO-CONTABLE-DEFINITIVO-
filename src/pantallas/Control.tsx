@@ -97,8 +97,8 @@ export function Control({ tareaAbierta }: { tareaAbierta: string | null }) {
         <div className="bloque-titulo" id="c-tendencia"><Icono n="alerta" t={16} />Hallazgos de los últimos meses</div>
         {porTipo.length === 0 ? <span className="texto-3">Sin hallazgos en los últimos seis meses.</span> : (
           <div className="tabla-control" style={{ gridTemplateColumns: `minmax(120px, 1fr) repeat(${meses.length}, 64px)` }} role="table" aria-label="Hallazgos por tipo y mes">
-            <span role="columnheader" className="texto-3">Tipo</span>{meses.map(n => <span key={n} role="columnheader" className="texto-3 num">{mesCorto(Math.floor(n / 12), n % 12 + 1)}</span>)}
-            {porTipo.map(x => [<span key={x.tp} role="cell">{TIPOS[x.tp]}</span>, ...x.por.map((c, i) => <span key={`${x.tp}${i}`} role="cell" className="num">{c || '·'}</span>)])}
+            <div role="row" style={{ display: 'contents' }}><span role="columnheader" className="texto-3">Tipo</span>{meses.map(n => <span key={n} role="columnheader" className="texto-3 num">{mesCorto(Math.floor(n / 12), n % 12 + 1)}</span>)}</div>
+            {porTipo.map(x => <div key={x.tp} role="row" style={{ display: 'contents' }}><span role="cell">{TIPOS[x.tp]}</span>{x.por.map((c, i) => <span key={i} role="cell" className="num">{c || '·'}</span>)}</div>)}
           </div>)}
         {porEmpresa.length > 0 && <span className="texto-3">Por empresa: {porEmpresa.map(([e, n]) => `${empresaPorId.get(e)?.nombre ?? 'Sin empresa'} ${n}`).join(' · ')}</span>}
         <div className="bloque-titulo" style={{ marginTop: 8 }}>Se repiten tres meses seguidos</div>

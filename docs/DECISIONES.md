@@ -153,10 +153,15 @@ Las decisiones de fondo del tablero: qué se decidió, cuándo, por qué y quié
 - **vale:** "vamos con todas"; del perfil: 5S y Kaizen que aporten de verdad, no para la foto.
 - **Dónde se ve:** pantalla Mejora continua, catálogo, mejoras, ficha de la tarea; `supabase/tests/20_pruebas_cierre_y_mejora_continua.sql`.
 
-### D-29 · 31/12/2026 · Reportes para dirección
+### D-29 · 31/12/2026 · Ideas del brainstorming: etapa 3, equipos y pedidos
+- **Decisión:** matriz de polivalencia (aprendiendo, sabe, enseña; sin nivel cargado, haberla terminado en el año cuenta como que sabe) con las tareas que dependen de una sola persona y su próxima ausencia; capacidad contra carga de hoy a fin de mes (días hábiles menos ausencias por las horas semanales que fija el jefe, contra los minutos estándar que faltan), también al reasignar; pedidos con tipo y plazo en días hábiles, responsable por turno rotativo que saltea a quien está ausente, aceptar, rechazar con motivo, duplicado, posponer (el plazo vuelve a correr) y avisos antes y después de vencer.
+- **vale:** "vamos con todas".
+- **Dónde se ve:** pantallas Polivalencia, Carga de trabajo, Pedidos, Administración y Reasignar en la ficha; `supabase/tests/21_pruebas_equipos_y_pedidos.sql`.
+
+### D-30 · 31/12/2026 · Reportes para dirección
 - **Decisión:** pantalla Reportes, solo para el jefe: ocho indicadores medidos con los datos del tablero para un rango de meses (hasta 24): cumplimiento a tiempo, vencimientos impositivos, atrasos, cierre para fábrica, conciliaciones, hallazgos, Kaizen medido y horas del cronómetro. Lo que se exporta (PDF desde la impresión del navegador y Excel armado en el navegador, sin instalar nada) va por empresa y por equipo; el detalle por persona se ve solo en pantalla. No es un acta de cierre (descartada en D-05): es un reporte de gestión. Sin datos de ejemplo: lo que no tiene datos lo dice.
 - **vale:** "un apartado de reporte para exportar, con graficos y todo para que mi jefe pueda llevarlo con los dueños"; detalle: "hace lo que sugeris" (equipo y empresa al exportar, personas solo en pantalla); formato: "ambas" (PDF y Excel). A futuro cada área tendrá sus reportes ("los gerentes de venta podrán emitir reportes sobre los leeds"); por ahora solo Contabilidad.
-- **Dónde se ve:** pantalla Reportes; `supabase/tests/22_pruebas_reporte_de_gestion.sql`, `src/pantallas/Reportes.test.tsx`.
+- **Dónde se ve:** pantalla Reportes; `supabase/tests/23_pruebas_reporte_de_gestion.sql`, `src/pantallas/Reportes.test.tsx`.
 
 ## Modelo para una decisión nueva
 
