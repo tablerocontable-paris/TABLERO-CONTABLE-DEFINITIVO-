@@ -12,7 +12,7 @@ y que nada quede sin descripción. Índice de dónde está definida cada funció
 - **Errores:** las funciones responden con un mensaje en castellano para mostrar tal cual (`textoError` en `src/lib/supabase.ts`). Código `42501` = no tiene permiso; `23505`/`23P01` = repetido o superpuesto; `hint = conflicto` = otra persona guardó mientras tanto.
 - Sin sesión no se puede usar nada (ninguna función ni tabla está abierta al rol anónimo).
 
-## Funciones que usa la página (43)
+## Funciones que usa la página (45)
 
 ### `anular_tarea`
 
@@ -61,7 +61,7 @@ Pantalla Calendario: vencimientos impositivos, Ganancias, cierres de mes y de ej
 - **Recibe:** `p_desde date, p_hasta date`
 - **Devuelve:** `TABLE(tipo text, fecha date, hasta date, titulo text, detalle text, empresa_id uuid, persona_id uuid, ref uuid)`
 - **Quién:** con sesión; la función controla el rol
-- **La usa:** `App.tsx`, `lib/navegacion.ts`, `lib/supabase.ts`, `pantallas/Calendario.tsx`
+- **La usa:** `App.tsx`, `lib/navegacion.ts`, `lib/supabase.ts`, `pantallas/Calendario.tsx`, `pantallas/Ficha.tsx`
 - **Definida en:** `20261229210752_calendario_y_avisos`
 
 ### `cambiar_membresia`
@@ -103,6 +103,16 @@ Cierre de un mes que confirma el jefe desde la pantalla Cierre. No antes de fin 
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `pantallas/Cierre.tsx`
 - **Definida en:** `20261228203655_cierre_de_mes_seguro`
+
+### `cobros_por_seguir`
+
+Mis facturaciones terminadas con el cobro sin tildar, de cualquier mes, por vencimiento del cobro (pantalla Hoy).
+
+- **Recibe:** nada
+- **Devuelve:** `TABLE(tarea_id uuid, nombre text, empresa_id uuid, responsable_id uuid, terminada_el timestamp with time zone, vence_el date, mes_nombre text)`
+- **Quién:** con sesión; la función controla el rol (corre con los permisos de quien la usa)
+- **La usa:** `lib/datos.ts`
+- **Definida en:** `20261231151253_cobro_en_el_checklist`
 
 ### `corregir_hallazgo`
 
@@ -232,7 +242,7 @@ Reemplaza el checklist de una definición del catálogo; las tareas abiertas que
 - **Devuelve:** `integer`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** ninguna pantalla todavía
-- **Definida en:** `20261230161157_roles_y_aislamiento`
+- **Definida en:** `20261231151253_cobro_en_el_checklist`
 
 ### `guardar_conciliacion`
 
@@ -284,6 +294,16 @@ Pasa una tarea a En curso (el responsable o su reemplazo).
 - **La usa:** `lib/datos.ts`
 - **Definida en:** `20261226191202_reglas_de_trabajo`
 
+### `marcar_cobro`
+
+Tilda o destilda el paso de cobro de una facturación, aunque la tarea esté terminada o su mes cerrado.
+
+- **Recibe:** `p_tarea uuid, p_cobrado boolean`
+- **Devuelve:** `void`
+- **Quién:** con sesión; la función controla el rol
+- **La usa:** `lib/datos.ts`
+- **Definida en:** `20261231151253_cobro_en_el_checklist`
+
 ### `marcar_paso`
 
 Tilda o destilda un paso del checklist, con la ruta del respaldo si el paso lo pide.
@@ -292,7 +312,7 @@ Tilda o destilda un paso del checklist, con la ruta del respaldo si el paso lo p
 - **Devuelve:** `void`
 - **Quién:** con sesión; la función controla el rol
 - **La usa:** `lib/datos.ts`
-- **Definida en:** `20261229180038_validaciones_y_api`
+- **Definida en:** `20261231151253_cobro_en_el_checklist`
 
 ### `marcar_urgente`
 
@@ -544,7 +564,7 @@ Todas con seguridad por fila. "Desde la página" es lo que permite el rol con se
 - **`tareas`:** `id` uuid, `periodo_id` uuid, `area_id` uuid, `tarea_tipo_id` uuid?, `programacion_id` uuid?, `nombre` text, `detalle` text?, `tipo` tipo_tarea, `empresa_id` uuid?, `sucursal_id` uuid?, `unidad_id` uuid?, `responsable_id` uuid, `revisor_id` uuid?, `peso` smallint, `urgente` boolean, `doble_firma` boolean, `permite_en_cero` boolean, `ruta_papel` text?, `estado` estado_tarea, `resultado` resultado_tarea?, `motivo_en_cero` text?, `vence_el` date?, `origen` origen_tarea, `tarea_origen_id` uuid?, `periodo_origen_id` uuid?, `esperando_a` text?, `esperando_desde` timestamp with time zone?, `iniciada_el` timestamp with time zone?, `terminada_el` timestamp with time zone?, `terminada_por` uuid?, `estado_al_cierre` estado_tarea?, `creada_por` uuid?, `creada_el` timestamp with time zone, `seguimiento_de` uuid?
 - **`tareas_con_mes`:** `id` uuid?, `periodo_id` uuid?, `area_id` uuid?, `tarea_tipo_id` uuid?, `programacion_id` uuid?, `nombre` text?, `detalle` text?, `tipo` tipo_tarea?, `empresa_id` uuid?, `sucursal_id` uuid?, `unidad_id` uuid?, `responsable_id` uuid?, `revisor_id` uuid?, `peso` smallint?, `urgente` boolean?, `doble_firma` boolean?, `permite_en_cero` boolean?, `ruta_papel` text?, `estado` estado_tarea?, `resultado` resultado_tarea?, `motivo_en_cero` text?, `vence_el` date?, `origen` origen_tarea?, `tarea_origen_id` uuid?, `periodo_origen_id` uuid?, `esperando_a` text?, `esperando_desde` timestamp with time zone?, `iniciada_el` timestamp with time zone?, `terminada_el` timestamp with time zone?, `terminada_por` uuid?, `estado_al_cierre` estado_tarea?, `creada_por` uuid?, `creada_el` timestamp with time zone?, `anio` smallint?, `mes` smallint?, `mes_nombre` text?, `de_otro_mes` boolean?, `mes_origen_nombre` text?, `mes_trabajo_id` uuid?, `mes_trabajo_nombre` text?, `pasos_total` integer?, `pasos_hechos` integer?, `minutos` numeric?
 - **`tareas_origen_vencimiento`:** `tarea_id` uuid?, `organismo` text?, `impuesto` text?, `periodo_fiscal` date?, `vencimiento_oficial` date?, `fuente` text?
-- **`tareas_pasos`:** `id` uuid, `tarea_id` uuid, `orden` smallint, `texto` text, `es_control` boolean, `pide_respaldo` boolean, `hecho` boolean, `hecho_por` uuid?, `hecho_el` timestamp with time zone?, `ruta_respaldo` text?
+- **`tareas_pasos`:** `id` uuid, `tarea_id` uuid, `orden` smallint, `texto` text, `es_control` boolean, `pide_respaldo` boolean, `hecho` boolean, `hecho_por` uuid?, `hecho_el` timestamp with time zone?, `ruta_respaldo` text?, `es_cobro` boolean?, `vence_el` date?
 - **`tareas_tipo`:** `id` uuid, `area_id` uuid, `nombre` text, `tipo` tipo_tarea, `instructivo` text?, `minutos_estandar` integer?, `peso` smallint, `doble_firma` boolean, `permite_en_cero` boolean, `ruta_papel` text?, `version` integer, `activa` boolean, `creada_el` timestamp with time zone, `vence_con_organismo` text?, `vence_con_impuesto` text?, `seguimiento_cobro_dias` smallint?
 - **`tareas_tipo_pasos`:** `id` uuid, `tarea_tipo_id` uuid, `orden` smallint, `texto` text, `es_control` boolean, `pide_respaldo` boolean
 - **`tiempos`:** `id` uuid, `tarea_id` uuid, `persona_id` uuid, `inicio` timestamp with time zone, `fin` timestamp with time zone?

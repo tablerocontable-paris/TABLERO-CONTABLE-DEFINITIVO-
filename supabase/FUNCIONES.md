@@ -2,7 +2,7 @@
 
 Generado por `node scripts/indice_funciones.mjs` a partir de `supabase/migrations`. No se edita a mano: GitHub verifica que esté al día.
 
-Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (162 objetos; 47 se definieron más de una vez).
+Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (165 objetos; 52 se definieron más de una vez).
 
 ## Funciones
 
@@ -16,7 +16,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.auth_usuario_permitido` | `20261230011500_ingreso_primera_vez` | 3 (antes: reglas_de_trabajo, seguridad_ingreso_y_limites) |
 | `privado.auth_vincular_persona` | `20261226191202_reglas_de_trabajo` | 1 |
 | `privado.avisar_cambio_clave` | `20261226191202_reglas_de_trabajo` | 1 |
-| `privado.bloquear_mes_cerrado` | `20261226191202_reglas_de_trabajo` | 1 |
+| `privado.bloquear_mes_cerrado` | `20261231151253_cobro_en_el_checklist` | 2 (antes: reglas_de_trabajo) |
 | `privado.borrar_vencimiento_de_calendario` | `20261229180633_vencimientos_oficiales` | 1 |
 | `privado.calcular_vence` | `20261230142722_logica_de_negocio` | 3 (antes: apertura_y_cierre_de_mes, vencimientos_oficiales) |
 | `privado.cantidad` | `20261229180257_baja_y_reparto` | 1 |
@@ -24,7 +24,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.cerrar_tarea` | `20261229171850_auditoria_backend` | 3 (antes: reglas_de_trabajo, primera_ronda_correcciones) |
 | `privado.clave_nombre` | `20261229180247_catalogo_sin_tildes` | 1 |
 | `privado.comparto_area` | `20261226191037_quien_ve_que` | 1 |
-| `privado.crear_seguimiento_cobro` | `20261231144022_seguimiento_de_cobro_completo` | 1 |
+| `privado.crear_seguimiento_cobro` | `20261231151253_cobro_en_el_checklist` | 2 (antes: seguimiento_de_cobro_completo) |
 | `privado.crear_tarea_de_programacion` | `20261228193432_primera_ronda_correcciones` | 1 |
 | `privado.cubro_hoy` | `20261229171850_auditoria_backend` | 1 |
 | `privado.detalle_de_cambio` | `20261230193859_trazabilidad` | 1 |
@@ -35,7 +35,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.eventos_calendario` | `20261229210752_calendario_y_avisos` | 1 |
 | `privado.exigir_en_area` | `20261229171850_auditoria_backend` | 1 |
 | `privado.exigir_gestion` | `20261226191202_reglas_de_trabajo` | 1 |
-| `privado.exigir_para_terminar` | `20261228193432_primera_ronda_correcciones` | 1 |
+| `privado.exigir_para_terminar` | `20261231151253_cobro_en_el_checklist` | 2 (antes: primera_ronda_correcciones) |
 | `privado.exigir_trabajo` | `20261226191202_reglas_de_trabajo` | 1 |
 | `privado.fecha_de_alta` | `20261229173920_revision_base_de_datos` | 1 |
 | `privado.fecha_prevista` | `20261229210752_calendario_y_avisos` | 1 |
@@ -66,8 +66,8 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.nombre_mes` | `20261226191249_apertura_y_cierre_de_mes` | 1 |
 | `privado.nombre_persona` | `20261228193432_primera_ronda_correcciones` | 1 |
 | `privado.pasar_hallazgos_pendientes` | `20261229173920_revision_base_de_datos` | 1 |
-| `privado.pasos_hechos` | `20261229180038_validaciones_y_api` | 1 |
-| `privado.pasos_total` | `20261229180038_validaciones_y_api` | 1 |
+| `privado.pasos_hechos` | `20261231151253_cobro_en_el_checklist` | 2 (antes: validaciones_y_api) |
+| `privado.pasos_total` | `20261231151253_cobro_en_el_checklist` | 2 (antes: validaciones_y_api) |
 | `privado.pasos_validos` | `20261229180038_validaciones_y_api` | 1 |
 | `privado.pendientes_baja` | `20261229180257_baja_y_reparto` | 1 |
 | `privado.periodo_abierto` | `20261226191037_quien_ve_que` | 1 |
@@ -75,6 +75,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.periodo_inmutable` | `20261229173920_revision_base_de_datos` | 1 |
 | `privado.persona_actual` | `20261226191037_quien_ve_que` | 1 |
 | `privado.personas_de_mis_areas` | `20261229171850_auditoria_backend` | 1 |
+| `privado.poner_paso_cobro` | `20261231151253_cobro_en_el_checklist` | 1 |
 | `privado.puede_gestionar_tarea` | `20261229171850_auditoria_backend` | 2 (antes: quien_ve_que) |
 | `privado.puede_trabajar_tarea` | `20261229171850_auditoria_backend` | 2 (antes: reglas_de_trabajo) |
 | `privado.puede_ver_tarea` | `20261229171850_auditoria_backend` | 2 (antes: quien_ve_que) |
@@ -130,6 +131,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.cargar_hallazgo` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
 | `public.cerrar_meses_vencidos` | `20261229171850_auditoria_backend` | 3 (antes: cierre_de_mes_seguro, cierre_automatico_dia_1) |
 | `public.cerrar_periodo` | `20261228203655_cierre_de_mes_seguro` | 2 (antes: apertura_y_cierre_de_mes) |
+| `public.cobros_por_seguir` | `20261231151253_cobro_en_el_checklist` | 1 |
 | `public.copia_de_respaldo` | `20261229205806_monitoreo_y_alertas` | 2 (antes: copia_de_respaldo) |
 | `public.corregir_hallazgo` | `20261228035430_ajustes_de_seguridad` | 2 (antes: reglas_de_trabajo) |
 | `public.correos_por_enviar` | `20261229210752_calendario_y_avisos` | 2 (antes: baja_y_reparto) |
@@ -145,14 +147,15 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `public.fijar_pesos` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `public.generar_avisos_calendario` | `20261229210752_calendario_y_avisos` | 1 |
 | `public.generar_periodo` | `20261229180038_validaciones_y_api` | 4 (antes: apertura_y_cierre_de_mes, primera_ronda_correcciones, auditoria_backend) |
-| `public.guardar_checklist` | `20261230161157_roles_y_aislamiento` | 4 (antes: checklist_a_tareas_abiertas, auditoria_backend, validaciones_y_api) |
+| `public.guardar_checklist` | `20261231151253_cobro_en_el_checklist` | 5 (antes: checklist_a_tareas_abiertas, auditoria_backend, validaciones_y_api, roles_y_aislamiento) |
 | `public.guardar_conciliacion` | `20261230185828_integridad_y_concurrencia` | 4 (antes: reglas_de_trabajo, ajustes_de_seguridad, validaciones_y_api) |
 | `public.guardar_tarea_tipo` | `20261230185828_integridad_y_concurrencia` | 1 |
 | `public.historial_de_cambios` | `20261230193859_trazabilidad` | 1 |
 | `public.iniciar_cronometro` | `20261230185828_integridad_y_concurrencia` | 3 (antes: reglas_de_trabajo, validaciones_y_api) |
 | `public.iniciar_tarea` | `20261226191202_reglas_de_trabajo` | 1 |
+| `public.marcar_cobro` | `20261231151253_cobro_en_el_checklist` | 1 |
 | `public.marcar_correo_enviado` | `20261229180257_baja_y_reparto` | 1 |
-| `public.marcar_paso` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
+| `public.marcar_paso` | `20261231151253_cobro_en_el_checklist` | 3 (antes: reglas_de_trabajo, validaciones_y_api) |
 | `public.marcar_urgente` | `20261229180038_validaciones_y_api` | 2 (antes: reglas_de_trabajo) |
 | `public.panel_baja` | `20261229180257_baja_y_reparto` | 1 |
 | `public.pedir_revision` | `20261229171850_auditoria_backend` | 2 (antes: primera_ronda_correcciones) |
