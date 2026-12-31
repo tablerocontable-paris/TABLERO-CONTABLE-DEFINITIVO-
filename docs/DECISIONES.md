@@ -98,6 +98,12 @@ Las decisiones de fondo del tablero: qué se decidió, cuándo, por qué y quié
 - **Decisión:** el jefe del área es también administrador: parametriza todo y tiene todos los permisos. "Estado del sistema" queda solo para administradores.
 - **vale:** "el administrador y el jefe es lo mismo, va a ser mi jefe el que parametrice todo y tenga todos los permisos".
 
+### D-18b · 31/12/2026 · Cada facturación terminada abre su seguimiento del cobro
+- **Decisión:** al terminar con factura una tarea de facturación (definiciones "FACTURACION..." del catálogo), se crea sola la tarea "SEGUIMIENTO COBRO - ..." para la misma persona y empresa, que vence a los 15 días corridos de terminada la factura, o el hábil anterior. En cero (sin factura) no se crea. Con doble firma, nace cuando el revisor aprueba. Un solo seguimiento por factura, aunque se reabra.
+- **Por qué:** seguir y rastrear el cobro de todas las facturaciones, no solo la del Fideicomiso.
+- **vale:** el 15/12, "empezar a ponerle un vencimiento para que me recuerdes de seguir y rastrear su pago, en todas las facturaciones"; el 31/12, "quiero que automaticamente cuando termino una tarea de facturacion me asigné un vencimiento de 15/20 días como mucho para seguir el pago".
+- **Dónde se ve:** `tareas_tipo.seguimiento_cobro_dias`, `tareas.seguimiento_de`, migración `seguimiento_de_cobro_completo`, pruebas en `supabase/tests/18_pruebas_seguimiento_cobro.sql`.
+
 ## Tecnología y arquitectura
 
 ### D-19 · 16-17/12/2026 · Supabase + Cloudflare + GitHub, todo gratis y en cuentas nuevas

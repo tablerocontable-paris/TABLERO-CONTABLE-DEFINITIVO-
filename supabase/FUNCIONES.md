@@ -2,7 +2,7 @@
 
 Generado por `node scripts/indice_funciones.mjs` a partir de `supabase/migrations`. No se edita a mano: GitHub verifica que esté al día.
 
-Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (160 objetos; 47 se definieron más de una vez).
+Las migraciones solo van hacia adelante: cuando una función se corrige, se vuelve a definir en una migración nueva y **vale la última**. Esta tabla dice en qué archivo está la versión vigente de cada una (162 objetos; 47 se definieron más de una vez).
 
 ## Funciones
 
@@ -24,6 +24,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.cerrar_tarea` | `20261229171850_auditoria_backend` | 3 (antes: reglas_de_trabajo, primera_ronda_correcciones) |
 | `privado.clave_nombre` | `20261229180247_catalogo_sin_tildes` | 1 |
 | `privado.comparto_area` | `20261226191037_quien_ve_que` | 1 |
+| `privado.crear_seguimiento_cobro` | `20261231144022_seguimiento_de_cobro_completo` | 1 |
 | `privado.crear_tarea_de_programacion` | `20261228193432_primera_ronda_correcciones` | 1 |
 | `privado.cubro_hoy` | `20261229171850_auditoria_backend` | 1 |
 | `privado.detalle_de_cambio` | `20261230193859_trazabilidad` | 1 |
@@ -84,6 +85,7 @@ Las migraciones solo van hacia adelante: cuando una función se corrige, se vuel
 | `privado.resumen_baja` | `20261229180257_baja_y_reparto` | 1 |
 | `privado.revisar_salud` | `20261230193859_trazabilidad` | 2 (antes: monitoreo_y_alertas) |
 | `privado.rol_en_area` | `20261226191037_quien_ve_que` | 1 |
+| `privado.seguimiento_cobro_por_defecto` | `20261231144022_seguimiento_de_cobro_completo` | 1 |
 | `privado.sellar_historial` | `20261230193859_trazabilidad` | 1 |
 | `privado.sincronizar_vencimientos` | `20261229180633_vencimientos_oficiales` | 1 |
 | `privado.sincronizar_vencimientos_disparador` | `20261229180633_vencimientos_oficiales` | 1 |
